@@ -1,0 +1,66 @@
+# AGENTS.md — Smart Cafe mini
+
+Hướng dẫn cho AI agent (Codex, Claude Code...) làm việc trong project này.
+Trả lời người dùng bằng tiếng Việt.
+
+## 1. Đọc trước khi làm
+- Luôn đọc `SPEC.md` trước. SPEC là nguồn chuẩn duy nhất về nghiệp vụ, dữ liệu và phạm vi.
+- Không tự thay đổi nghiệp vụ, quy tắc lương hay cấu trúc dữ liệu trong SPEC.
+- Nếu yêu cầu mâu thuẫn với SPEC hoặc SPEC chưa rõ: DỪNG LẠI và hỏi, không tự đoán.
+
+## 2. Quy trình mỗi lần làm việc
+1. Chỉ làm đúng bước được giao (theo mục "Kế hoạch các bước" trong SPEC). Không làm sang bước khác.
+2. Lên kế hoạch trước: liệt kê file sẽ tạo/sửa và cách làm. Chờ người dùng duyệt rồi mới viết code.
+3. Viết code, tự chạy thử, kiểm tra theo tiêu chí "Xong khi" của bước đó.
+   Phần agent không tự kiểm tra được (vd thử trên điện thoại thật, người không biết code dùng thử) thì ghi rõ để người dùng tự làm.
+4. Tự giải thích lại code vừa viết và tự sửa ít nhất một chỗ chưa ổn.
+5. Ghi `nhat-ky.md` (thêm mục mới cho bước vừa làm) và báo cáo khi xong:
+   - Đã làm gì, file nào thay đổi
+   - Cách chạy và cách tự kiểm tra
+   - Lỗi đã gặp, nguyên nhân và cách sửa
+   - Điều gì chưa làm, chưa tự kiểm tra được, hoặc còn rủi ro
+6. Chỉ commit khi người dùng cho phép (xem mục 4).
+7. Không thêm tính năng ngoài SPEC. Ý tưởng mới thì đề xuất trong báo cáo, không tự làm.
+
+## 3. Người dùng đang học lập trình
+- Viết code đơn giản, dễ đọc; ưu tiên rõ ràng hơn ngắn gọn.
+- Comment bằng tiếng Việt, giải thích mục đích của từng phần quan trọng.
+- Khi dùng khái niệm mới (async, ORM, JWT...), giải thích ngắn gọn trong báo cáo.
+- Không tuyên bố đã chạy thử hay kiểm tra nếu thực tế chưa làm.
+
+## 4. Git
+- KHÔNG commit, push, merge hay tạo branch khi chưa được người dùng cho phép.
+- Không commit: `.env`, `.venv/`, `node_modules/`, `__pycache__/`, file database `*.db`.
+
+## 5. Cấu trúc và cách chạy
+```
+smart-cafe-mini/
+├─ SPEC.md
+├─ AGENTS.md
+├─ backend/        # Python + FastAPI + SQLite
+└─ frontend/       # React + Vite
+```
+- Backend dùng môi trường ảo riêng: `backend/.venv`. Người dùng chạy tay thì dùng `.venv\Scripts\activate`.
+- Agent không dùng `activate` (mỗi lệnh agent chạy là một phiên riêng); gọi thẳng `backend\.venv\Scripts\python`.
+- Claude Code: khi dựng khung, tạo `.claude/launch.json` khai báo lệnh chạy backend và frontend để tự mở trang kiểm tra.
+- Ghi lệnh chạy backend, frontend và test vào `README.md` khi tạo khung.
+- Máy người dùng: Windows 11, PowerShell. Lệnh hướng dẫn phải chạy được trên PowerShell.
+
+## 6. Quy tắc kỹ thuật bắt buộc
+- Tiền lưu số nguyên VNĐ. Thời gian theo múi giờ Việt Nam (UTC+7).
+- Giờ chấm công lấy theo đồng hồ máy chủ, không theo thiết bị của nhân viên.
+- Mã PIN và mật khẩu chủ quán lưu dạng hash, không lưu chữ thường.
+- Xóa dữ liệu: nhân viên chưa có công được xóa hẳn; nhân viên đã có công chỉ đánh dấu nghỉ việc; ca làm không xóa, chỉ hủy (`trang_thai = da_huy`, bắt buộc lý do). Mọi lần sửa hoặc hủy công phải ghi vào `lich_su_sua`.
+- Ca đã hủy không tính vào bảng lương, tổng giờ và danh sách ca thiếu Ra ca.
+- Chủ quán đăng nhập bằng tài khoản + mật khẩu; nhân viên không đăng nhập web, chỉ dùng PIN ở màn hình quầy.
+- Kiểm tra quyền (chủ quán / nhân viên) ở backend, không chỉ ẩn nút trên giao diện.
+- Bí mật (API key, mật khẩu) để trong `.env`, không viết thẳng vào code. Riêng tài khoản demo `admin01` do script dữ liệu giả tạo (lưu hash), chỉ dùng cho demo.
+- Logic tính lương phải có test tự động (pytest), gồm trường hợp ca thiếu Ra ca và ca đã hủy; test ngày lễ thêm ở bước 8.
+
+## 7. Quy tắc cho phần AI
+- Model chạy qua Ollama (`qwen3:8b`, tắt thinking). Phần gọi LLM tách riêng trong một module để sau này đổi sang LLM cloud.
+- Lõi AI tham khảo `llm.py` và vòng lặp tool của Cloudy ở `D:\Claudeapp\butler`, viết lại trong project này; không import trực tiếp từ đó.
+- Tool của AI chỉ ĐỌC dữ liệu qua các hàm của backend, không truy vấn thẳng database.
+- Mọi con số AI trả lời phải lấy từ kết quả tool; không có dữ liệu thì nói rõ là chưa có.
+- Thao tác ghi (bước 8) chỉ được ĐỀ XUẤT; người dùng bấm xác nhận thì backend mới lưu.
+- Workspace chỉ hiển thị component có trong danh mục (`EmployeeTable`, `ShiftTable`, `HoursChart`, `PayrollTable`).

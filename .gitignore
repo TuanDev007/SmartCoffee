@@ -1,0 +1,6 @@
+# Theo AGENTS.md mục 4: không commit các file này
+.env
+.venv/
+node_modules/
+__pycache__/
+*.db
