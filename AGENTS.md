@@ -14,7 +14,11 @@ Trả lời người dùng bằng tiếng Việt.
 3. Viết code, tự chạy thử, kiểm tra theo tiêu chí "Xong khi" của bước đó.
    Phần agent không tự kiểm tra được (vd thử trên điện thoại thật, người không biết code dùng thử) thì ghi rõ để người dùng tự làm.
 4. Tự giải thích lại code vừa viết và tự sửa ít nhất một chỗ chưa ổn.
-5. Ghi `nhat-ky.md` (thêm mục mới cho bước vừa làm) và báo cáo khi xong:
+5. Ghi nhật ký: thêm mục mới (theo ngày) vào `nhat-ky.md` gồm:
+   - "Đã làm": lấy từ git log và các file thay đổi, kèm mã commit nếu có
+   - 2–3 câu hỏi gợi ý về kiến thức mới của bước đó
+   - KHÔNG tự viết phần "Tôi hiểu được" và "Còn chưa hiểu"; để người dùng tự trả lời
+   Sau đó báo cáo khi xong:
    - Đã làm gì, file nào thay đổi
    - Cách chạy và cách tự kiểm tra
    - Lỗi đã gặp, nguyên nhân và cách sửa
