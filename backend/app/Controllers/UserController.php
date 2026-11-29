@@ -47,7 +47,19 @@ final class UserController
             throw HttpException::conflict('STAFF_CODE_TAKEN', 'Mã nhân viên đã có người dùng.');
         }
 
-        $id = User::create($data);
+        try {
+            $id = User::create($data);
+        } catch (\PDOException $e) {
+            if ($e->getCode() === '23000') {
+                if (User::usernameTaken($data['username'])) {
+                    throw HttpException::conflict('USERNAME_TAKEN', 'Tên đăng nhập đã có người dùng.');
+                }
+                if (User::staffCodeTaken($data['staff_code'])) {
+                    throw HttpException::conflict('STAFF_CODE_TAKEN', 'Mã nhân viên đã có người dùng.');
+                }
+            }
+            throw $e;
+        }
         Response::json(User::find($id), 201);
     }
 

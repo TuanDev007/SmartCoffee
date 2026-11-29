@@ -30,7 +30,15 @@ final class CategoryController
         if (Category::nameTaken($name)) {
             throw HttpException::conflict('NAME_TAKEN', 'Tên danh mục đã có.');
         }
-        Response::json(Category::find(Category::create($name, $sort)), 201);
+        try {
+            $id = Category::create($name, $sort);
+        } catch (\PDOException $e) {
+            if ($e->getCode() === '23000') {
+                throw HttpException::conflict('NAME_TAKEN', 'Tên danh mục đã có.');
+            }
+            throw $e;
+        }
+        Response::json(Category::find($id), 201);
     }
 
     /** PATCH /api/categories/{id} */
@@ -59,7 +67,14 @@ final class CategoryController
         if (isset($data['name']) && Category::nameTaken($data['name'], $id)) {
             throw HttpException::conflict('NAME_TAKEN', 'Tên danh mục đã có.');
         }
-        Category::update($id, $data);
+        try {
+            Category::update($id, $data);
+        } catch (\PDOException $e) {
+            if ($e->getCode() === '23000') {
+                throw HttpException::conflict('NAME_TAKEN', 'Tên danh mục đã có.');
+            }
+            throw $e;
+        }
         Response::json(Category::find($id));
     }
 }

@@ -48,14 +48,25 @@ final class Shift
     {
         $now = new \DateTimeImmutable();
         $prefix = 'CA' . $now->format('dm') . '-';
-        $count = (int) (Database::fetch('SELECT COUNT(*) AS n FROM shifts WHERE code LIKE ?', [$prefix . '%'])['n'] ?? 0);
-        $code = $prefix . str_pad((string) ($count + 1), 2, '0', STR_PAD_LEFT);
+        $row = Database::fetch(
+            'SELECT COALESCE(MAX(CAST(SUBSTRING(code, ?) AS UNSIGNED)), 0) AS max_seq FROM shifts WHERE code LIKE ?',
+            [strlen($prefix) + 1, $prefix . '%']
+        );
+        $next = (int) ($row['max_seq'] ?? 0) + 1;
+        $code = $prefix . str_pad((string) $next, 2, '0', STR_PAD_LEFT);
 
         Database::query(
             "INSERT INTO shifts (code, cashier_id, status, opened_at, opening_cash) VALUES (?, ?, 'open', ?, ?)",
             [$code, $cashierId, $now->format('Y-m-d H:i:s'), $openingCash]
         );
         return (int) Database::connection()->lastInsertId();
+    }
+
+    /** Bán hàng và kết ca lấy cùng khóa trước khi đọc giao dịch. */
+    public static function lockCurrent(): ?int
+    {
+        $open = Database::fetch('SELECT id FROM shifts WHERE open_flag = 1 FOR UPDATE');
+        return $open === null ? null : (int) $open['id'];
     }
 
     /** Đóng ca nếu còn mở. Trả false nếu ca đã đóng (có người đóng trước). */

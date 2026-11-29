@@ -1,0 +1,77 @@
+<!doctype html>
+<!-- Lucian UX/UI Prompt #403 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#403 -->
+<!-- Lucian UX/UI Prompt #447 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#447 -->
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đăng nhập · SmartCoffee</title>
+  <link rel="stylesheet" href="../shared/styles.css">
+  <link rel="stylesheet" href="../shared/lucian.css">
+</head>
+<body>
+  <main class="login-wrap">
+    <section class="card login-card">
+      <div class="stack">
+        <div class="row-between" style="align-items: flex-start;">
+          <div>
+            <div class="brand-mark">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
+                <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
+                <line x1="6" y1="2" x2="6" y2="4"/>
+                <line x1="10" y1="2" x2="10" y2="4"/>
+                <line x1="14" y1="2" x2="14" y2="4"/>
+              </svg>
+              <span>SmartCoffee</span>
+            </div>
+            <h1 style="margin: 8px 0 4px; font-size: 23px;">Đăng nhập hệ thống</h1>
+            <p class="muted" style="margin: 0;">Tự động mở đúng màn làm việc theo tài khoản.</p>
+          </div>
+          <div id="loginThemeHost"></div>
+        </div>
+
+        <div id="loginStatus"></div>
+
+        <div class="ux u403">
+          <form class="u403-form" id="loginForm" novalidate>
+            <div class="u403-f" id="fieldUser">
+              <input class="u403-in" id="username" name="username" type="text" autocomplete="username" spellcheck="false" required>
+              <label for="username">Tên đăng nhập</label>
+            </div>
+            <div class="u403-f u403-pw" id="fieldPass">
+              <input class="u403-in" id="password" name="password" type="password" autocomplete="current-password" required>
+              <label for="password">Mật khẩu</label>
+              <button type="button" class="u403-eye" id="togglePwBtn" aria-label="Hiện mật khẩu" aria-pressed="false">
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <g class="lid"><path d="M2 10s3-5.2 8-5.2S18 10 18 10s-3 5.2-8 5.2S2 10 2 10z"/><circle cx="10" cy="10" r="2.4"/></g>
+                  <g class="lash"><path d="M3 10.4c2 2.4 4.4 3.4 7 3.4s5-1 7-3.4M6 13l-1 1.6M10 14v1.8M14 13l1 1.6"/></g>
+                </svg>
+              </button>
+            </div>
+            <p class="u403-msg" id="formError" aria-live="polite"></p>
+            <button type="submit" class="u403-go" id="submitBtn">
+              <span>Đăng nhập</span>
+              <i aria-hidden="true"></i>
+              <svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5.5 11.5l4 4L17 7.5"/></svg>
+            </button>
+          </form>
+          <p class="u403-live" id="loginLive" role="status"></p>
+        </div>
+
+        <div style="border-top: 1px solid var(--border); padding-top: 12px;">
+          <div class="muted" style="margin-bottom: 8px;">Chọn nhanh tài khoản mẫu (môi trường phát triển):</div>
+          <div class="chip-row" id="quickUsers">
+            <button type="button" class="btn-sm" data-user="thungan.01">thungan.01</button>
+            <button type="button" class="btn-sm" data-user="phucvu.01">phucvu.01</button>
+            <button type="button" class="btn-sm" data-user="quanly.01">quanly.01</button>
+            <button type="button" class="btn-sm" data-user="phache.01">phache.01</button>
+            <button type="button" class="btn-sm" data-user="admin">admin</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

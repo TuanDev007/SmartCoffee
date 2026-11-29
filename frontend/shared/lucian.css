@@ -1,0 +1,307 @@
+/* Lucian UX/UI Prompt theme tokens · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/
+   Mapped onto SmartCoffee design tokens (ui-ux-pro-max) for Light & Dark themes. */
+:root {
+  color-scheme: light;
+  --ux-page: var(--bg);
+  --ux-surface: var(--card);
+  --ux-surface-2: var(--surface);
+  --ux-surface-3: var(--surface-2);
+  --ux-ink: var(--text);
+  --ux-ink-2: var(--muted);
+  --ux-ink-3: var(--muted-light);
+  --ux-line: var(--border);
+  --ux-line-2: var(--border-strong);
+  --ux-accent: var(--primary);
+  --ux-accent-2: var(--accent);
+  --ux-accent-soft: var(--primary-soft);
+  --ux-accent-ink: var(--on-primary);
+  --ux-mint: var(--ok);
+  --ux-warn: var(--warn);
+  --ux-danger: var(--danger);
+  --ux-glass: rgba(255, 255, 255, 0.72);
+  --ux-glass-line: rgba(255, 255, 255, 0.9);
+  --ux-shadow: rgba(28, 25, 23, 0.12);
+  --ux-shadow-strong: rgba(28, 25, 23, 0.24);
+  --ux-grad: linear-gradient(120deg, #92400E, #B45309 55%, #15803D);
+  --ux-ease: cubic-bezier(.2, .8, .2, 1);
+  --ux-spring: cubic-bezier(.34, 1.45, .64, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ux-shadow: rgba(0, 0, 0, 0.45);
+    --ux-shadow-strong: rgba(0, 0, 0, 0.72);
+    --ux-glass: rgba(28, 25, 23, 0.72);
+    --ux-glass-line: rgba(255, 255, 255, 0.14);
+    --ux-grad: linear-gradient(120deg, #F59E0B, #FBBF24 55%, #34D399);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ux-shadow: rgba(0, 0, 0, 0.45);
+  --ux-shadow-strong: rgba(0, 0, 0, 0.72);
+  --ux-glass: rgba(28, 25, 23, 0.72);
+  --ux-glass-line: rgba(255, 255, 255, 0.14);
+  --ux-grad: linear-gradient(120deg, #F59E0B, #FBBF24 55%, #34D399);
+}
+
+.ux, .ux *, .ux *::before, .ux *::after { box-sizing: border-box; }
+.ux {
+  font-family: inherit;
+  color: var(--ux-ink);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overflow-wrap: break-word;
+}
+:where(.ux) :is(button, input, textarea, select) { font: inherit; color: inherit; }
+:where(.ux) button { cursor: pointer; }
+.ux :focus-visible { outline: 3px solid var(--ux-accent); outline-offset: 2px; }
+.ux [hidden] { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ux, .ux *, .ux *::before, .ux *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Lucian UX/UI Prompt #447 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#447 */
+.u447.u447-compact {
+  position: relative;
+  width: 106px;
+  height: 45px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.u447-compact .u447-b {
+  transform: scale(0.6);
+  transform-origin: center;
+  flex: none;
+}
+.u447-compact .u447-b:active { transform: scale(0.57); }
+.u447-b {
+  position: relative; width: 176px; height: 74px; padding: 0; border: 0; border-radius: 37px;
+  overflow: hidden; isolation: isolate; background: #4FA8F7;
+  box-shadow: inset 0 3px 7px rgba(0, 0, 0, .28), inset 0 -1px 2px rgba(255, 255, 255, .25), 0 0 0 1px rgba(0, 0, 0, .06), 0 10px 24px -14px rgba(20, 40, 90, .55);
+  transition: transform .45s var(--ux-spring);
+}
+.u447 .u447-b:focus-visible { outline: 4px solid var(--ux-accent); outline-offset: 4px; }
+.u447-b > * { position: absolute; pointer-events: none; }
+.u447-sky { inset: 0; background: linear-gradient(180deg, #3E97EC, #86C8FF); transition: opacity .6s; }
+.u447-ngt { inset: 0; opacity: 0; background: linear-gradient(180deg, #151840, #2C3170); transition: opacity .6s; }
+.u447-halo { left: 6px; top: 6px; width: 62px; height: 62px; transition: transform .75s var(--ux-spring); }
+.u447-halo i { position: absolute; left: 50%; top: 50%; border-radius: 50%; background: rgba(255, 255, 255, .12); transform: translate(-50%, -50%); }
+.u447-halo i:nth-child(1) { width: 96px; height: 96px; }
+.u447-halo i:nth-child(2) { width: 132px; height: 132px; background: rgba(255, 255, 255, .09); }
+.u447-halo i:nth-child(3) { width: 170px; height: 170px; background: rgba(255, 255, 255, .06); }
+.u447-cl { right: -14px; bottom: -16px; width: 136px; height: 68px; transition: transform .6s var(--ux-ease) .05s; }
+.u447-cl g { animation: u447-drift 7s ease-in-out infinite alternate; }
+.u447-cl g + g { animation-duration: 5.5s; }
+@keyframes u447-drift { to { transform: translateX(-5px); } }
+.u447-sr { left: 16px; top: 8px; width: 90px; height: 58px; opacity: 0; transform: translateY(-36px); transition: transform .6s var(--ux-ease), opacity .4s; }
+.u447-sr path, .u447-sr circle { fill: #FFFFFF; transform-box: fill-box; transform-origin: center; animation: u447-tw 2.4s ease-in-out infinite; }
+.u447-sr :nth-child(2n) { animation-delay: -.8s; }
+.u447-sr :nth-child(3n) { animation-delay: -1.6s; }
+@keyframes u447-tw { 50% { opacity: .45; transform: scale(.7); } }
+.u447-th {
+  left: 6px; top: 6px; width: 62px; height: 62px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #FFE27A, #FFC21F 60%, #F2A900);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, .28), inset -3px -4px 6px rgba(190, 110, 0, .35), inset 3px 3px 5px rgba(255, 255, 255, .45);
+  transition: transform .75s var(--ux-spring);
+}
+.u447-th::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #F4F3FA, #D6D3E6 65%, #B9B5CF);
+  box-shadow: inset -3px -4px 6px rgba(70, 64, 110, .35), inset 3px 3px 5px rgba(255, 255, 255, .6);
+  opacity: 0; transition: opacity .45s .1s;
+}
+.u447-th svg { position: absolute; inset: 0; width: 62px; height: 62px; }
+.u447-th circle { fill: #A9A4C4; opacity: 0; transform-box: fill-box; transform-origin: center; transform: scale(0); transition: opacity .3s, transform .5s var(--ux-spring); }
+.u447-th circle:nth-child(2) { transition-delay: .06s; }
+.u447-th circle:nth-child(3) { transition-delay: .12s; }
+.u447-b[aria-checked="true"] .u447-ngt { opacity: 1; }
+.u447-b[aria-checked="true"] .u447-halo { transform: translateX(102px); }
+.u447-b[aria-checked="true"] .u447-th { transform: translateX(102px) rotate(200deg); }
+.u447-b[aria-checked="true"] .u447-th::before { opacity: 1; }
+.u447-b[aria-checked="true"] .u447-th circle { opacity: 1; transform: none; transition-delay: .25s; }
+.u447-b[aria-checked="true"] .u447-cl { transform: translateY(56px); transition-delay: 0s; }
+.u447-b[aria-checked="true"] .u447-sr { opacity: 1; transform: none; transition-delay: .15s; }
+
+/* Lucian UX/UI Prompt #403 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#403 */
+.u403 { position: relative; width: 100%; }
+.u403-form { width: 100%; margin: 0; }
+.u403-f {
+  position: relative; height: 62px; border-radius: 12px; background: var(--ux-surface);
+  box-shadow: inset 0 0 0 1px var(--ux-line-2); transition: box-shadow .2s;
+}
+.u403-f + .u403-f { margin-top: 12px; }
+.u403-f:hover { box-shadow: inset 0 0 0 1px var(--ux-ink-3); }
+.u403-f.is-f { box-shadow: inset 0 0 0 1.5px var(--ux-accent), 0 0 0 4px var(--ux-accent-soft); }
+.u403-f.is-err { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ux-danger) 60%, transparent); }
+.u403-f::after {
+  content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; border-radius: 2px;
+  background: var(--ux-danger); transform: scaleX(0); transform-origin: left; transition: transform .5s var(--ux-ease);
+}
+.u403-f.is-err::after { transform: scaleX(1); }
+.u403-f.is-shake { animation: u403-shake .45s cubic-bezier(.36, .07, .19, .97); }
+@keyframes u403-shake { 15% { transform: translateX(-7px); } 35% { transform: translateX(6px); } 55% { transform: translateX(-4px); } 75% { transform: translateX(2px); } }
+.u403-f label {
+  position: absolute; left: 15px; top: 21px; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ux-ink-2);
+  transform-origin: left top; transition: transform .4s var(--ux-spring), color .2s; pointer-events: none;
+}
+.u403-f.is-up label,
+.u403-in:autofill + label { transform: translateY(-14px) scale(.86); }
+.u403-f.is-f label { color: var(--ux-accent); }
+.u403-f.is-err label { color: var(--ux-danger); }
+.u403-f .u403-in {
+  position: absolute; inset: 0; width: 100%; height: 100%; padding: 31px 15px 9px; border: 0;
+  border-radius: 12px; background: none; outline: none; font-size: 16px; line-height: 22px; color: var(--ux-ink);
+}
+.u403 .u403-in:focus-visible { outline: none; }
+.u403-in[type="password"] { letter-spacing: .12em; }
+.u403-pw .u403-in { padding-right: 52px; }
+.u403-eye {
+  position: absolute; right: 5px; top: calc(50% - 22px); width: 44px; height: 44px;
+  display: grid; place-items: center; border: 0; border-radius: 9px; background: none;
+  color: var(--ux-ink-2); transition: color .2s, background .2s;
+}
+.u403-eye:hover { color: var(--ux-ink); background: var(--ux-surface-2); }
+.u403 .u403-eye:focus-visible { outline: 2px solid var(--ux-accent); outline-offset: -2px; }
+.u403-eye svg { width: 20px; height: 20px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.u403-eye .lid { transform-origin: 10px 10px; transform: scaleY(.1); transition: transform .45s var(--ux-spring); }
+.u403-eye .lash { opacity: 1; transition: opacity .2s, transform .4s var(--ux-spring); transform-origin: 10px 10px; }
+.u403-eye[aria-pressed="true"] .lid { transform: none; }
+.u403-eye[aria-pressed="true"] .lash { opacity: 0; transform: translateY(-3px); }
+.u403-msg {
+  min-height: 22px; margin: 6px 0 0; padding: 2px 4px; font-size: 12.5px; font-weight: 600;
+  color: var(--ux-danger); opacity: 0; transform: translateY(-4px); transition: opacity .2s, transform .35s var(--ux-spring);
+}
+.u403-msg.is-on { opacity: 1; transform: none; }
+.u403-go {
+  position: relative; display: grid; place-items: center; width: 100%; height: 48px; margin: 8px auto 0; padding: 0;
+  border: 0; border-radius: 12px; background: var(--ux-accent); color: var(--ux-accent-ink);
+  font-size: 15px; font-weight: 700; overflow: hidden;
+  transition: width .55s var(--ux-spring), border-radius .45s var(--ux-ease), background .35s, color .35s, transform .4s var(--ux-spring);
+}
+.u403-go:hover { filter: brightness(0.95); transform: translateY(-1px); }
+.u403-go:active { transform: scale(.98, .96); }
+.u403 .u403-go:focus-visible { outline: 3px solid var(--ux-accent); outline-offset: 3px; }
+.u403-go > * { grid-area: 1 / 1; transition: opacity .2s, transform .4s var(--ux-spring); }
+.u403-go i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; opacity: 0; transform: scale(.5); animation: u403-spin .7s linear infinite; }
+.u403-go svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transform: scale(.5); }
+.u403-go svg path { stroke-dasharray: 20; stroke-dashoffset: 20; transition: stroke-dashoffset .4s var(--ux-ease) .1s; }
+@keyframes u403-spin { to { rotate: 360deg; } }
+.u403-go.is-busy, .u403-go.is-ok { width: 48px; border-radius: 24px; cursor: default; }
+.u403-go.is-busy span, .u403-go.is-ok span { opacity: 0; transform: scale(.8); }
+.u403-go.is-busy i { opacity: 1; transform: none; }
+.u403-go.is-ok { background: var(--ux-mint); color: var(--ux-accent-ink); }
+.u403-go.is-ok svg { opacity: 1; transform: none; }
+.u403-go.is-ok svg path { stroke-dashoffset: 0; }
+.u403-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Lucian UX/UI Prompt #039 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#039 */
+.u039-wrap { max-width: 100%; min-width: 0; }
+.u039-tabs {
+  position: relative; display: inline-flex; width: fit-content; max-width: 100%; overflow-x: auto;
+  scrollbar-width: none; padding: 5px; border-radius: 999px;
+  background: var(--ux-surface); box-shadow: 0 0 0 1px var(--ux-line-2);
+}
+.u039-tabs::-webkit-scrollbar { display: none; }
+.u039-pill {
+  position: absolute; left: 0; top: 5px; bottom: 5px; width: var(--w, 80px); border-radius: 999px;
+  background: var(--ux-accent); transform: translateX(var(--x, 5px));
+  box-shadow: 0 8px 16px -10px var(--ux-shadow-strong);
+  transition: transform .5s var(--ux-spring), width .5s var(--ux-spring);
+  pointer-events: none;
+}
+.u039-tab {
+  position: relative; flex: 0 0 auto; min-height: 44px; border: 0; padding: 0 16px; border-radius: 999px;
+  background: none; font-size: 13.5px; font-weight: 680; color: var(--ux-ink-2);
+  white-space: nowrap; transition: color .35s var(--ux-ease);
+}
+.u039-tab:hover { color: var(--ux-ink); }
+.u039-tab[aria-selected="true"],
+.u039-tab[aria-selected="true"]:hover { color: var(--ux-accent-ink); }
+.u039-tab:focus-visible { outline: 2px solid var(--ux-accent); outline-offset: 2px; }
+
+/* Lucian UX/UI Prompt #070 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#070 */
+.u070.u070-dock {
+  position: fixed; right: 16px; bottom: 16px; width: min(350px, calc(100vw - 32px));
+  height: 0; overflow: visible; z-index: 80; pointer-events: none;
+}
+.u070-zone {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 280px;
+  outline: none; pointer-events: none;
+}
+.u070-zone.is-open { pointer-events: auto; }
+.u070-t {
+  position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 12px;
+  min-height: 68px; padding: 12px 10px 12px 14px; border-radius: 18px;
+  background: var(--ux-surface); box-shadow: 0 0 0 1px var(--ux-line-2), 0 16px 30px -14px var(--ux-shadow-strong);
+  transform-origin: 50% 100%; transform: translate(var(--dx, 0px), var(--y, 0px)) scale(var(--s, 1));
+  opacity: var(--o, 1); transition: transform .5s var(--ux-spring), opacity .35s;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none; pointer-events: auto;
+}
+.u070-t.drag { transition: none; }
+.u070-t.enter { transform: translateY(90px) scale(.9); opacity: 0; }
+.u070-t.leave { transform: translate(var(--dx, 0px), var(--y, 0px)) scale(var(--s, 1)); opacity: 0; pointer-events: none; }
+.u070-t.leave.side { transform: translate(calc(var(--dir, 1) * 420px), var(--y, 0px)) rotate(calc(var(--dir, 1) * 8deg)); }
+.u070-t > * { transition: opacity .25s; }
+.u070-t.back > * { opacity: 0; }
+.u070-ic {
+  width: 36px; height: 36px; flex: none; border-radius: 12px; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--c) 15%, transparent); color: var(--c);
+}
+.u070-ic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.u070-tx { flex: 1; min-width: 0; }
+.u070-tx b { display: block; font-size: 13.5px; font-weight: 750; letter-spacing: -.01em; color: var(--ux-ink); }
+.u070-tx small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: var(--ux-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.u070-x {
+  width: 44px; height: 44px; flex: none; border: 0; padding: 0; border-radius: 50%;
+  display: grid; place-items: center; background: none; color: var(--ux-ink-2);
+}
+.u070-x:hover { background: var(--ux-surface-2); color: var(--ux-ink); }
+.u070-x svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.u070-x:focus-visible { outline: 2px solid var(--ux-accent); outline-offset: 1px; }
+.u070-bar {
+  position: absolute; left: 16px; right: 16px; bottom: 0; height: 2px; border-radius: 2px;
+  background: var(--c); opacity: .6; transform-origin: 0 50%; transform: scaleX(var(--left, 1));
+}
+.u070-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* Lucian UX/UI Prompt #018 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#018 */
+.u018-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
+.u018-step {
+  display: flex; align-items: center; height: 58px; padding: 5px; border-radius: 999px;
+  background: var(--ux-surface); box-shadow: 0 0 0 1px var(--ux-line-2), 0 12px 24px -18px var(--ux-shadow-strong);
+}
+.u018-step.is-shake { animation: u018-no .42s var(--ux-ease); }
+@keyframes u018-no { 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+.u018-b {
+  width: 48px; height: 48px; border: 0; padding: 0; border-radius: 50%;
+  background: var(--ux-surface-3); color: var(--ux-ink); display: grid; place-items: center;
+  transition: transform .4s var(--ux-spring), background-color .25s var(--ux-ease), opacity .3s var(--ux-ease);
+}
+.u018-b:hover { filter: brightness(0.95); }
+.u018-b:active { transform: scale(.86); }
+.u018-b:focus-visible { outline: 2px solid var(--ux-accent); outline-offset: 2px; }
+.u018-b[aria-disabled="true"] { opacity: .35; cursor: not-allowed; }
+.u018-b svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.u018-b.pl { background: var(--ux-accent); color: var(--ux-accent-ink); }
+.u018-num {
+  display: flex; justify-content: center; width: 52px; height: 34px; overflow: hidden;
+  font-size: 24px; font-weight: 780; line-height: 34px; font-variant-numeric: tabular-nums; letter-spacing: -.02em;
+}
+.u018-col { display: flex; flex-direction: column; width: 16px; transition: transform .55s var(--ux-spring), width .4s var(--ux-ease), opacity .3s var(--ux-ease); }
+.u018-col span { height: 34px; text-align: center; }
+.u018-col.is-hide { width: 0 !important; opacity: 0; }
+.u018-sum { text-align: right; }
+.u018-sum small { display: block; font-size: 12px; color: var(--ux-ink-2); }
+.u018-sum b { display: block; margin-top: 2px; font-size: 20px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ux-accent); }
+.u018-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

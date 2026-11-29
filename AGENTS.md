@@ -2,7 +2,7 @@
 
 Đọc hết file này trước khi làm bất cứ việc gì. Áp dụng cho mọi công cụ AI (Codex, Claude, Copilot...) và cho thành viên nhóm.
 
-SmartCoffee là phần mềm quản trị và POS cho một quán cà phê. Hùng là PM.
+SmartCoffee là phần mềm quản trị và POS cho một quán cà phê. Quyền phê duyệt thuộc PM hiện tại của dự án (D-73).
 
 ## 0. Tài liệu liên quan (bắt buộc đọc đúng lúc)
 
@@ -52,7 +52,7 @@ old-version/  Bản cũ, chỉ để tham khảo
 | `frontend/login`, `frontend/phuc-vu`, `frontend/thu-ngan` | Tuấn Anh |
 | `frontend/pha-che`, `frontend/quan-ly`, `frontend/shared` | Huy |
 
-**Bảng phân công trên đang ở trạng thái "dự kiến" cho tới khi PM xác nhận.** Không tự ý thay đổi phân công.
+**Bảng phân công trên đã được PM xác nhận (D-69).** Giao diện Admin quản lý tài khoản (`/api/users`) đặt trong `frontend/quan-ly/`. Không tự ý thay đổi phân công.
 
 - Chỉ sửa trong thư mục và phạm vi của task được giao. Không sửa file ngoài phạm vi task.
 - Cần sửa ngoài phạm vi: báo chủ thư mục (comment Jira), không tự sửa.
@@ -88,6 +88,7 @@ Nhãn nguồn: **[PM]** = PM đã quyết định; **[BC]** = có trong yêu c�
 
 **Kiến trúc**
 - Backend PHP trả JSON qua API, frontend ở thư mục riêng. [PM]
+- Frontend và backend chạy chung một Origin (Apache XAMPP hoặc dev-router cục bộ), không mở CORS. [PM, D-68]
 - Đăng nhập bằng session PHP, không dùng JWT. [PM]
 - PHP theo MVC, MySQL/MariaDB trên XAMPP. [BC]
 

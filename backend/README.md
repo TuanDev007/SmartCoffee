@@ -16,6 +16,20 @@ API PHP thuần (không framework, không thư viện ngoài), trả JSON. Hợp
 
 Apache phải bật `mod_rewrite` (XAMPP bật sẵn) để `.htaccess` chuyển request về `public/index.php`.
 
+## Kiểm thử luồng POS
+
+Chạy trên máy chủ cục bộ trỏ đến **database kiểm thử mới nạp dữ liệu mẫu**. Bộ kiểm thử tạo đơn, chuyển và trả bàn, đồng thời mở và kết ca. Mỗi lần chạy cần một database kiểm thử mới. URL phải trỏ đến tiền tố `/api` của máy chủ kiểm thử.
+
+```powershell
+$env:SMARTCOFFEE_TEST_URL = 'http://127.0.0.1:38082/api'
+$env:SMARTCOFFEE_TEST_DATA = 'disposable'
+$env:SMARTCOFFEE_TEST_PASSWORD = Read-Host 'Mật khẩu tài khoản mẫu' -MaskInput
+node backend/tests/pos-smoke.mjs
+Remove-Item Env:SMARTCOFFEE_TEST_PASSWORD
+```
+
+Để chạy thêm ca đơn 0 đồng, tạo voucher 100% còn hạn trong database kiểm thử và đặt `SMARTCOFFEE_TEST_ZERO_VOUCHER` thành mã đó.
+
 ## Cấu trúc
 
 ```text

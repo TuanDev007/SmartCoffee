@@ -83,14 +83,14 @@ Cột "Bản": **1** = làm trong bản 1; **Sau** = phát triển sau. Cột "T
 | CN-10 | Gọi thêm tạo đơn mới | 1 | Đã chốt (D-28) |
 | CN-11 | Trả bàn | 1 | Đã chốt (D-41, D-45, D-51): không có điều kiện |
 | CN-12 | Chuyển bàn, gộp bàn | 1 | Đã chốt (D-34, D-42, D-53): gộp bàn không gộp đơn |
-| CN-13 | Hóa đơn khổ 80 mm, in và in lại | 1 | Chờ PM (P-11) |
+| CN-13 | Hóa đơn khổ 80 mm, in và in lại | 1 | Đã chốt (D-77) |
 | CN-14 | Món tạm hết, món ngừng bán | 1 | Chờ PM (P-09) |
 
 ### 4.3 Pha chế
 | Mã | Chức năng | Bản | Trạng thái nghiệp vụ |
 |---|---|---|---|
-| CN-15 | Hàng chờ pha chế, đổi trạng thái Chờ → Đang pha → Xong | 1 | Bấm Xong trên thẻ đã chốt (D-12); bộ trạng thái chờ PM (P-06, P-07) |
-| CN-16 | Phục vụ xác nhận "Đã mang ra" | 1 | Chờ PM (P-01, P-06) |
+| CN-15 | Hàng chờ pha chế, đổi trạng thái Chờ → Đang pha → Xong | 1 | Đã chốt (D-12, D-72) |
+| CN-16 | Phục vụ xác nhận "Đã mang ra" | 1 | Đã chốt (D-64, D-72) |
 
 ### 4.4 Xử lý sau thanh toán (manager)
 | Mã | Chức năng | Bản | Trạng thái nghiệp vụ |
