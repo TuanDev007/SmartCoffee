@@ -17,15 +17,25 @@ final class DiningTable
      * Bàn đang bật kèm lượt khách đang mở (nếu có) và số đơn của lượt đó.
      * Số đơn không tính đơn đã hủy.
      */
-    public static function activeWithSessions(?int $areaId = null): array
+    public static function activeWithSessions(?int $areaId = null, bool $includeInactive = false): array
     {
-        $sql = "SELECT t.id, t.area_id, t.code, s.id AS session_id, s.started_at,
+        $where = [];
+        $params = [];
+        if (!$includeInactive) {
+            $where[] = 't.is_active = 1';
+        }
+        if ($areaId !== null) {
+            $where[] = 't.area_id = ?';
+            $params[] = $areaId;
+        }
+        $sql = "SELECT t.id, t.area_id, t.code, t.sort_order, t.is_active,
+                       s.id AS session_id, s.started_at,
                        (SELECT COUNT(*) FROM orders o WHERE o.table_session_id = s.id AND o.status = 'paid') AS order_count
                 FROM dining_tables t
-                LEFT JOIN table_sessions s ON s.table_id = t.id AND s.ended_at IS NULL
-                WHERE t.is_active = 1" . ($areaId !== null ? ' AND t.area_id = ?' : '') . '
-                ORDER BY t.sort_order, t.code';
-        return Database::fetchAll($sql, $areaId !== null ? [$areaId] : []);
+                LEFT JOIN table_sessions s ON s.table_id = t.id AND s.ended_at IS NULL"
+            . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
+            . ' ORDER BY t.sort_order, t.code';
+        return Database::fetchAll($sql, $params);
     }
 
     public static function find(int $id): ?array
@@ -34,14 +44,19 @@ final class DiningTable
         return $row === null ? null : self::present($row);
     }
 
+    /** Khóa bàn trong transaction trước khi thay đổi lượt khách. */
+    public static function lock(int $id): ?array
+    {
+        $row = Database::fetch(
+            'SELECT id, area_id, code, sort_order, is_active FROM dining_tables WHERE id = ? FOR UPDATE',
+            [$id]
+        );
+        return $row === null ? null : self::present($row);
+    }
+
     public static function codeTaken(string $code, int $exceptId = 0): bool
     {
         return Database::fetch('SELECT 1 FROM dining_tables WHERE code = ? AND id <> ?', [$code, $exceptId]) !== null;
-    }
-
-    public static function isOccupied(int $id): bool
-    {
-        return Database::fetch('SELECT 1 FROM table_sessions WHERE table_id = ? AND ended_at IS NULL', [$id]) !== null;
     }
 
     public static function create(int $areaId, string $code, int $sortOrder): int
@@ -71,11 +86,11 @@ final class DiningTable
         ];
     }
 
-    /** Dạng trên sơ đồ bàn (api-contract GET /api/tables). */
-    public static function presentOnMap(array $row): array
+    /** Dạng trên sơ đồ bàn (api-contract GET /api/tables; D-67 bổ sung sort_order, is_active khi cần). */
+    public static function presentOnMap(array $row, bool $includeMeta = false): array
     {
         $occupied = $row['session_id'] !== null;
-        return [
+        $out = [
             'id'      => (int) $row['id'],
             'code'    => $row['code'],
             'status'  => $occupied ? 'occupied' : 'empty',
@@ -85,5 +100,10 @@ final class DiningTable
                 'order_count' => (int) $row['order_count'],
             ] : null,
         ];
+        if ($includeMeta) {
+            $out['sort_order'] = (int) $row['sort_order'];
+            $out['is_active'] = (bool) $row['is_active'];
+        }
+        return $out;
     }
 }

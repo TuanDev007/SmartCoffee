@@ -4,17 +4,20 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Core\Auth;
+use App\Core\Database;
 use App\Core\HttpException;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Validator;
 use App\Models\DiningTable;
 use App\Models\TableArea;
+use App\Models\TableSession;
 
-/** Sơ đồ bàn, khu vực và bàn (api-contract đợt 3; D-10, D-31, D-41, D-64). */
+/** Sơ đồ bàn, khu vực và bàn (api-contract đợt 3; D-10, D-31, D-41, D-64, D-67). */
 final class TableController
 {
-    /** GET /api/tables?area_id= : khu vực kèm bàn đang bật và trạng thái Trống / Có khách */
+    /** GET /api/tables?area_id=&include_inactive=1 : khu vực kèm bàn và trạng thái Trống / Có khách */
     public function index(Request $request): void
     {
         $areaId = null;
@@ -25,14 +28,24 @@ final class TableController
             }
             $areaId = (int) $raw;
         }
+        $includeInactive = isset($request->query['include_inactive'])
+            && in_array((string) $request->query['include_inactive'], ['1', 'true'], true);
+        if ($includeInactive && Auth::role() !== 'manager') {
+            throw HttpException::forbidden('Chỉ quản lý được xem bàn đã tắt.');
+        }
 
         $byArea = [];
-        foreach (DiningTable::activeWithSessions($areaId) as $row) {
-            $byArea[(int) $row['area_id']][] = DiningTable::presentOnMap($row);
+        foreach (DiningTable::activeWithSessions($areaId, $includeInactive) as $row) {
+            $byArea[(int) $row['area_id']][] = DiningTable::presentOnMap($row, $includeInactive);
         }
         $out = [];
         foreach (TableArea::all($areaId) as $area) {
-            $out[] = ['id' => (int) $area['id'], 'name' => $area['name'], 'tables' => $byArea[(int) $area['id']] ?? []];
+            $item = ['id' => (int) $area['id'], 'name' => $area['name']];
+            if ($includeInactive) {
+                $item['sort_order'] = (int) $area['sort_order'];
+            }
+            $item['tables'] = $byArea[(int) $area['id']] ?? [];
+            $out[] = $item;
         }
         Response::json($out);
     }
@@ -47,7 +60,15 @@ final class TableController
         if (TableArea::nameTaken($name)) {
             throw HttpException::conflict('NAME_TAKEN', 'Tên khu vực đã có.');
         }
-        Response::json(TableArea::find(TableArea::create($name, $sort)), 201);
+        try {
+            $id = TableArea::create($name, $sort);
+        } catch (\PDOException $e) {
+            if ($e->getCode() === '23000') {
+                throw HttpException::conflict('NAME_TAKEN', 'Tên khu vực đã có.');
+            }
+            throw $e;
+        }
+        Response::json(TableArea::find($id), 201);
     }
 
     /** PATCH /api/table-areas/{id} */
@@ -72,7 +93,14 @@ final class TableController
         if (isset($data['name']) && TableArea::nameTaken($data['name'], $id)) {
             throw HttpException::conflict('NAME_TAKEN', 'Tên khu vực đã có.');
         }
-        TableArea::update($id, $data);
+        try {
+            TableArea::update($id, $data);
+        } catch (\PDOException $e) {
+            if ($e->getCode() === '23000') {
+                throw HttpException::conflict('NAME_TAKEN', 'Tên khu vực đã có.');
+            }
+            throw $e;
+        }
         Response::json(TableArea::find($id));
     }
 
@@ -90,7 +118,15 @@ final class TableController
         if (DiningTable::codeTaken($code)) {
             throw HttpException::conflict('CODE_TAKEN', 'Mã bàn đã có.');
         }
-        Response::json(DiningTable::find(DiningTable::create($areaId, $code, $sort)), 201);
+        try {
+            $id = DiningTable::create($areaId, $code, $sort);
+        } catch (\PDOException $e) {
+            if ($e->getCode() === '23000') {
+                throw HttpException::conflict('CODE_TAKEN', 'Mã bàn đã có.');
+            }
+            throw $e;
+        }
+        Response::json(DiningTable::find($id), 201);
     }
 
     /** PATCH /api/tables/{id} */
@@ -125,10 +161,22 @@ final class TableController
         if (isset($data['code']) && DiningTable::codeTaken($data['code'], $id)) {
             throw HttpException::conflict('CODE_TAKEN', 'Mã bàn đã có.');
         }
-        if (($data['is_active'] ?? true) === false && DiningTable::isOccupied($id)) {
-            throw HttpException::conflict('TABLE_OCCUPIED', 'Bàn đang có khách, chưa tắt được.');
+        try {
+            Database::transaction(static function () use ($id, $data): void {
+                if (DiningTable::lock($id) === null) {
+                    throw HttpException::notFound('Không tìm thấy bàn.');
+                }
+                if (($data['is_active'] ?? true) === false && TableSession::current($id, lock: true) !== null) {
+                    throw HttpException::conflict('TABLE_OCCUPIED', 'Bàn đang có khách, chưa tắt được.');
+                }
+                DiningTable::update($id, $data);
+            });
+        } catch (\PDOException $e) {
+            if ($e->getCode() === '23000') {
+                throw HttpException::conflict('CODE_TAKEN', 'Mã bàn đã có.');
+            }
+            throw $e;
         }
-        DiningTable::update($id, $data);
         Response::json(DiningTable::find($id));
     }
 }

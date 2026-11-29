@@ -1,6 +1,6 @@
 # SmartCoffee: Quy tắc nghiệp vụ
 
-**Chỉ Hùng (PM) được chốt và thay đổi nghiệp vụ.** Tài liệu này tách ba loại nội dung, không được trộn lẫn:
+**Chỉ PM hiện tại được chốt và thay đổi nghiệp vụ (D-73).** Tài liệu này phân biệt ba loại nội dung.
 
 | Loại | Nằm ở | Được dùng thế nào |
 |---|---|---|
@@ -38,7 +38,7 @@ Bản đặc tả chức năng đầy đủ và tiến độ: [dac-ta-chuc-nang-
 - **Mỗi lần gọi là một đơn mới, trả tiền riêng.** Gọi thêm là tạo đơn mới (D-28).
 - **Mã đơn do hệ thống tự sinh.** Khách mang đi nhận món theo mã đơn. Không có màn "mã nhận món" (D-11).
 - **Thu ngân bán được đơn mang đi;** đơn mang đi không gắn bàn (D-55). Phục vụ không bán mang đi (D-54).
-- **Thu ngân bán mang đi, phục vụ bán tại bàn và trả bàn** (D-61).
+- **Thu ngân bán mang đi hoặc chọn bàn trống cho khách ngồi tại quán. Phục vụ nhận thông báo bàn sau thanh toán, bán tại bàn và trả bàn** (D-61, D-78).
 - **Tùy chỉnh món:** độ ngọt và độ đắng có 3 mức Ít / Bình thường / Nhiều; đá có 4 mức Không đá / Ít / Bình thường / Nhiều (D-56).
 - **Món có hai trạng thái ngoài "đang bán":** Tạm hết (vẫn hiện, không gọi được) và Ngừng bán (ẩn khỏi thực đơn) (D-58).
 - Quầy pha chế bấm **Xong** ngay trên thẻ món, không qua màn chi tiết (D-12).
@@ -102,9 +102,6 @@ Bản đặc tả chức năng đầy đủ và tiến độ: [dac-ta-chuc-nang-
 Các điểm dưới đây đang có trong SQL, mô tả task hoặc báo cáo nhóm, chưa có quyết định riêng của PM. Ký hiệu nguồn: `SQL` = `database/smartcoffee_pos.sql` (bản cũ, đã xóa khỏi `main` ngày 17/11, còn trong lịch sử git); `SC-4` = mô tả task Jira SC-4; `BC` = báo cáo `docs/Bao-cao-SmartCoffee-Nhom-2.docx`. SQL, SC-4 và báo cáo được viết cho luồng cũ.
 
 - P-05. Bộ trạng thái của đơn. SQL hiện có "đang mở, đã thanh toán, đã hủy", thiết kế cho luồng cũ.
-- P-06. Bộ trạng thái pha chế của món: Chờ → Đang pha → Xong → Đã mang ra (SQL, SC-4).
-- P-07. Hàng chờ quầy chỉ hiện món Chờ và Đang pha, vào trước xếp trước (SC-4, BC FR09).
-- P-11. Mỗi đơn đã thanh toán có một hóa đơn; hóa đơn khổ 80 mm, có in và in lại, đếm số lần in (SQL, SC-4, BC FR11).
 - P-13. Danh sách chức năng FR01 đến FR13 trong báo cáo, mục 2.1. Chưa được PM duyệt lại theo luồng mới.
 - P-14. Khách không tự gọi món (SC-4, BC).
 
@@ -205,5 +202,17 @@ Chỉ ghi **Đã chốt** khi có lời của PM hoặc PM duyệt một nội d
 | D-65 | 18/11 | API | Duyệt đặc tả API đợt 1 đến 5 trong api-contract.md | Đã chốt | PM, 18/11 09:20 |
 | D-66 | 18/11 | Schema | Thêm `orders.client_request_id` (UNIQUE) để chống thanh toán trùng | Đã chốt | PM, 18/11 09:20 |
 | D-63 | 17/11 | Quy trình | Xóa `docs/04-api.md`. AI được viết đề xuất API vào `api-contract.md` theo từng đợt; chỉ endpoint PM duyệt mới là hợp đồng (thay D-21) | Đã chốt | PM, 17/11 21:18 |
+| D-67 | 24/11 | API | Bổ sung `?include_inactive=1` cho `GET /api/tables` (chỉ `manager`), trả kèm `sort_order` và `is_active` của khu vực và bàn | Đã chốt | PM, 24/11 |
+| D-68 | 24/11 | Kỹ thuật | Frontend và backend chạy chung một Origin (Apache XAMPP hoặc dev-router cục bộ), không mở CORS | Đã chốt | PM, 24/11 |
+| D-69 | 24/11 | Quy trình | Chốt bảng phân công thư mục trong `AGENTS.md`; giao diện Admin quản lý tài khoản (`/api/users`) đặt trong `frontend/quan-ly/` | Đã chốt | PM, 24/11 |
+| D-70 | 29/11 | Nghiệp vụ | Chặn kết ca khi tiền mặt dự kiến âm, báo lý do và giữ ca mở để đối soát | Đã chốt | PM, 29/11 |
+| D-71 | 29/11 | API | Đơn 0 đồng vẫn lưu đơn và hóa đơn, không ghi giao dịch thanh toán, trả `payment: null` | Đã chốt | PM, 29/11 |
+| D-72 | 29/11 | API | Duyệt API đợt 6 theo bản đề xuất hiện tại, gồm trạng thái pha chế và thứ tự hàng chờ (P-06, P-07) | Đã chốt | PM, 29/11 |
+| D-73 | 29/11 | Quy trình | Chuyển quyền phê duyệt SmartCoffee sang PM tiếp quản dự án | Đã chốt | PM tiếp quản, 29/11 |
+| D-74 | 29/11 | API | Duyệt danh sách đơn theo ca và quản lý voucher đợt 7. Tạm hoãn nhóm hủy, đổi và hoàn tiền để chốt cách phân bổ giảm giá. Đợt 8 xem xét sau | Đã chốt | PM, 29/11 |
+| D-75 | 29/11 | API | Duyệt riêng hủy cả đơn trong ca còn mở. Hoàn số tiền thực tế còn lại của đơn theo phương thức hoàn do quản lý ghi nhận | Đã chốt | PM, 29/11 |
+| D-76 | 29/11 | Nghiệp vụ và API | Duyệt hủy hoặc đổi từng món. Giữ cố định phần giảm của từng dòng món gốc. Món thay thế tính theo giá đã ghi nhận lúc đổi | Đã chốt | PM, 29/11 |
+| D-77 | 29/11 | API | Duyệt hóa đơn đợt 8 (P-11), gồm xem và in lại hóa đơn 80 mm. Thu ngân có danh sách hóa đơn trong tổng kết ca của mình | Đã chốt | PM, 29/11 |
+| D-78 | 29/11 | Nghiệp vụ và API | Mở rộng D-61: thu ngân bán tại quán, chọn bàn cho khách và báo cho phục vụ biết bàn sau thanh toán | Đã chốt | Người phụ trách, phiên làm việc hiện tại |
 
 Ghi chú: không có mã D-27.

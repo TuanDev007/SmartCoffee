@@ -30,9 +30,16 @@ final class Request
         $uriPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 
         // Bỏ phần thư mục chứa index.php, ví dụ /SmartCoffee/backend/public/api/health → /api/health
-        $baseDir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
-        if ($baseDir !== '' && str_starts_with($uriPath, $baseDir)) {
-            $uriPath = substr($uriPath, strlen($baseDir));
+        $scriptName = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? '/'));
+        $baseDir = '';
+        if (str_ends_with(strtolower($scriptName), '.php')) {
+            $baseDir = rtrim(str_replace('\\', '/', dirname($scriptName)), '/');
+        }
+        if ($baseDir !== '' && strncasecmp($uriPath, $baseDir, strlen($baseDir)) === 0) {
+            $next = $uriPath[strlen($baseDir)] ?? '';
+            if ($next === '' || $next === '/') {
+                $uriPath = substr($uriPath, strlen($baseDir));
+            }
         }
         $path = '/' . trim($uriPath, '/');
 

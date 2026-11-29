@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phục vụ · SmartCoffee</title>
+  <link rel="stylesheet" href="../shared/styles.css">
+  <link rel="stylesheet" href="../shared/lucian.css">
+</head>
+<body>
+  <div id="topbar"></div>
+  <main class="container stack">
+    <section id="pickupPanel" class="card stack" aria-labelledby="pickupTitle" hidden>
+      <h2 id="pickupTitle" class="card-title">Món chờ mang ra</h2>
+      <div id="pickupItems" class="stack"></div>
+    </section>
+    <div id="app"></div>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

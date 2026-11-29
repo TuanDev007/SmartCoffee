@@ -11,6 +11,7 @@ use App\Core\HttpException;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Validator;
+use App\Models\Invoice;
 use App\Models\Shift;
 
 /** Ca thu ngân (api-contract đợt 4; D-32, D-33, D-37, D-38, D-47, D-49). */
@@ -81,8 +82,18 @@ final class ShiftController
         }
 
         $closed = Database::transaction(function () use ($shift, $counted, $note): bool {
-            $totals = Shift::totals($shift, Shift::transactions((int) $shift['id']));
-            return Shift::close((int) $shift['id'], $counted, max(0, $totals['expected_cash']), $note);
+            $id = (int) $shift['id'];
+            if (Shift::lockCurrent() !== $id) {
+                return false;
+            }
+            $totals = Shift::totals($shift, Shift::transactions($id));
+            if ($totals['expected_cash'] < 0) {
+                throw HttpException::conflict(
+                    'NEGATIVE_EXPECTED_CASH',
+                    'Không thể kết ca vì tiền mặt dự kiến đang âm. Hãy đối soát các khoản thu và hoàn tiền.'
+                );
+            }
+            return Shift::close($id, $counted, $totals['expected_cash'], $note);
         });
         if (!$closed) {
             throw HttpException::conflict('SHIFT_NOT_OPEN', 'Ca này đã kết.');
@@ -128,6 +139,7 @@ final class ShiftController
             'expected_cash'        => $expected,
             'closing_cash_counted' => $counted,
             'difference'           => $counted === null ? null : $counted - $expected,
+            'invoices'             => Invoice::forShift((int) $shift['id']),
             'transactions'         => array_map(static fn (array $x): array => [
                 'order_code' => $x['order_code'],
                 'type'       => $x['type'],

@@ -11,11 +11,15 @@ declare(strict_types=1);
 use App\Controllers\AuthController;
 use App\Controllers\CategoryController;
 use App\Controllers\HealthController;
+use App\Controllers\InvoiceController;
 use App\Controllers\MenuController;
+use App\Controllers\OrderController;
 use App\Controllers\ProductController;
+use App\Controllers\ServiceController;
 use App\Controllers\ShiftController;
 use App\Controllers\TableController;
 use App\Controllers\UserController;
+use App\Controllers\VoucherController;
 
 // Đợt 1: Nền
 $router->get('/api/health', [HealthController::class, 'show'], ['auth' => false]);
@@ -40,7 +44,7 @@ $router->get('/api/products', [ProductController::class, 'index'], ['roles' => [
 $router->post('/api/products', [ProductController::class, 'store'], ['roles' => ['manager']]);
 $router->patch('/api/products/{id}', [ProductController::class, 'update'], ['roles' => ['manager']]);
 
-$router->get('/api/tables', [TableController::class, 'index'], ['roles' => ['waiter', 'manager']]);
+$router->get('/api/tables', [TableController::class, 'index'], ['roles' => ['waiter', 'cashier', 'manager']]);
 $router->post('/api/table-areas', [TableController::class, 'storeArea'], ['roles' => ['manager']]);
 $router->patch('/api/table-areas/{id}', [TableController::class, 'updateArea'], ['roles' => ['manager']]);
 $router->post('/api/tables', [TableController::class, 'store'], ['roles' => ['manager']]);
@@ -52,3 +56,28 @@ $router->post('/api/shifts', [ShiftController::class, 'open'], ['roles' => ['cas
 $router->get('/api/shifts', [ShiftController::class, 'index'], ['roles' => ['cashier']]);
 $router->get('/api/shifts/{id}/summary', [ShiftController::class, 'summary'], ['roles' => ['cashier']]);
 $router->post('/api/shifts/{id}/close', [ShiftController::class, 'close'], ['roles' => ['cashier']]);
+
+// Đợt 5: Bán hàng (đợt lõi)
+$router->post('/api/orders/preview', [OrderController::class, 'preview'], ['roles' => ['waiter', 'cashier']]);
+$router->post('/api/orders', [OrderController::class, 'store'], ['roles' => ['waiter', 'cashier']]);
+$router->get('/api/orders/{id}', [OrderController::class, 'show'], ['roles' => ['waiter', 'cashier', 'manager']]);
+
+// Đợt 6: Pha chế và vận hành bàn
+$router->get('/api/barista/queue', [ServiceController::class, 'queue'], ['roles' => ['barista']]);
+$router->patch('/api/order-items/{id}/status', [ServiceController::class, 'updateItemStatus'], ['roles' => ['barista', 'waiter']]);
+$router->get('/api/tables/{id}/orders', [ServiceController::class, 'tableOrders'], ['roles' => ['waiter', 'manager']]);
+$router->post('/api/tables/{id}/release', [ServiceController::class, 'releaseTable'], ['roles' => ['waiter']]);
+$router->post('/api/tables/{id}/transfer', [ServiceController::class, 'transferTable'], ['roles' => ['waiter']]);
+
+// Đợt 7: Danh sách đơn và voucher (D-74)
+$router->get('/api/orders', [OrderController::class, 'index'], ['roles' => ['manager']]);
+$router->post('/api/orders/{id}/cancel', [OrderController::class, 'cancel'], ['roles' => ['manager']]);
+$router->post('/api/orders/{id}/items/{item_id}/cancel', [OrderController::class, 'cancelItem'], ['roles' => ['manager']]);
+$router->post('/api/orders/{id}/items/{item_id}/replace', [OrderController::class, 'replaceItem'], ['roles' => ['manager']]);
+$router->get('/api/vouchers', [VoucherController::class, 'index'], ['roles' => ['manager']]);
+$router->post('/api/vouchers', [VoucherController::class, 'store'], ['roles' => ['manager']]);
+$router->patch('/api/vouchers/{id}', [VoucherController::class, 'update'], ['roles' => ['manager']]);
+
+// Đợt 8: Hóa đơn
+$router->get('/api/orders/{id}/invoice', [InvoiceController::class, 'show'], ['roles' => ['waiter', 'cashier', 'manager']]);
+$router->post('/api/orders/{id}/invoice/print', [InvoiceController::class, 'recordPrint'], ['roles' => ['waiter', 'cashier', 'manager']]);

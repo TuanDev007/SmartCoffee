@@ -1,8 +1,8 @@
 # SmartCoffee: Hợp đồng API và dữ liệu
 
-**Trạng thái: đặc tả API đợt 1 đến 5 ĐÃ DUYỆT ngày 18/11/2026 (D-65).** Các đợt sau chưa đặc tả. Chỉ endpoint "Đã duyệt" mới là hợp đồng (D-63).
+**Trạng thái: API đợt 1 đến 8 đã duyệt.** Đợt 7 và 8 gồm điều chỉnh món, hóa đơn và danh sách hóa đơn trong tổng kết ca (D-74 đến D-77).
 
-**Chỉ Hùng được phê duyệt thay đổi hợp đồng API và database schema** (D-22). Thành viên và AI được phát hiện vấn đề và đề xuất, không tự ý đổi phần đã chốt (mục 6).
+**Chỉ PM hiện tại được phê duyệt thay đổi hợp đồng API và database schema** (D-22, D-73). Thành viên và AI có thể phát hiện vấn đề và đề xuất thay đổi theo mục 6.
 
 Nghiệp vụ nằm ở [business-rules.md](business-rules.md), database ở [database-design.md](database-design.md); không lặp lại ở đây.
 
@@ -12,7 +12,8 @@ Ký hiệu nguồn: **[D-xx]** quyết định đã chốt; **[P-xx]** nội dun
 
 ### 1.1 Địa chỉ và xác thực
 - Mọi endpoint bắt đầu bằng `/api`. Backend trả JSON, frontend riêng [D-09].
-- Đăng nhập bằng **session PHP** (cookie `PHPSESSID`, `HttpOnly`, `SameSite=Lax`), không dùng JWT [D-02]. Frontend gọi API với `credentials: 'include'`.
+- Frontend và backend chạy **chung một Origin** (qua Apache XAMPP hoặc dev-router cục bộ), không mở CORS [D-68].
+- Đăng nhập bằng **session PHP** (cookie `SMARTCOFFEE_SESSID`, `HttpOnly`, `SameSite=Lax`), không dùng JWT [D-02]. Frontend gọi API với `credentials: 'include'`.
 - **Chống CSRF:** sau khi đăng nhập, server trả `csrf_token`. Mọi request `POST`, `PATCH`, `DELETE` phải gửi header `X-CSRF-Token`. Sai hoặc thiếu thì trả `403 CSRF_INVALID` [ĐX].
 - Quyền kiểm ở server theo vai trò cố định [D-03]. Cột **Quyền** ở mỗi endpoint là danh sách vai trò được gọi.
 
@@ -42,7 +43,7 @@ Ký hiệu nguồn: **[D-xx]** quyết định đã chốt; **[P-xx]** nội dun
 
 ## 2. Endpoint
 
-Tất cả endpoint dưới đây: **trạng thái Đã duyệt** (D-65).
+Các endpoint đợt 1 đến 8 dưới đây đã duyệt.
 
 ### Đợt 1: Nền
 
@@ -96,14 +97,16 @@ Tất cả endpoint dưới đây: **trạng thái Đã duyệt** (D-65).
 
 Ảnh món: chưa đặc tả, làm sau đợt 5.
 
-**`GET /api/tables`**: waiter, manager.
-- Lọc `?area_id=`. Trả khu vực và bàn đang bật, kèm trạng thái tính từ lượt khách đang mở [D-31, D-41].
-- 200:
+**`GET /api/tables`**: waiter, cashier, manager.
+- Lọc `?area_id=`. Mặc định trả khu vực và bàn đang bật (`is_active = true`), kèm trạng thái tính từ lượt khách đang mở [D-31, D-41].
+- Hỗ trợ `?include_inactive=1` (chỉ `manager`; `waiter` truyền lên trả `403 FORBIDDEN`) [D-67]: trả thêm cả bàn đã tắt (`is_active = false`), đồng thời bổ sung `sort_order` cho khu vực và `sort_order`, `is_active` cho từng bàn.
+- 200 (mặc định):
   ```json
   { "data": [ { "id": 1, "name": "Tầng trệt", "tables": [
       { "id": 1, "code": "B01", "status": "occupied", "session": { "id": 1, "started_at": "2026-11-16T08:05:00+07:00", "order_count": 1 } },
       { "id": 3, "code": "B03", "status": "empty", "session": null } ] } ] }
   ```
+- 200 khi có `?include_inactive=1` (chỉ `manager`): mỗi khu vực có thêm `"sort_order": 1`, mỗi bàn có thêm `"sort_order": 1, "is_active": true`.
 - Không có số khách [D-10].
 
 **Quản lý khu vực và bàn** (manager [D-64]): `POST /api/table-areas` (`name, sort_order`), `PATCH /api/table-areas/{id}`, `POST /api/tables` (`area_id, code, sort_order`), `PATCH /api/tables/{id}` (`area_id, code, sort_order, is_active`). 409 `CODE_TAKEN`; không tắt được bàn đang có khách (409 `TABLE_OCCUPIED`).
@@ -139,11 +142,12 @@ Tất cả endpoint dưới đây: **trạng thái Đã duyệt** (D-65).
           "handled_by": { "full_name": "Quản lý", "staff_code": "QL01", "role": "manager" }, "reason": "Khách đổi yêu cầu", "created_at": "..." } ] } }
   ```
 - Mỗi giao dịch ghi rõ ai thu và vai trò, để biết đơn nào phục vụ thu, đơn nào thu ngân thu [D-33]. Hoàn tiền tính vào ca của đơn [D-49].
+- `data.invoices` liệt kê hóa đơn của ca, mới nhất trước, kể cả hóa đơn của đơn đã hủy hoặc đơn 0 đồng [D-77]. Mỗi dòng gồm `order_id, order_code, status, invoice_no, total, issued_at, print_count, last_printed_at`. `total` là số tiền trên hóa đơn khi phát hành.
 
 **`POST /api/shifts/{id}/close`**: cashier (chỉ ca của mình, đang mở).
 - Request: `{ "closing_cash_counted": 516000, "note": null }`.
 - Server tính và lưu `expected_cash`, đổi ca sang `closed`. 200 trả `summary` như trên.
-- Lỗi: 409 `SHIFT_NOT_OPEN`.
+- Lỗi: 409 `SHIFT_NOT_OPEN` nếu ca đã kết. Nếu tiền mặt dự kiến âm, trả 409 `NEGATIVE_EXPECTED_CASH` và giữ ca mở để đối soát [D-70].
 
 ### Đợt 5: Bán hàng (đợt lõi)
 
@@ -163,7 +167,7 @@ Thanh toán xong mới có đơn; tạo đơn, món, tiền, lượt bàn, hóa 
   ```
 - Voucher sai không làm hỏng cả preview: trả 200 với `"voucher": null` và `"voucher_error": "VOUCHER_EXPIRED"`, để màn hình hiện dòng báo lỗi dưới ô voucher.
 
-**`POST /api/orders`**: waiter (chỉ `dine_in`), cashier (chỉ `takeaway`) [D-54, D-55, D-61].
+**`POST /api/orders`**: waiter (chỉ `dine_in`), cashier (`takeaway` hoặc `dine_in`) [D-78]. Thu ngân xếp khách mới vào bàn trống. Nếu bàn đã có khách khi thanh toán, trả 409 `TABLE_OCCUPIED`.
 - Request: như preview, thêm `payment`:
   ```json
   { "client_request_id": "8f2c1e4a-3b7d-4c55-9a10-2f6e8d1b0c3e",
@@ -192,15 +196,124 @@ Thanh toán xong mới có đơn; tạo đơn, món, tiền, lượt bàn, hóa 
   5. Tính tiền. Percent: `discount = floor(subtotal × value / 100)`; amount: `discount = min(value, subtotal)` [ĐX].
   6. Tiền mặt thiếu: 422 `INSUFFICIENT_CASH`.
   7. Bàn chưa có lượt mở thì tạo lượt mới (bàn thành Có khách) [D-31]; có rồi thì gắn đơn vào lượt đó (gọi thêm là đơn mới [D-28]).
-  8. Lưu đơn `paid`, món `waiting` (vào hàng chờ pha chế), dòng `payment` với `handled_by` là người đang đăng nhập [D-33], hóa đơn, tăng `used_count` của voucher.
+   8. Lưu đơn `paid`, món `waiting` (vào hàng chờ pha chế), hóa đơn, tăng `used_count` của voucher. Với tổng tiền lớn hơn 0, ghi dòng `payment` với `handled_by` là người đang đăng nhập [D-33].
+- Với đơn có tổng tiền bằng 0, bỏ qua dòng giao dịch thanh toán và trả `"payment": null` khi tạo, gửi lại yêu cầu hoặc xem chi tiết đơn [D-71].
 
 **`GET /api/orders/{id}`**: waiter, cashier, manager. Chi tiết đơn như response ở trên, thêm trạng thái từng món, lý do hủy hoặc đổi, các giao dịch hoàn hoặc thu thêm.
+
+### Đợt 6 (Đã duyệt): Pha chế và vận hành bàn
+
+**`GET /api/barista/queue`**: barista.
+- Trả danh sách món có `status` là `waiting` hoặc `preparing` thuộc các đơn `orders.status = 'paid'`, sắp xếp cũ trước (`created_at ASC, id ASC`) [P-07].
+- 200:
+  ```json
+  { "data": [ { "id": 1, "order_id": 1, "order_code": "SC-1611-001", "order_type": "dine_in",
+      "table": { "id": 1, "code": "B01" }, "product_name": "Cà phê sữa", "quantity": 1,
+      "sweetness": "less", "bitterness": "normal", "ice": "less", "note": null,
+      "status": "waiting", "created_at": "2026-11-16T08:05:00+07:00" } ] }
+  ```
+  (`table` là `null` nếu `order_type = "takeaway"`).
+
+**`PATCH /api/order-items/{id}/status`**: barista, waiter.
+- Request: `{ "status": "preparing" }` (giá trị hợp lệ: `preparing`, `done`, `served`).
+- Chỉ cho chuyển tiến từng bước theo đúng vai trò [P-06, D-12, D-64]:
+  - `barista`: `waiting → preparing`, `preparing → done` (ghi `prepared_by` khi sang `done`).
+  - `waiter`: `done → served` (ghi `served_by`, `served_at`).
+- Lỗi: `404 NOT_FOUND`; `403 FORBIDDEN` (sai vai trò với bước chuyển đó); `409 INVALID_STATUS_TRANSITION` (món không ở trạng thái trước đó, hoặc đã `cancelled`/`replaced`).
+- 200: trả lại đối tượng món vừa cập nhật.
+
+**`GET /api/tables/{id}/orders`**: waiter, manager. Mỗi đơn có thêm `seller_role`, vai trò hiện tại của người tạo đơn, để phục vụ nhận diện đơn do thu ngân xếp bàn [D-78].
+- Kiểm tra bàn tồn tại (`404 NOT_FOUND`). Trả trạng thái bàn, lượt khách đang mở (`ended_at IS NULL`) và các đơn thuộc lượt đó, kèm từng món (bao gồm cả món `cancelled`, `replaced` kèm nhãn và lý do [D-29]).
+- 200 khi bàn trống: `{ "data": { "table": { "id": 3, "code": "B03", "status": "empty" }, "session": null, "orders": [] } }`.
+
+**`POST /api/tables/{id}/release`**: waiter [D-41, D-51, D-61].
+- Trả bàn không điều kiện [D-51]: đóng lượt khách đang mở của bàn (`ended_at = NOW()`, `ended_by` = người đang đăng nhập).
+- Lỗi: `404 NOT_FOUND`; `409 TABLE_ALREADY_EMPTY` (bàn đang trống).
+- 200: `{ "data": { "table_id": 1, "status": "empty", "ended_at": "2026-11-16T09:15:00+07:00" } }`.
+
+**`POST /api/tables/{id}/transfer`**: waiter [D-34, D-42, D-53].
+- Request: `{ "target_table_id": 4 }`.
+- Chạy trong **một transaction**:
+  1. Bàn nguồn và bàn đích phải tồn tại (`404 NOT_FOUND`); bàn đích phải đang bật và khác bàn nguồn (`422 VALIDATION_ERROR`).
+  2. Bàn nguồn phải đang có khách (`409 SOURCE_TABLE_EMPTY`).
+  3. Nếu bàn đích đang trống: tạo lượt `table_sessions` mới; nếu bàn đích đang có khách (gộp bàn [D-42]): dùng lượt đang mở của bàn đích.
+  4. Cập nhật `orders.table_session_id` của toàn bộ đơn thuộc lượt bàn nguồn sang lượt bàn đích — **các đơn giữ riêng, không gộp đơn** [D-53].
+  5. Đóng lượt khách của bàn nguồn (`ended_at = NOW()`, `ended_by` = người đang đăng nhập).
+- 200: `{ "data": { "from_table_id": 1, "to_table_id": 4, "target_session_id": 3, "moved_orders": 2 } }`.
+
+### Đợt 7: Manager xử lý sau thanh toán và quản lý voucher
+
+**`GET /api/orders`** (đã duyệt, D-74): manager.
+- Lọc `?shift_id=&status=&code=`. Nếu không truyền `shift_id`, mặc định lọc theo ca đang mở (`shifts.status = 'open'`; chưa có ca mở thì trả `[]`), sắp xếp mới nhất trước (`paid_at DESC`).
+- 200: danh sách đơn gồm `id, code, order_type, table, shift_id, status, subtotal, discount, total, net_amount, paid_at, item_count`.
+
+#### Hủy hoặc đổi từng món (đã duyệt, D-76)
+
+**Quy tắc chung cho hủy hoặc đổi món của manager** (mỗi thao tác chạy trong **một transaction**):
+- Chỉ `manager` thực hiện, bắt buộc gửi `reason` (không rỗng, tối đa 255 ký tự) [D-06, D-29, D-35].
+- Đơn phải tồn tại (`404 NOT_FOUND`), ở trạng thái `paid` (`409 ORDER_ALREADY_CANCELLED`), và **ca của đơn (`orders.shift_id`) phải còn `open`** — nếu ca đã `closed` trả `409 SHIFT_ALREADY_CLOSED` [D-52].
+- Mọi dòng thu thêm/hoàn tiền ghi `shift_id = orders.shift_id` [D-49], `handled_by` = manager đang đăng nhập, `method` ghi theo cách thực tế đưa hoặc nhận tiền (`cash` hoặc `transfer`) [D-62].
+- Phân bổ giảm giá chỉ trên các dòng món gốc theo tỷ lệ thành tiền, lấy phần nguyên. Dồn phần dư vào dòng gốc cuối theo ID, tối đa bằng thành tiền còn lại của dòng. Nếu còn dư, tiếp tục với dòng đứng trước. Giữ phân bổ này khi hủy hoặc đổi món [D-76].
+- Khi thay thế, giá ghi trên dòng món mới là giá tại lúc đổi. Dùng giá đó nhân số lượng nếu dòng này được hủy hoặc đổi tiếp. Món thay thế không nhận thêm phần giảm từ voucher của đơn gốc [D-76].
+
+**`POST /api/orders/{id}/items/{item_id}/cancel`**: manager [D-29, D-30, D-60].
+- Request: `{ "reason": "Khách đổi yêu cầu", "refund_method": "cash" }`.
+- Hủy được món ở trạng thái `waiting`, `preparing`, `done`, hoặc `served` [D-30]; món đã `cancelled` hoặc `replaced` trả `409 ITEM_ALREADY_PROCESSED`.
+- Tiền hoàn theo số tiền của dòng món đã ghi nhận, áp dụng phần giảm cố định nếu là món gốc [D-60, D-76].
+- Đổi món sang `status = 'cancelled'`, ghi `cancelled_by, cancelled_at, cancel_reason`; nếu số tiền hoàn > 0 thì ghi dòng `refund` vào `payment_transactions`.
+- 200: trả chi tiết đơn sau cập nhật (như `GET /api/orders/{id}`).
+
+**`POST /api/orders/{id}/items/{item_id}/replace`**: manager [D-29, D-36, D-60, D-62].
+- Request:
+  ```json
+  { "reason": "Khách đổi sang Bạc xỉu",
+    "new_item": { "product_id": 3, "quantity": 1, "sweetness": "normal", "bitterness": "normal", "ice": "normal", "note": null },
+    "settlement_method": "cash",
+    "received_amount": 10000 }
+  ```
+- Món cũ phải ở `waiting`, `preparing`, `done`, hoặc `served` (`409 ITEM_ALREADY_PROCESSED` nếu đã `cancelled`/`replaced`). Món mới phải tồn tại và `available` (`409 PRODUCT_UNAVAILABLE`).
+- Món cũ đổi sang `status = 'replaced'` kèm `cancelled_by, cancelled_at, cancel_reason`; tạo dòng món mới trong đơn với `status = 'waiting'` và `replaces_item_id = item_id`.
+- Chênh lệch `diff = new_line_total - old_discounted_amount` [D-60]:
+  - `diff > 0`: bắt buộc `settlement_method` (`cash`|`transfer`); nếu `cash` thì kiểm `received_amount >= diff` (`422 INSUFFICIENT_CASH`); ghi dòng `extra_charge`.
+  - `diff < 0`: bắt buộc `settlement_method` (`cash`|`transfer`); ghi dòng `refund` với `amount = abs(diff)`.
+  - `diff = 0`: không ghi dòng giao dịch mới (do `amount > 0`).
+- 200: trả chi tiết đơn sau cập nhật kèm `settlement: { "type": "extra_charge"|"refund"|"none", "amount": 3000, "change": 7000 }`.
+
+#### Hủy cả đơn (đã duyệt, D-75)
+
+**`POST /api/orders/{id}/cancel`**: manager [D-35, D-50, D-62, D-75].
+- Request: `{ "reason": "Khách hủy đơn", "refund_method": "cash" }`. Lý do bắt buộc, tối đa 255 ký tự. Phương thức hoàn là `cash` hoặc `transfer`.
+- Đơn phải tồn tại (`404 NOT_FOUND`), còn ở trạng thái `paid` (`409 ORDER_ALREADY_CANCELLED` nếu đã hủy) và thuộc ca còn mở (`409 SHIFT_ALREADY_CLOSED` nếu ca đã kết).
+- Đổi `orders.status = 'cancelled'` kèm `cancelled_by, cancelled_at, cancel_reason`; đổi các món chưa `cancelled`/`replaced` sang `cancelled` với cùng lý do.
+- Hoàn **100% số tiền thực tế còn lại của đơn** (`SUM(payment + extra_charge) - SUM(refund)` hiện có) [D-50]; nếu > 0 thì ghi dòng `refund` với `method = refund_method`.
+- Cập nhật đơn, món và khoản hoàn trong cùng một transaction. Giao dịch hoàn ghi vào ca của đơn, kèm tài khoản quản lý đang đăng nhập và lý do.
+- 200: trả chi tiết đơn sau cập nhật.
+
+#### Quản lý voucher (đã duyệt, D-74)
+
+Quyền `manager` [D-43, D-48, D-57].
+
+| Method, path | Request | Ghi chú |
+|---|---|---|
+| `GET /api/vouchers` | Lọc `?is_active=` | Danh sách `id, code, discount_type, discount_value, expires_at, usage_limit, used_count, is_active, created_at` |
+| `POST /api/vouchers` | `code, discount_type, discount_value, expires_at, usage_limit` | `discount_type`: `percent` (1..100) hoặc `amount` (> 0); `usage_limit > 0`; 409 `CODE_TAKEN`. Trả 201 |
+| `PATCH /api/vouchers/{id}` | Một hoặc nhiều trường: `expires_at, usage_limit, is_active` | Kiểm `usage_limit >= used_count` (422 `VALIDATION_ERROR`) |
+
+### Đợt 8 (đã duyệt, D-77): Hóa đơn
+
+**`GET /api/orders/{id}/invoice`**: waiter, cashier, manager.
+- 200: trả `store_settings` (`store_name, address, phone, wifi_info, bill_footer`), `invoice` (`invoice_no, issued_at, issued_by, print_count, last_printed_at`) và `order` theo cấu trúc chi tiết đơn, gồm món và giao dịch. `issued_by` gồm `id, full_name, staff_code`.
+
+**`POST /api/orders/{id}/invoice/print`**: waiter, cashier, manager.
+- Tăng `invoices.print_count` thêm 1 và cập nhật `last_printed_at = NOW()`.
+- Bộ đếm ghi nhận yêu cầu in từ ứng dụng. Trình duyệt và máy in xử lý việc in giấy.
+- 200: `{ "data": { "invoice_no": "HD-1611-001", "print_count": 2, "last_printed_at": "2026-11-16T08:06:00+07:00" } }`.
 
 ## 3. Quy tắc tương thích frontend và backend
 
 - Frontend **không tự định nghĩa endpoint**. Cần endpoint thì đề xuất theo mục 6.
 - Chỉ gọi endpoint "Đã duyệt" như hợp đồng. Endpoint "Đề xuất" có thể còn đổi.
-- Không ai tự đổi database schema khi chưa được Hùng phê duyệt.
+- Thay đổi database schema cần được PM hiện tại phê duyệt.
 
 ## 4. Database schema
 
@@ -209,22 +322,20 @@ Thanh toán xong mới có đơn; tạo đơn, món, tiền, lượt bàn, hóa 
 - Bản cũ `database/smartcoffee_pos.sql` (luồng cũ) đã xóa khỏi `main` ngày 17/11, còn trong lịch sử git.
 - Giá trị liệt kê: xem các cột `ENUM` trong [database-design.md](database-design.md), mục 3.
 
-## 5. Kế hoạch các đợt sau (chưa đặc tả)
+## 5. Trạng thái các đợt sau (Đề xuất ở mục 2)
 
-- **Đợt 6:** hàng chờ pha chế, đổi trạng thái món, phục vụ xác nhận Đã mang ra, đơn của bàn, trả bàn, chuyển và gộp bàn.
-- **Đợt 7:** manager hủy món, đổi món, hủy đơn (có hoàn hoặc thu thêm); quản lý voucher.
-- **Đợt 8:** xem và in lại hóa đơn.
+- Đợt 7 và 8 đã được duyệt theo D-74 đến D-77.
 
 ## 6. Quy trình đề xuất và phê duyệt thay đổi
 
 Áp dụng cho mọi thay đổi endpoint, định dạng request/response, cấu trúc dữ liệu hoặc database schema.
 
 1. **Phát hiện vấn đề:** ai cũng có quyền, kể cả AI.
-2. **Đề xuất:** gửi cho Hùng (comment Jira). Nêu vấn đề, **tối đa 2 phương án**, khuyến nghị, và tác động lên frontend, backend, database, tài liệu.
-3. **Phê duyệt:** chỉ Hùng phê duyệt. Chưa có xác nhận rõ ràng thì coi như chưa được phép.
+2. Gửi đề xuất cho PM hiện tại (comment Jira). Nêu vấn đề, **tối đa 2 phương án**, khuyến nghị và tác động lên frontend, backend, database, tài liệu.
+3. PM hiện tại xác nhận rõ các thay đổi được phê duyệt.
 4. **Thực hiện:** sau khi được phê duyệt mới sửa. Cập nhật tài liệu này trong cùng commit với thay đổi.
 5. Không tự ý thay đổi hợp đồng đã chốt dù tin rằng đề xuất là đúng.
 
-## 7. Việc đang chờ Hùng quyết
+## 7. Việc đang chờ PM quyết
 
-- Đặc tả đợt 6 đến 8 (mục 5).
+- Chưa có đề xuất API trong mục 2 đang chờ phê duyệt.
