@@ -34,6 +34,14 @@
   margin-top: 16px;
 }
 
+#loader-overlay .loader-content {
+  max-width: 44rem;
+}
+
+#loader-overlay .loader-title {
+  font-size: clamp(1.25rem, 7.4vw, 3.4rem);
+}
+
 .intro-splash > :not(#loader-overlay),
 .intro-splash #loader-bar-container {
   display: none;
