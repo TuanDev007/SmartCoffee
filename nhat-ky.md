@@ -104,3 +104,114 @@ Câu hỏi gợi ý để tự trả lời:
 
 ### Còn chưa hiểu
 - ...
+
+## 30/11/2026 (làm đẹp giao diện)
+### Đã làm
+- `frontend/src/index.css` (mới): giao diện chung — nền tối hơi mờ (#1c1d21), nội dung đặt trong card trắng có bo góc và đổ bóng, màu nhấn nâu cà phê, nhãn trạng thái dạng viên thuốc, nút có kiểu chính/phụ/xóa.
+- `frontend/src/main.jsx`: nạp `index.css`.
+- `frontend/src/pages/NhanVien.jsx`: bảng danh sách nhân viên đặt trong card trắng, có dòng tóm tắt "số nhân viên · số đang làm"; lỗi khi lưu hiện trong modal thay vì sau lưng modal.
+- `frontend/src/pages/Layout.jsx`, `CaiDat.jsx`, `Login.jsx`: chuyển từ style inline sang dùng class CSS; trang đăng nhập và cài đặt cũng là card trắng.
+- Chạy thử qua trình duyệt ở 1024px và 1280px: không tràn ngang; xem modal Thêm nhân viên, trang Cài đặt, trang Đăng nhập đều đúng.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Biến CSS (`--nhan: #c08552` rồi dùng `var(--nhan)`) có lợi gì so với viết thẳng mã màu ở mỗi chỗ?
+2. Vì sao tách CSS ra file `index.css` riêng tốt hơn viết `style={{...}}` ngay trong từng component?
+3. `rgba(0,0,0,0.6)` ở nền modal: số 0.6 cuối cùng là gì, đổi thành 1 thì nhìn sẽ khác thế nào?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 30/11/2026 (đổi bảng màu)
+### Đã làm
+- Đổi bảng màu trong `frontend/src/index.css` theo màu Hùng chọn:
+  - Nền trang: `#F7F8F0` (be sáng).
+  - Nút chính (Thêm/Lưu/Đăng nhập/Đổi mật khẩu): `#5BC0BE` (xanh ngọc).
+  - Nút phụ (Sửa/Cho nghỉ/Hủy): viền `#3A506B` (xanh navy), rê chuột thì nền đổi navy.
+  - Chữ chính: `#355872`.
+- Sidebar dùng navy `#3A506B`, mục đang chọn tô xanh ngọc; card trắng, bóng nhạt hơn cho hợp nền sáng.
+- Chạy thử qua trình duyệt: trang đăng nhập, danh sách nhân viên, modal thêm nhân viên đều đúng màu.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao gom hết màu vào `:root` (biến CSS) giúp việc đổi cả bảng màu chỉ sửa một chỗ?
+2. Chữ trắng trên nút xanh ngọc `#5BC0BE` có dễ đọc không, và vì sao màu nền nút sáng thì nên cân nhắc màu chữ?
+3. Sidebar navy nhưng mục đang chọn lại tô xanh ngọc — vì sao cần màu khác nhau ở đây?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 30/11/2026 (chỉnh nút Xóa + tiêu đề)
+### Đã làm
+- `frontend/src/index.css`: nút Xóa khi rê chuột đổi nền đỏ đậm (#b91c1c), chữ trắng.
+- Phóng to tiêu đề card (`Danh sách nhân viên`, `Đổi mật khẩu`) từ 18px lên 26px.
+- Chạy thử qua trình duyệt: tiêu đề to hơn, rê chuột vào Xóa thấy nền đỏ đậm.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. `:hover` trong CSS nghĩa là gì, và vì sao chỉ đổi màu khi rê chuột vào?
+2. Sửa cỡ chữ ở `.card-dau h2` làm cả tiêu đề trang Cài đặt cũng to theo — vì sao, và nếu chỉ muốn to riêng trang Nhân sự thì làm thế nào?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 30/11/2026 (card trong suốt)
+### Đã làm
+- `frontend/src/index.css`: card trên trang chuyển sang nền trắng mờ `rgba(255,255,255,0.65)` kèm `backdrop-filter: blur(8px)` (hiệu ứng kính mờ). Modal giữ nền trắng đục để không bị xỉn khi nằm trên lớp phủ tối.
+- Chạy thử qua trình duyệt: card hơi lộ nền phía sau.
+- Lưu ý: nền trang hiện là một màu phẳng (#F7F8F0) nên độ trong suốt ít lộ; muốn thấy rõ hiệu ứng kính cần nền có chuyển sắc hoặc ảnh phía sau.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Số alpha trong `rgba(255,255,255,0.65)` nghĩa là gì?
+2. Vì sao nền phẳng một màu thì để card trong suốt gần như không thấy khác biệt?
+3. `backdrop-filter: blur()` khác gì so với chỉ giảm độ đục của nền card?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 30/11/2026 (nền chuyển sắc)
+### Đã làm
+- `frontend/src/index.css`: nền trang thêm 2 vệt chuyển sắc `radial-gradient` (xanh ngọc góc trên trái, navy góc dưới phải) chồng lên màu be #F7F8F0, kèm `background-attachment: fixed` để nền đứng yên khi cuộn.
+- Chạy thử qua trình duyệt: card kính mờ giờ lộ được màu nền phía sau.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. `radial-gradient(circle at 20% 15%, màu, transparent 45%)` — từng phần trong đó nghĩa là gì?
+2. Vì sao khai báo nhiều lớp nền cách nhau bằng dấu phẩy thì lớp viết trước nằm trên?
+3. `background-attachment: fixed` thay đổi gì khi trang dài và phải cuộn?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 30/11/2026 (PIN tự sinh)
+### Đã làm
+- `backend/main.py`: thêm `_sinh_pin_moi()` bốc PIN 4 số bằng `secrets`, bốc lại nếu trùng nhân viên đang làm (tối đa 50 lần). Thêm nhân viên không cần gửi PIN nữa, API trả PIN về đúng một lần. Bỏ đổi PIN trong API sửa. Thêm API `POST /api/nhan-vien/{id}/cap-pin-moi` (PIN mới luôn khác PIN cũ).
+- `backend/test_pin.py`: 4 bài kiểm tra bằng `assert` (bốc trùng thì bốc lại, PIN người đã nghỉ được dùng lại, trùng mãi thì báo lỗi, PIN luôn đủ 4 số). Chạy: `.venv\Scripts\python test_pin.py`.
+- `NhanVien.jsx`: bỏ ô nhập PIN; thêm hộp thoại `HopThoaiPin` hiện PIN một lần sau khi thêm.
+- `CaiDat.jsx`: thêm card "Cấp PIN mới" (chọn nhân viên đang làm → cấp PIN).
+- `index.css`: kiểu chữ số PIN to; ô `select` cùng kiểu với ô nhập.
+- Sửa lỗi: hộp thoại bị kẹt trong card (do `backdrop-filter` của card làm `position: fixed` tính theo card). Đưa các hộp thoại ra ngoài card.
+- `SPEC.md`: ghi quy tắc PIN tự sinh, cấp lại ở trang Cài đặt.
+- Chạy thử qua API và trình duyệt: thêm nhân viên thấy PIN, cấp lại PIN thì PIN cũ hết hiệu lực; nhân viên test đã xóa.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao PIN lưu dạng hash thì chủ quán chỉ xem được một lần, không xem lại được?
+2. `secrets.randbelow` khác gì `random.randint`, và vì sao dùng `f"{so:04d}"` thay vì `str(so)`?
+3. Vì sao hộp thoại bị kẹt trong card khi card có `backdrop-filter`?
+
+- ...
+
+### Còn chưa hiểu
+- ...

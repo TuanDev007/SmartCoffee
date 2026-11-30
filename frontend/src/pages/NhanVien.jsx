@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { goiApi } from "../api.js";
 
-const RONG = { ho_ten: "", sdt: "", vi_tri: "", gia_gio: "", pin: "" };
+const RONG = { ho_ten: "", sdt: "", vi_tri: "", gia_gio: "" };
 
 export default function NhanVien() {
   const [danhSach, setDanhSach] = useState([]);
@@ -10,6 +10,8 @@ export default function NhanVien() {
   const [dangMoModal, setDangMoModal] = useState(false);
   const [dangSuaId, setDangSuaId] = useState(null); // null = đang thêm mới
   const [form, setForm] = useState(RONG);
+  // PIN vừa sinh, chỉ hiện một lần: { ten, pin } hoặc null
+  const [pinMoi, setPinMoi] = useState(null);
   const navigate = useNavigate();
 
   async function taiDanhSach() {
@@ -42,7 +44,6 @@ export default function NhanVien() {
       sdt: nv.sdt || "",
       vi_tri: nv.vi_tri,
       gia_gio: nv.gia_gio ?? "",
-      pin: "",
       trang_thai: nv.trang_thai,
     });
     setDangMoModal(true);
@@ -53,16 +54,16 @@ export default function NhanVien() {
     setLoi(null);
     try {
       if (dangSuaId === null) {
-        await goiApi("/api/nhan-vien", {
+        const kq = await goiApi("/api/nhan-vien", {
           method: "POST",
           body: JSON.stringify({
             ho_ten: form.ho_ten,
             sdt: form.sdt,
             vi_tri: form.vi_tri,
             gia_gio: Number(form.gia_gio),
-            pin: form.pin,
           }),
         });
+        setPinMoi({ ten: form.ho_ten, pin: kq.pin });
       } else {
         await goiApi(`/api/nhan-vien/${dangSuaId}`, {
           method: "PUT",
@@ -71,7 +72,6 @@ export default function NhanVien() {
             sdt: form.sdt,
             vi_tri: form.vi_tri,
             trang_thai: form.trang_thai,
-            pin: form.pin || null,
           }),
         });
         // Đơn giá sửa riêng, chỉ gửi nếu có thay đổi
@@ -116,113 +116,178 @@ export default function NhanVien() {
     }
   }
 
+  const soDangLam = danhSach.filter(
+    (nv) => nv.trang_thai === "dang_lam",
+  ).length;
+
+  // Modal phải nằm NGOÀI .card: backdrop-filter của card làm position:fixed bị kẹt trong card
   return (
-    <div>
-      <h2>Danh sách nhân viên</h2>
-      {loi && <p style={{ color: "red" }}>Lỗi: {loi}</p>}
-      <button onClick={moModalThem} style={{ marginBottom: 12 }}>
-        + Thêm nhân viên
-      </button>
-      <table border="1" cellPadding={8} style={{ borderCollapse: "collapse" }}>
-        <thead>
-          <tr>
-            <th>Họ tên</th>
-            <th>Vị trí</th>
-            <th>SĐT</th>
-            <th>Đơn giá/giờ</th>
-            <th>Trạng thái</th>
-            <th>Thao tác</th>
-          </tr>
-        </thead>
-        <tbody>
-          {danhSach.map((nv) => (
-            <tr key={nv.id}>
-              <td>{nv.ho_ten}</td>
-              <td>{nv.vi_tri}</td>
-              <td>{nv.sdt}</td>
-              <td>{nv.gia_gio?.toLocaleString("vi-VN")}đ</td>
-              <td>{nv.trang_thai === "dang_lam" ? "Đang làm" : "Nghỉ"}</td>
-              <td>
-                <button onClick={() => moModalSua(nv)}>Sửa</button>{" "}
-                {nv.trang_thai === "dang_lam" && (
-                  <button onClick={() => choNghiViec(nv)}>Cho nghỉ</button>
-                )}{" "}
-                {nv.co_the_xoa && <button onClick={() => xoaNhanVien(nv)}>Xóa</button>}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <>
+      <div className="card">
+        <div className="card-dau">
+          <div>
+            <h2>Danh sách nhân viên</h2>
+            <p className="chu-phu">
+              {danhSach.length} nhân viên · {soDangLam} đang làm
+            </p>
+          </div>
+          <button className="nut nut-chinh" onClick={moModalThem}>
+            + Thêm nhân viên
+          </button>
+        </div>
+
+        {loi && !dangMoModal && <p className="thong-bao-loi">{loi}</p>}
+
+        <div className="bang-cuon">
+          <table className="bang">
+            <thead>
+              <tr>
+                <th>Họ tên</th>
+                <th>Vị trí</th>
+                <th>SĐT</th>
+                <th className="so">Đơn giá/giờ</th>
+                <th>Trạng thái</th>
+                <th className="so">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {danhSach.map((nv) => (
+                <tr key={nv.id}>
+                  <td>
+                    <strong>{nv.ho_ten}</strong>
+                  </td>
+                  <td>{nv.vi_tri}</td>
+                  <td>{nv.sdt}</td>
+                  <td className="so">{nv.gia_gio?.toLocaleString("vi-VN")}đ</td>
+                  <td>
+                    {nv.trang_thai === "dang_lam" ? (
+                      <span className="nhan-tt dang-lam">Đang làm</span>
+                    ) : (
+                      <span className="nhan-tt nghi">Nghỉ</span>
+                    )}
+                  </td>
+                  <td>
+                    <div className="thao-tac">
+                      <button
+                        className="nut nut-nho"
+                        onClick={() => moModalSua(nv)}
+                      >
+                        Sửa
+                      </button>
+                      {nv.trang_thai === "dang_lam" && (
+                        <button
+                          className="nut nut-nho"
+                          onClick={() => choNghiViec(nv)}
+                        >
+                          Cho nghỉ
+                        </button>
+                      )}
+                      {nv.co_the_xoa && (
+                        <button
+                          className="nut nut-nho nut-xoa"
+                          onClick={() => xoaNhanVien(nv)}
+                        >
+                          Xóa
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
 
       {dangMoModal && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0,0,0,0.4)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <form
-            onSubmit={luuForm}
-            style={{ background: "white", padding: 24, borderRadius: 8, minWidth: 300 }}
-          >
+        <div className="nen-modal">
+          <form className="card modal" onSubmit={luuForm}>
             <h3>{dangSuaId === null ? "Thêm nhân viên" : "Sửa nhân viên"}</h3>
-            <div style={{ marginBottom: 8 }}>
-              <label>Họ tên</label>
-              <br />
+            <label className="o-nhap">
+              Họ tên
               <input
                 required
                 value={form.ho_ten}
                 onChange={(e) => setForm({ ...form, ho_ten: e.target.value })}
               />
-            </div>
-            <div style={{ marginBottom: 8 }}>
-              <label>SĐT</label>
-              <br />
+            </label>
+            <label className="o-nhap">
+              SĐT
               <input
                 value={form.sdt}
                 onChange={(e) => setForm({ ...form, sdt: e.target.value })}
               />
-            </div>
-            <div style={{ marginBottom: 8 }}>
-              <label>Vị trí</label>
-              <br />
+            </label>
+            <label className="o-nhap">
+              Vị trí
               <input
                 required
                 value={form.vi_tri}
                 onChange={(e) => setForm({ ...form, vi_tri: e.target.value })}
               />
-            </div>
-            <div style={{ marginBottom: 8 }}>
-              <label>Đơn giá/giờ (VNĐ)</label>
-              <br />
+            </label>
+            <label className="o-nhap">
+              Đơn giá/giờ (VNĐ)
               <input
                 required
                 type="number"
                 value={form.gia_gio}
                 onChange={(e) => setForm({ ...form, gia_gio: e.target.value })}
               />
+            </label>
+            {dangSuaId === null && (
+              <p className="chu-phu">
+                Mã PIN 4 số sẽ được hệ thống tự sinh sau khi lưu.
+              </p>
+            )}
+            {loi && <p className="thong-bao-loi">{loi}</p>}
+            <div className="hang-nut">
+              <button
+                type="button"
+                className="nut"
+                onClick={() => {
+                  setDangMoModal(false);
+                  setLoi(null);
+                }}
+              >
+                Hủy
+              </button>
+              <button type="submit" className="nut nut-chinh">
+                Lưu
+              </button>
             </div>
-            <div style={{ marginBottom: 8 }}>
-              <label>PIN (4 số){dangSuaId !== null && " — để trống nếu không đổi"}</label>
-              <br />
-              <input
-                required={dangSuaId === null}
-                value={form.pin}
-                onChange={(e) => setForm({ ...form, pin: e.target.value })}
-                maxLength={4}
-              />
-            </div>
-            <button type="submit">Lưu</button>{" "}
-            <button type="button" onClick={() => setDangMoModal(false)}>
-              Hủy
-            </button>
           </form>
         </div>
       )}
+
+      {pinMoi && (
+        <HopThoaiPin
+          ten={pinMoi.ten}
+          pin={pinMoi.pin}
+          onDong={() => setPinMoi(null)}
+        />
+      )}
+    </>
+  );
+}
+
+// Hộp thoại hiện PIN vừa sinh. DB chỉ lưu hash nên đóng lại là không xem lại được.
+export function HopThoaiPin({ ten, pin, onDong }) {
+  return (
+    <div className="nen-modal">
+      <div className="card modal">
+        <h3>Mã PIN của {ten}</h3>
+        <p className="so-pin">{pin}</p>
+        <p className="chu-phu">
+          Hãy ghi lại và đưa cho nhân viên. Đóng hộp thoại này là không xem lại
+          được nữa.
+        </p>
+        <div className="hang-nut">
+          <button type="button" className="nut nut-chinh" onClick={onDong}>
+            Đã ghi lại
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

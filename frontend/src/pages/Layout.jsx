@@ -69,49 +69,16 @@ export default function Layout() {
     navigate("/dang-nhap");
   }
 
-  const kieuMuc = (dangChon) => ({
-    display: "flex",
-    alignItems: "center",
-    gap: 12,
-    padding: "10px 12px",
-    color: "#333",
-    textDecoration: "none",
-    borderRadius: 6,
-    whiteSpace: "nowrap",
-    justifyContent: thuGon ? "center" : "flex-start",
-    background: dangChon ? "#e8e8e8" : "transparent",
-    fontWeight: dangChon ? "bold" : "normal",
-  });
-
   return (
-    <div style={{ display: "flex", minHeight: "100vh", fontFamily: "sans-serif" }}>
-      <nav
-        style={{
-          width: thuGon ? 64 : 200,
-          transition: "width 0.2s",
-          overflow: "hidden",
-          borderRight: "1px solid #ddd",
-          padding: 12,
-          boxSizing: "border-box",
-          display: "flex",
-          flexDirection: "column",
-          gap: 4,
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: thuGon ? "center" : "space-between",
-            marginBottom: 12,
-          }}
-        >
-          {!thuGon && <strong style={{ whiteSpace: "nowrap" }}>Smart Cafe mini</strong>}
+    <div className="khung">
+      <nav className={thuGon ? "sidebar thu-gon" : "sidebar"}>
+        <div className="sidebar-dau">
+          {!thuGon && <span className="sidebar-ten">☕ Smart Cafe mini</span>}
           <button
+            className="nut-icon"
             onClick={doiThuGon}
             aria-label={thuGon ? "Mở rộng menu" : "Thu gọn menu"}
             title={thuGon ? "Mở rộng menu" : "Thu gọn menu"}
-            style={{ background: "none", border: "none", cursor: "pointer", padding: 4 }}
           >
             <Icon duongVe={ICON_MENU} />
           </button>
@@ -121,9 +88,9 @@ export default function Layout() {
           <NavLink
             key={muc.den}
             to={muc.den}
+            className="muc-menu"
             title={thuGon ? muc.ten : undefined}
             aria-label={muc.ten}
-            style={({ isActive }) => kieuMuc(isActive)}
           >
             <Icon duongVe={muc.icon} />
             {!thuGon && muc.ten}
@@ -131,22 +98,16 @@ export default function Layout() {
         ))}
 
         <button
+          className="muc-menu cuoi"
           onClick={dangXuat}
           title={thuGon ? "Đăng xuất" : undefined}
           aria-label="Đăng xuất"
-          style={{
-            ...kieuMuc(false),
-            marginTop: "auto",
-            border: "1px solid #ddd",
-            cursor: "pointer",
-            fontSize: "inherit",
-          }}
         >
           <Icon duongVe={ICON_DANG_XUAT} />
           {!thuGon && "Đăng xuất"}
         </button>
       </nav>
-      <main style={{ flex: 1, padding: 24 }}>
+      <main className="noi-dung">
         <Outlet />
       </main>
     </div>

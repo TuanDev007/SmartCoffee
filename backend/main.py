@@ -2,6 +2,7 @@
 Backend FastAPI cho Smart Cafe mini — bước 2 (đăng nhập + quản lý nhân viên).
 """
 
+import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -125,7 +126,7 @@ class NhanVienInput(BaseModel):
     sdt: str = ""
     vi_tri: str
     gia_gio: int
-    pin: Optional[str] = None  # bắt buộc khi thêm mới, bỏ trống khi sửa thì giữ PIN cũ
+    # Không có ô PIN: hệ thống tự sinh PIN khi thêm mới
 
 
 class SuaNhanVienInput(BaseModel):
@@ -133,20 +134,31 @@ class SuaNhanVienInput(BaseModel):
     sdt: str = ""
     vi_tri: str
     trang_thai: str  # 'dang_lam' hoặc 'nghi'
-    pin: Optional[str] = None
+    # Đổi PIN không làm ở đây mà qua API cấp PIN mới (trang Cài đặt)
 
 
-def _pin_da_ton_tai(conn, pin: str, bo_qua_id: Optional[int] = None) -> bool:
-    """Kiểm tra PIN đã có người đang làm nào dùng chưa (trừ chính nhân viên đang sửa)."""
+def _pin_da_ton_tai(conn, pin: str) -> bool:
+    """Kiểm tra PIN đã có nhân viên đang làm nào dùng chưa."""
     rows = conn.execute(
         "SELECT id, pin_hash FROM nhan_vien WHERE trang_thai = 'dang_lam'"
     ).fetchall()
     for row in rows:
-        if bo_qua_id is not None and row["id"] == bo_qua_id:
-            continue
         if verify_value(pin, row["pin_hash"]):
             return True
     return False
+
+
+SO_LAN_THU_SINH_PIN = 50
+
+
+def _sinh_pin_moi(conn) -> str:
+    """Bốc ngẫu nhiên PIN 4 số, không trùng với nhân viên đang làm.
+    Dùng `secrets` (ngẫu nhiên an toàn, khó đoán) thay vì `random`."""
+    for _ in range(SO_LAN_THU_SINH_PIN):
+        pin = f"{secrets.randbelow(10000):04d}"  # 0000..9999, giữ số 0 ở đầu
+        if not _pin_da_ton_tai(conn, pin):
+            return pin
+    raise HTTPException(status_code=500, detail="Không sinh được PIN không trùng, hãy thử lại")
 
 
 @app.get("/api/nhan-vien")
@@ -178,20 +190,14 @@ def danh_sach_nhan_vien(_: int = Depends(yeu_cau_dang_nhap)):
 
 @app.post("/api/nhan-vien")
 def them_nhan_vien(data: NhanVienInput, _: int = Depends(yeu_cau_dang_nhap)):
-    if not data.pin or len(data.pin) != 4 or not data.pin.isdigit():
-        raise HTTPException(status_code=400, detail="PIN phải gồm đúng 4 chữ số")
-
     conn = get_connection()
     try:
-        if _pin_da_ton_tai(conn, data.pin):
-            raise HTTPException(
-                status_code=400, detail="PIN này đã có nhân viên đang làm khác dùng"
-            )
+        pin = _sinh_pin_moi(conn)
         hom_nay = datetime.now(VN_TZ).strftime("%Y-%m-%d")
         cur = conn.execute(
             "INSERT INTO nhan_vien (ho_ten, sdt, vi_tri, pin_hash, trang_thai, ngay_vao) "
             "VALUES (?, ?, ?, ?, 'dang_lam', ?)",
-            (data.ho_ten, data.sdt, data.vi_tri, hash_value(data.pin), hom_nay),
+            (data.ho_ten, data.sdt, data.vi_tri, hash_value(pin), hom_nay),
         )
         nhan_vien_id = cur.lastrowid
         conn.execute(
@@ -199,7 +205,8 @@ def them_nhan_vien(data: NhanVienInput, _: int = Depends(yeu_cau_dang_nhap)):
             (nhan_vien_id, data.gia_gio, hom_nay),
         )
         conn.commit()
-        return {"id": nhan_vien_id}
+        # PIN chữ thường chỉ trả về đúng lần này; DB chỉ giữ hash nên không xem lại được
+        return {"id": nhan_vien_id, "pin": pin}
     finally:
         conn.close()
 
@@ -217,27 +224,34 @@ def sua_nhan_vien(nhan_vien_id: int, data: SuaNhanVienInput, _: int = Depends(ye
         if ton_tai is None:
             raise HTTPException(status_code=404, detail="Không tìm thấy nhân viên")
 
-        if data.pin:
-            if not (len(data.pin) == 4 and data.pin.isdigit()):
-                raise HTTPException(status_code=400, detail="PIN phải gồm đúng 4 chữ số")
-            if data.trang_thai == "dang_lam" and _pin_da_ton_tai(
-                conn, data.pin, bo_qua_id=nhan_vien_id
-            ):
-                raise HTTPException(
-                    status_code=400, detail="PIN này đã có nhân viên đang làm khác dùng"
-                )
-            conn.execute(
-                "UPDATE nhan_vien SET ho_ten=?, sdt=?, vi_tri=?, trang_thai=?, pin_hash=? "
-                "WHERE id=?",
-                (data.ho_ten, data.sdt, data.vi_tri, data.trang_thai, hash_value(data.pin), nhan_vien_id),
-            )
-        else:
-            conn.execute(
-                "UPDATE nhan_vien SET ho_ten=?, sdt=?, vi_tri=?, trang_thai=? WHERE id=?",
-                (data.ho_ten, data.sdt, data.vi_tri, data.trang_thai, nhan_vien_id),
-            )
+        conn.execute(
+            "UPDATE nhan_vien SET ho_ten=?, sdt=?, vi_tri=?, trang_thai=? WHERE id=?",
+            (data.ho_ten, data.sdt, data.vi_tri, data.trang_thai, nhan_vien_id),
+        )
         conn.commit()
         return {"ok": True}
+    finally:
+        conn.close()
+
+
+@app.post("/api/nhan-vien/{nhan_vien_id}/cap-pin-moi")
+def cap_pin_moi(nhan_vien_id: int, _: int = Depends(yeu_cau_dang_nhap)):
+    """Sinh PIN mới cho nhân viên đang làm (vd quên PIN). PIN trả về một lần."""
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            "SELECT trang_thai FROM nhan_vien WHERE id = ?", (nhan_vien_id,)
+        ).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Không tìm thấy nhân viên")
+        if row["trang_thai"] != "dang_lam":
+            raise HTTPException(status_code=400, detail="Chỉ cấp PIN cho nhân viên đang làm")
+        pin = _sinh_pin_moi(conn)  # không bỏ qua chính họ → PIN mới luôn khác PIN cũ
+        conn.execute(
+            "UPDATE nhan_vien SET pin_hash = ? WHERE id = ?", (hash_value(pin), nhan_vien_id)
+        )
+        conn.commit()
+        return {"pin": pin}
     finally:
         conn.close()
 

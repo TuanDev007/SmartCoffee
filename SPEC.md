@@ -46,7 +46,8 @@ Có ba màn hình nghiệp vụ, đều do chủ quán dùng, trừ màn hình c
 
 **1. Quản lý nhân viên**
 
-- Thêm, sửa, ngưng làm việc: họ tên, SĐT, vị trí, đơn giá giờ, mã PIN.
+- Thêm, sửa, ngưng làm việc: họ tên, SĐT, vị trí, đơn giá giờ.
+- Mã PIN 4 số do hệ thống tự sinh ngẫu nhiên khi thêm nhân viên, hiện cho chủ quán đúng một lần. Nhân viên quên PIN thì chủ quán cấp PIN mới ở trang Cài đặt.
 - Nhân viên chưa có công thì được xóa hẳn. Nhân viên đã có công thì không xóa, chỉ đánh dấu nghỉ việc, để bảng lương cũ còn đúng.
 - Mã PIN không trùng giữa hai nhân viên đang làm; lưu dạng mã hóa (hash), không lưu chữ thường.
 - Đổi đơn giá giờ chỉ áp dụng từ ngày đổi trở đi.

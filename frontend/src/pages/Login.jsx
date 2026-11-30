@@ -23,31 +23,33 @@ export default function Login() {
   }
 
   return (
-    <div style={{ fontFamily: "sans-serif", padding: 24, maxWidth: 320 }}>
-      <h1>Smart Cafe mini</h1>
-      <h2>Đăng nhập</h2>
-      <form onSubmit={xuLyDangNhap}>
-        <div style={{ marginBottom: 12 }}>
-          <label>Tài khoản</label>
-          <br />
+    <div className="trang-dang-nhap">
+      <form className="card" onSubmit={xuLyDangNhap}>
+        <h1>☕ Smart Cafe mini</h1>
+        <p className="chu-phu">Đăng nhập tài khoản chủ quán</p>
+        <label className="o-nhap">
+          Tài khoản
           <input
+            required
+            autoComplete="username"
             value={tenDangNhap}
             onChange={(e) => setTenDangNhap(e.target.value)}
-            style={{ width: "100%" }}
           />
-        </div>
-        <div style={{ marginBottom: 12 }}>
-          <label>Mật khẩu</label>
-          <br />
+        </label>
+        <label className="o-nhap">
+          Mật khẩu
           <input
+            required
             type="password"
+            autoComplete="current-password"
             value={matKhau}
             onChange={(e) => setMatKhau(e.target.value)}
-            style={{ width: "100%" }}
           />
-        </div>
-        {loi && <p style={{ color: "red" }}>{loi}</p>}
-        <button type="submit">Đăng nhập</button>
+        </label>
+        {loi && <p className="thong-bao-loi">{loi}</p>}
+        <button type="submit" className="nut nut-chinh">
+          Đăng nhập
+        </button>
       </form>
     </div>
   );
