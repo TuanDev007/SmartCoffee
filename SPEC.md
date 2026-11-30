@@ -50,6 +50,7 @@ Có bốn màn hình nghiệp vụ, đều do chủ quán dùng, trừ màn hìn
 
 - Thêm, sửa, ngưng làm việc: họ tên, SĐT, vị trí, đơn giá giờ.
 - Vị trí chọn từ danh sách cố định: Pha chế / Phục vụ / Thu ngân.
+- Danh sách nhân viên có cột **Giờ công theo tháng**, có nút chọn tháng trước / tháng này / tháng sau (mặc định tháng hiện tại): chỉ cộng ca có cả giờ vào và giờ ra; ca thiếu Ra ca và ca thiếu Vào ca (có lịch, đã kết thúc, không chấm công) không cộng giờ, chỉ ghi chú số ca.
 - Mã PIN 4 số do hệ thống tự sinh ngẫu nhiên khi thêm nhân viên, hiện cho chủ quán đúng một lần. Nhân viên quên PIN thì chủ quán cấp PIN mới ở trang Cài đặt.
 - Nhân viên chưa có công thì được xóa hẳn. Nhân viên đã có công thì không xóa, chỉ đánh dấu nghỉ việc, để bảng lương cũ còn đúng.
 - Mã PIN không trùng giữa hai nhân viên đang làm; lưu dạng mã hóa (hash), không lưu chữ thường.
@@ -75,6 +76,7 @@ Có bốn màn hình nghiệp vụ, đều do chủ quán dùng, trừ màn hìn
 **4. Xếp ca (chủ quán)**
 
 - **Ca mẫu:** chủ quán khai trong Cài đặt: tên ca, giờ bắt đầu, giờ kết thúc, số người cần cho từng vị trí (Pha chế / Phục vụ / Thu ngân). Ví dụ: Sáng 6h–12h, Chiều 12h–18h, Tối 18h–22h.
+- **Ca qua đêm:** giờ kết thúc nhỏ hơn giờ bắt đầu nghĩa là kết thúc sáng hôm sau (vd Khuya 22h–6h); giờ kết thúc trùng giờ bắt đầu bị từ chối. Ca nằm ở ô ngày bắt đầu; thiếu vị trí, trễ, về sớm, vắng xét theo ngày bắt đầu. Số giờ chia theo từng ngày thật (Khuya 30/11 = 2 giờ ngày 30/11 + 6 giờ ngày 01/12) khi tính giờ công tháng, giờ tối đa/ngày, lệch giờ tuần và lương ước tính (đơn giá của đúng ngày đó). Trùng giờ xét cả ca của ngày hôm sau.
 - **Lịch tuần:** chủ quán chọn ngày + ca mẫu + nhân viên đang làm. Hệ thống không tự xếp.
 - **Kiểm tra lịch:** chạy khi chủ quán bấm nút **Kiểm tra lịch**. Mọi con số do code tính, không do AI:
   1. Lệch giờ: hai nhân viên cùng vị trí lệch nhau quá X giờ trong tuần.
@@ -82,6 +84,7 @@ Có bốn màn hình nghiệp vụ, đều do chủ quán dùng, trừ màn hìn
   3. Ca thiếu vị trí: ca không đủ số người cần cho một vị trí.
   4. So với chấm công: đi trễ hoặc về sớm quá Z phút, vắng mặt (có lịch nhưng không vào ca). Chỉ ghi nhận, không trừ tiền (theo quyết định "Đi trễ, về sớm").
   5. Tổng lương ước tính của lịch tuần: giờ theo lịch × đơn giá đang áp dụng. Chỉ hiện, không cảnh báo.
+- **Giờ làm trong tháng:** biểu đồ ngang, chọn tháng riêng (mặc định tháng hiện tại), mỗi nhân viên đang làm một thanh: phần đậm là giờ đã làm thật, phần nhạt là giờ theo lịch cả tháng; kèm ghi chú thiếu Vào ca / thiếu Ra ca.
 - **Ngưỡng:** chủ quán chỉnh trong Cài đặt. Mặc định X = 8 giờ/tuần, Y = 8 giờ/ngày, Z = 10 phút.
 - **AI:** đọc kết quả kiểm tra qua tool `kiem_tra_lich`, giải thích lỗi và gợi ý cách sửa. AI chỉ đề xuất, chủ quán tự sửa lịch.
 
@@ -165,8 +168,8 @@ Tám bước lõi cộng bước 9 nhắc ngày lễ, làm tuần tự; xong ti�
    - Xong khi: trên điện thoại cùng WiFi, nhập PIN vào ca rồi ra ca, giờ ghi đúng; sai 5 lần bị khóa 1 phút; nhân viên thấy lịch ca tuần này của mình.
 5. **Sửa công + lịch sử sửa.**
    - Xong khi: ca thiếu Ra ca hiện ra; sửa xong thì lịch sử có đủ giờ cũ, giờ mới, người sửa, lý do.
-6. **Bảng lương + xuất Excel.**
-   - Xong khi: tổng lương của 2 nhân viên khớp với cách tính tay; file .xlsx mở được.
+6. **Bảng lương + xuất Excel.** Giờ làm trong khoảng 22h–6h được trả thêm ít nhất 30% (Điều 98 BLLĐ 2019).
+   - Xong khi: tổng lương của 2 nhân viên khớp với cách tính tay; file .xlsx mở được; có test pytest cho ca đêm (phần giờ 22h–6h cộng 30%).
 7. **AI Dashboard.** Tham khảo `llm.py` và vòng lặp tool của Cloudy ở `D:\Claudeapp\butler` rồi viết lại trong project này (không import trực tiếp), thêm 6 tool và 5 component workspace.
    - Xong khi: 6 câu ví dụ ở bảng tool trả lời đúng số; hỏi "lịch tuần này có vấn đề gì?" thì AI nêu đúng các lỗi; hỏi doanh thu thì AI nói chưa có dữ liệu.
 8. **Chạy thử + demo.**

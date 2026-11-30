@@ -2,6 +2,7 @@
 Backend FastAPI cho Smart Cafe mini — bước 2 (đăng nhập + quản lý nhân viên).
 """
 
+import calendar
 import secrets
 from datetime import datetime, timedelta, timezone
 from datetime import date
@@ -20,7 +21,7 @@ from auth import (
     xoa_phien,
 )
 from db import get_connection
-from lich import doc_nguong, kiem_tra_tuan
+from lich import doc_nguong, gio_cong_khoang, kiem_tra_tuan
 
 VN_TZ = timezone(timedelta(hours=7))
 
@@ -163,14 +164,27 @@ def _sinh_pin_moi(conn) -> str:
     raise HTTPException(status_code=500, detail="Không sinh được PIN không trùng, hãy thử lại")
 
 
+def _khoang_thang(thang: str):
+    """ "YYYY-MM" -> (ngày đầu tháng, ngày cuối tháng) dạng "YYYY-MM-DD"."""
+    try:
+        ngay_dau = date.fromisoformat(f"{thang}-01")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Tháng phải có dạng YYYY-MM")
+    ngay_cuoi = ngay_dau.replace(day=calendar.monthrange(ngay_dau.year, ngay_dau.month)[1])
+    return ngay_dau.isoformat(), ngay_cuoi.isoformat()
+
+
 @app.get("/api/nhan-vien")
-def danh_sach_nhan_vien(_: int = Depends(yeu_cau_dang_nhap)):
-    """Trả danh sách nhân viên kèm đơn giá giờ đang áp dụng, không gồm pin_hash."""
+def danh_sach_nhan_vien(thang: Optional[str] = None, _: int = Depends(yeu_cau_dang_nhap)):
+    """Trả danh sách nhân viên kèm đơn giá giờ đang áp dụng và giờ công của `thang`
+    ("YYYY-MM", bỏ trống = tháng hiện tại). Không gồm pin_hash."""
     conn = get_connection()
     try:
         rows = conn.execute(
             "SELECT id, ho_ten, sdt, vi_tri, trang_thai, ngay_vao FROM nhan_vien ORDER BY id"
         ).fetchall()
+        thang = thang or datetime.now(VN_TZ).strftime("%Y-%m")
+        gio_cong = gio_cong_khoang(conn, *_khoang_thang(thang))
         ket_qua = []
         for row in rows:
             nv = dict(row)
@@ -184,6 +198,10 @@ def danh_sach_nhan_vien(_: int = Depends(yeu_cau_dang_nhap)):
                 "SELECT COUNT(*) FROM ca_lam WHERE nhan_vien_id = ?", (row["id"],)
             ).fetchone()[0]
             nv["co_the_xoa"] = co_cong == 0
+            gc = gio_cong[row["id"]]
+            nv["gio_cong_thang"] = gc["gio_da_lam"]
+            nv["thieu_ra_ca"] = gc["thieu_ra_ca"]
+            nv["thieu_vao_ca"] = gc["thieu_vao_ca"]
             ket_qua.append(nv)
         return ket_qua
     finally:
@@ -331,9 +349,9 @@ def _kiem_tra_ca_mau(data: CaMauInput) -> None:
             datetime.strptime(gio, "%H:%M")
         except ValueError:
             raise HTTPException(status_code=400, detail=f"Giờ '{gio}' không đúng dạng HH:MM")
-    # So chuỗi "HH:MM" được vì luôn đủ 2 chữ số; không cho ca qua nửa đêm
-    if data.gio_ket_thuc <= data.gio_bat_dau:
-        raise HTTPException(status_code=400, detail="Giờ kết thúc phải sau giờ bắt đầu")
+    # Kết thúc nhỏ hơn bắt đầu = ca qua đêm (kết thúc hôm sau); bằng nhau thì vô nghĩa
+    if data.gio_ket_thuc == data.gio_bat_dau:
+        raise HTTPException(status_code=400, detail="Giờ kết thúc không được trùng giờ bắt đầu")
     if min(data.can_pha_che, data.can_phuc_vu, data.can_thu_ngan) < 0:
         raise HTTPException(status_code=400, detail="Số người cần không được âm")
 
@@ -517,5 +535,23 @@ def kiem_tra_lich_tuan(tu: str, _: int = Depends(yeu_cau_dang_nhap)):
     conn = get_connection()
     try:
         return kiem_tra_tuan(conn, _thu_hai(tu))
+    finally:
+        conn.close()
+
+
+@app.get("/api/lich-ca/gio-cong")
+def gio_cong_thang(thang: str, _: int = Depends(yeu_cau_dang_nhap)):
+    """Giờ đã làm thật và giờ theo lịch (cả tháng) của nhân viên đang làm, tháng dạng "YYYY-MM"."""
+    tu, den = _khoang_thang(thang)
+    conn = get_connection()
+    try:
+        gio_cong = gio_cong_khoang(conn, tu, den)
+        dang_lam = conn.execute(
+            "SELECT id, ho_ten, vi_tri FROM nhan_vien WHERE trang_thai = 'dang_lam'"
+        ).fetchall()
+        ket_qua = [{**dict(nv), **gio_cong[nv["id"]]} for nv in dang_lam]
+        # Người nhiều giờ theo lịch lên trên
+        ket_qua.sort(key=lambda x: (-x["gio_theo_lich"], -x["gio_da_lam"], x["ho_ten"]))
+        return ket_qua
     finally:
         conn.close()

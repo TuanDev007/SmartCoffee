@@ -106,7 +106,7 @@ CREATE TABLE IF NOT EXISTS ca_mau (
     can_pha_che INTEGER NOT NULL DEFAULT 0 CHECK (can_pha_che >= 0),
     can_phuc_vu INTEGER NOT NULL DEFAULT 0 CHECK (can_phuc_vu >= 0),
     can_thu_ngan INTEGER NOT NULL DEFAULT 0 CHECK (can_thu_ngan >= 0),
-    CHECK (gio_ket_thuc > gio_bat_dau)
+    CHECK (gio_ket_thuc <> gio_bat_dau)  -- nhỏ hơn = ca qua đêm
 );
 
 -- Một dòng = một người được xếp vào một ca của một ngày

@@ -1,9 +1,14 @@
 """
-Kiểm tra lịch ca theo tuần (SPEC mục "4. Xếp ca").
+Kiểm tra lịch ca và tính giờ công (SPEC mục "4. Xếp ca").
 
 Chia 2 phần:
-- kiem_tra_lich(): hàm "thuần", chỉ nhận dữ liệu và trả kết quả, không đọc DB -> dễ test.
-- kiem_tra_tuan(): đọc dữ liệu một tuần từ DB rồi gọi kiem_tra_lich().
+- kiem_tra_lich(), tinh_gio_cong(): hàm "thuần", chỉ nhận dữ liệu và trả kết quả,
+  không đọc DB -> dễ test.
+- kiem_tra_tuan(), gio_cong_khoang(): đọc dữ liệu từ DB rồi gọi 2 hàm trên.
+
+Ca qua đêm: giờ kết thúc nhỏ hơn giờ bắt đầu (vd 22:00 -> 06:00) nghĩa là kết thúc
+sáng hôm sau. Ca thuộc ô lịch của ngày bắt đầu, nhưng SỐ GIỜ được chia theo từng
+ngày thật (22:00-06:00 thứ Hai = 2 giờ thứ Hai + 6 giờ thứ Ba).
 """
 
 from datetime import date, datetime, timedelta, timezone
@@ -18,10 +23,35 @@ def thoi_diem(ngay: str, gio: str) -> datetime:
     return datetime.fromisoformat(f"{ngay}T{gio}:00").replace(tzinfo=VN_TZ)
 
 
+def la_ca_dem(ca: dict) -> bool:
+    return ca["gio_ket_thuc"] <= ca["gio_bat_dau"]
+
+
+def khoang_ca(ngay: str, ca: dict):
+    """Mốc bắt đầu và kết thúc thật của một ca xếp vào `ngay` (ca đêm kết thúc hôm sau)."""
+    bat_dau = thoi_diem(ngay, ca["gio_bat_dau"])
+    ket_thuc = thoi_diem(ngay, ca["gio_ket_thuc"])
+    if la_ca_dem(ca):
+        ket_thuc += timedelta(days=1)
+    return bat_dau, ket_thuc
+
+
 def so_gio_ca(ca: dict) -> float:
-    bat_dau = datetime.strptime(ca["gio_bat_dau"], "%H:%M")
-    ket_thuc = datetime.strptime(ca["gio_ket_thuc"], "%H:%M")
+    bat_dau, ket_thuc = khoang_ca("2000-01-01", ca)
     return (ket_thuc - bat_dau).total_seconds() / 3600
+
+
+def chia_theo_ngay(bat_dau: datetime, ket_thuc: datetime) -> dict:
+    """Chia một khoảng thời gian thành số giờ của từng ngày: {"YYYY-MM-DD": số giờ}."""
+    ket_qua = {}
+    moc = bat_dau
+    while moc < ket_thuc:
+        nua_dem_sau = datetime.combine(moc.date() + timedelta(days=1), datetime.min.time(), tzinfo=moc.tzinfo)
+        het = min(ket_thuc, nua_dem_sau)
+        ngay = moc.date().isoformat()
+        ket_qua[ngay] = ket_qua.get(ngay, 0) + (het - moc).total_seconds() / 3600
+        moc = het
+    return ket_qua
 
 
 def gia_tai_ngay(cac_muc_gia: list, ngay: str) -> int:
@@ -36,10 +66,64 @@ def gia_tai_ngay(cac_muc_gia: list, ngay: str) -> int:
     return gia
 
 
+def cham_cong_khop(cham_cong: list, muc: dict, bat_dau: datetime, ket_thuc: datetime) -> list:
+    """Các lần chấm công khớp một mục lịch: cùng người, vào ca cùng ngày, có thời gian chạm vào ca.
+    Dùng chung cho "vắng" (kiểm tra lịch) và "thiếu Vào ca" (giờ công) để hai chỗ luôn khớp nhau."""
+    return [
+        c for c in cham_cong
+        if c["nhan_vien_id"] == muc["nhan_vien_id"]
+        and c["gio_vao"].date().isoformat() == muc["ngay"]
+        and c["gio_vao"] < ket_thuc
+        and (c["gio_ra"] is None or c["gio_ra"] > bat_dau)
+    ]
+
+
+def tinh_gio_cong(ca_mau: dict, lich: list, cham_cong: list, nhan_vien_ids: list,
+                  bay_gio: datetime, tu: str, den: str) -> dict:
+    """Giờ công của từng nhân viên trong khoảng ngày [tu, den].
+
+    lich và cham_cong nên gồm cả 1 ngày trước `tu`, để lấy được phần sau nửa đêm
+    của ca đêm hôm trước.
+    - gio_da_lam: giờ chấm công có cả giờ vào và giờ ra, chỉ phần rơi vào [tu, den]
+    - thieu_ra_ca: số ca vào trong [tu, den] mà chưa có giờ ra (không cộng giờ)
+    - thieu_vao_ca: số ca có lịch (ngày bắt đầu trong [tu, den]), đã kết thúc, không chấm công
+    - gio_theo_lich: giờ được xếp trong lịch, chỉ phần rơi vào [tu, den]
+    """
+    trong_khoang = lambda ngay: tu <= ngay <= den
+    kq = {nv_id: {"gio_da_lam": 0.0, "thieu_ra_ca": 0, "thieu_vao_ca": 0, "gio_theo_lich": 0.0}
+          for nv_id in nhan_vien_ids}
+    for c in cham_cong:
+        dong = kq.get(c["nhan_vien_id"])
+        if dong is None:
+            continue
+        if c["gio_ra"] is None:
+            if trong_khoang(c["gio_vao"].date().isoformat()):
+                dong["thieu_ra_ca"] += 1
+        else:
+            for ngay, gio in chia_theo_ngay(c["gio_vao"], c["gio_ra"]).items():
+                if trong_khoang(ngay):
+                    dong["gio_da_lam"] += gio
+    for muc in lich:
+        dong = kq.get(muc["nhan_vien_id"])
+        if dong is None:
+            continue
+        bat_dau, ket_thuc = khoang_ca(muc["ngay"], ca_mau[muc["ca_mau_id"]])
+        for ngay, gio in chia_theo_ngay(bat_dau, ket_thuc).items():
+            if trong_khoang(ngay):
+                dong["gio_theo_lich"] += gio
+        if (trong_khoang(muc["ngay"]) and ket_thuc <= bay_gio
+                and not cham_cong_khop(cham_cong, muc, bat_dau, ket_thuc)):
+            dong["thieu_vao_ca"] += 1
+    for dong in kq.values():
+        dong["gio_da_lam"] = round(dong["gio_da_lam"], 1)
+        dong["gio_theo_lich"] = round(dong["gio_theo_lich"], 1)
+    return kq
+
+
 def kiem_tra_lich(
     cac_ngay: list,  # 7 ngày "YYYY-MM-DD" của tuần, từ thứ Hai
     ca_mau: dict,  # {id: {ten, gio_bat_dau, gio_ket_thuc, can_pha_che, can_phuc_vu, can_thu_ngan}}
-    lich: list,  # [{ngay, ca_mau_id, nhan_vien_id}]
+    lich: list,  # [{ngay, ca_mau_id, nhan_vien_id}], nên gồm cả ngày trước thứ Hai (ca đêm)
     nhan_vien: dict,  # {id: {ho_ten, vi_tri, trang_thai}}
     cham_cong: list,  # [{nhan_vien_id, gio_vao: datetime, gio_ra: datetime | None}], chỉ ca hợp lệ
     don_gia: dict,  # {nhan_vien_id: [(ap_dung_tu, gia_gio), ...]}
@@ -47,12 +131,29 @@ def kiem_tra_lich(
     bay_gio: datetime,
 ) -> dict:
     ten = lambda nv_id: nhan_vien[nv_id]["ho_ten"]
+    trong_tuan = lambda ngay: cac_ngay[0] <= ngay <= cac_ngay[-1]
+
+    # Mỗi mục lịch kèm mốc bắt đầu/kết thúc thật và số giờ chia theo ngày
+    cac_muc = []
+    for muc in lich:
+        ca = ca_mau[muc["ca_mau_id"]]
+        bat_dau, ket_thuc = khoang_ca(muc["ngay"], ca)
+        cac_muc.append({**muc, "ca": ca, "bat_dau": bat_dau, "ket_thuc": ket_thuc,
+                        "gio_theo_ngay": chia_theo_ngay(bat_dau, ket_thuc)})
+
+    # Giờ theo lịch của từng người từng ngày (chỉ ngày trong tuần)
+    gio_nguoi_ngay = {}
+    for m in cac_muc:
+        for ngay, gio in m["gio_theo_ngay"].items():
+            if trong_tuan(ngay):
+                khoa = (m["nhan_vien_id"], ngay)
+                gio_nguoi_ngay[khoa] = gio_nguoi_ngay.get(khoa, 0) + gio
 
     # ---- 1. Lệch giờ giữa nhân viên cùng vị trí (tính cả người 0 giờ) ----
     gio_tuan = {nv_id: 0.0 for nv_id, nv in nhan_vien.items() if nv["trang_thai"] == "dang_lam"}
-    for muc in lich:
-        if muc["nhan_vien_id"] in gio_tuan:
-            gio_tuan[muc["nhan_vien_id"]] += so_gio_ca(ca_mau[muc["ca_mau_id"]])
+    for (nv_id, _), gio in gio_nguoi_ngay.items():
+        if nv_id in gio_tuan:
+            gio_tuan[nv_id] += gio
 
     lech_gio = []
     for ma_vi_tri, ten_vi_tri in VI_TRI.items():
@@ -70,25 +171,31 @@ def kiem_tra_lich(
                 "chenh": round(chenh, 1),
             })
 
-    # ---- 2. Trùng giờ / quá giờ trong một ngày ----
-    theo_nguoi_ngay = {}
-    for muc in lich:
-        theo_nguoi_ngay.setdefault((muc["nhan_vien_id"], muc["ngay"]), []).append(ca_mau[muc["ca_mau_id"]])
+    # ---- 2a. Trùng giờ: so mốc thời gian thật, kể cả ca đêm chồng sang ca hôm sau ----
+    trung_gio = []
+    theo_nguoi = {}
+    for m in cac_muc:
+        theo_nguoi.setdefault(m["nhan_vien_id"], []).append(m)
+    for nv_id, ds in theo_nguoi.items():
+        ds.sort(key=lambda m: m["bat_dau"])
+        for i in range(len(ds)):
+            for j in range(i + 1, len(ds)):
+                a, b = ds[i], ds[j]
+                if b["bat_dau"] >= a["ket_thuc"]:
+                    break  # đã sắp theo giờ bắt đầu nên các ca sau cũng không chồng với a
+                if trong_tuan(a["ngay"]) or trong_tuan(b["ngay"]):
+                    trung_gio.append({"ten": ten(nv_id), "ngay": a["ngay"], "ca_1": a["ca"]["ten"],
+                                      "ngay_2": b["ngay"], "ca_2": b["ca"]["ten"]})
+    trung_gio.sort(key=lambda x: (x["ngay"], x["ten"]))
 
-    trung_gio, qua_gio = [], []
-    for (nv_id, ngay), cac_ca in sorted(theo_nguoi_ngay.items(), key=lambda x: (x[0][1], x[0][0])):
-        cac_ca = sorted(cac_ca, key=lambda c: c["gio_bat_dau"])
-        for i in range(len(cac_ca)):
-            for j in range(i + 1, len(cac_ca)):
-                # Hai ca chồng giờ: ca sau bắt đầu trước khi ca trước kết thúc
-                if cac_ca[j]["gio_bat_dau"] < cac_ca[i]["gio_ket_thuc"]:
-                    trung_gio.append({"ten": ten(nv_id), "ngay": ngay,
-                                      "ca_1": cac_ca[i]["ten"], "ca_2": cac_ca[j]["ten"]})
-        tong = sum(so_gio_ca(c) for c in cac_ca)
-        if tong > nguong["gio_toi_da_ngay"]:
-            qua_gio.append({"ten": ten(nv_id), "ngay": ngay, "so_gio": round(tong, 1)})
+    # ---- 2b. Quá giờ trong một ngày (giờ ca đêm đã chia theo ngày) ----
+    qua_gio = [
+        {"ten": ten(nv_id), "ngay": ngay, "so_gio": round(gio, 1)}
+        for (nv_id, ngay), gio in sorted(gio_nguoi_ngay.items(), key=lambda x: (x[0][1], x[0][0]))
+        if gio > nguong["gio_toi_da_ngay"]
+    ]
 
-    # ---- 3. Ca thiếu vị trí (mọi ca mẫu, mọi ngày trong tuần) ----
+    # ---- 3. Ca thiếu vị trí (mọi ca mẫu, mọi ngày trong tuần, theo ngày bắt đầu ca) ----
     thieu_vi_tri = []
     for ngay in cac_ngay:
         for ca_id, ca in sorted(ca_mau.items(), key=lambda x: x[1]["gio_bat_dau"]):
@@ -100,41 +207,30 @@ def kiem_tra_lich(
                     thieu_vi_tri.append({"ngay": ngay, "ca": ca["ten"], "vi_tri": ten_vi_tri,
                                          "can": can, "co": co})
 
-    # ---- 4. So với chấm công (chỉ ca đã kết thúc) ----
+    # ---- 4. So với chấm công (ca trong tuần, đã kết thúc) ----
     di_tre, ve_som, vang = [], [], []
-    for muc in sorted(lich, key=lambda m: (m["ngay"], ca_mau[m["ca_mau_id"]]["gio_bat_dau"])):
-        ca = ca_mau[muc["ca_mau_id"]]
-        bat_dau = thoi_diem(muc["ngay"], ca["gio_bat_dau"])
-        ket_thuc = thoi_diem(muc["ngay"], ca["gio_ket_thuc"])
-        if ket_thuc > bay_gio:
-            continue  # ca chưa kết thúc thì chưa so được
-        # Chấm công khớp: cùng người, cùng ngày, có khoảng thời gian chạm vào ca
-        khop = [
-            c for c in cham_cong
-            if c["nhan_vien_id"] == muc["nhan_vien_id"]
-            and c["gio_vao"].date().isoformat() == muc["ngay"]
-            and c["gio_vao"] < ket_thuc
-            and (c["gio_ra"] is None or c["gio_ra"] > bat_dau)
-        ]
-        thong_tin = {"ten": ten(muc["nhan_vien_id"]), "ngay": muc["ngay"], "ca": ca["ten"]}
+    for m in sorted(cac_muc, key=lambda m: m["bat_dau"]):
+        if not trong_tuan(m["ngay"]) or m["ket_thuc"] > bay_gio:
+            continue  # ca ngoài tuần, hoặc chưa kết thúc thì chưa so được
+        khop = cham_cong_khop(cham_cong, m, m["bat_dau"], m["ket_thuc"])
+        thong_tin = {"ten": ten(m["nhan_vien_id"]), "ngay": m["ngay"], "ca": m["ca"]["ten"]}
         if not khop:
             vang.append(thong_tin)
             continue
-        c = min(khop, key=lambda x: abs((x["gio_vao"] - bat_dau).total_seconds()))
-        phut_tre = (c["gio_vao"] - bat_dau).total_seconds() / 60
+        c = min(khop, key=lambda x: abs((x["gio_vao"] - m["bat_dau"]).total_seconds()))
+        phut_tre = (c["gio_vao"] - m["bat_dau"]).total_seconds() / 60
         if phut_tre > nguong["phut_tre_cho_phep"]:
             di_tre.append({**thong_tin, "so_phut": round(phut_tre)})
         if c["gio_ra"] is not None:  # ca thiếu Ra ca thì không xét về sớm
-            phut_som = (ket_thuc - c["gio_ra"]).total_seconds() / 60
+            phut_som = (m["ket_thuc"] - c["gio_ra"]).total_seconds() / 60
             if phut_som > nguong["phut_tre_cho_phep"]:
                 ve_som.append({**thong_tin, "so_phut": round(phut_som)})
 
-    # ---- 5. Tổng lương ước tính theo lịch ----
+    # ---- 5. Tổng lương ước tính: giờ từng ngày × đơn giá của đúng ngày đó ----
     theo_nv = {}
-    for muc in lich:
-        gio = so_gio_ca(ca_mau[muc["ca_mau_id"]])
-        gia = gia_tai_ngay(don_gia.get(muc["nhan_vien_id"], []), muc["ngay"])
-        dong = theo_nv.setdefault(muc["nhan_vien_id"], {"ten": ten(muc["nhan_vien_id"]), "so_gio": 0.0, "tien": 0.0})
+    for (nv_id, ngay), gio in gio_nguoi_ngay.items():
+        gia = gia_tai_ngay(don_gia.get(nv_id, []), ngay)
+        dong = theo_nv.setdefault(nv_id, {"ten": ten(nv_id), "so_gio": 0.0, "tien": 0.0})
         dong["so_gio"] += gio
         dong["tien"] += gio * gia
     bang_luong = sorted(
@@ -164,24 +260,37 @@ def doc_nguong(conn) -> dict:
     return {r["khoa"]: r["gia_tri"] for r in conn.execute("SELECT khoa, gia_tri FROM cai_dat")}
 
 
-def kiem_tra_tuan(conn, thu_hai: date) -> dict:
-    """Đọc dữ liệu tuần bắt đầu từ `thu_hai` trong DB rồi kiểm tra."""
-    cac_ngay = cac_ngay_trong_tuan(thu_hai)
-    tu, den = cac_ngay[0], cac_ngay[-1]
-
+def _doc_lich_va_cham_cong(conn, tu: str, den: str):
+    """Đọc ca mẫu, lịch và chấm công hợp lệ (theo ngày vào ca) trong khoảng [tu, den],
+    lấy thêm 1 ngày trước `tu` để có phần sau nửa đêm của ca đêm hôm trước."""
+    tu_som = (date.fromisoformat(tu) - timedelta(days=1)).isoformat()
     ca_mau = {r["id"]: dict(r) for r in conn.execute("SELECT * FROM ca_mau")}
     lich = [dict(r) for r in conn.execute(
-        "SELECT ngay, ca_mau_id, nhan_vien_id FROM lich_ca WHERE ngay BETWEEN ? AND ?", (tu, den))]
-    nhan_vien = {r["id"]: dict(r) for r in conn.execute(
-        "SELECT id, ho_ten, vi_tri, trang_thai FROM nhan_vien")}
+        "SELECT ngay, ca_mau_id, nhan_vien_id FROM lich_ca WHERE ngay BETWEEN ? AND ?", (tu_som, den))]
     cham_cong = [
         {"nhan_vien_id": r["nhan_vien_id"],
          "gio_vao": datetime.fromisoformat(r["gio_vao"]),
          "gio_ra": datetime.fromisoformat(r["gio_ra"]) if r["gio_ra"] else None}
         for r in conn.execute(
             "SELECT nhan_vien_id, gio_vao, gio_ra FROM ca_lam "
-            "WHERE trang_thai = 'hop_le' AND substr(gio_vao, 1, 10) BETWEEN ? AND ?", (tu, den))
+            "WHERE trang_thai = 'hop_le' AND substr(gio_vao, 1, 10) BETWEEN ? AND ?", (tu_som, den))
     ]
+    return ca_mau, lich, cham_cong
+
+
+def gio_cong_khoang(conn, tu: str, den: str) -> dict:
+    """Giờ công của mọi nhân viên trong khoảng ngày [tu, den], dạng {nhan_vien_id: {...}}."""
+    ca_mau, lich, cham_cong = _doc_lich_va_cham_cong(conn, tu, den)
+    ids = [r["id"] for r in conn.execute("SELECT id FROM nhan_vien")]
+    return tinh_gio_cong(ca_mau, lich, cham_cong, ids, datetime.now(VN_TZ), tu, den)
+
+
+def kiem_tra_tuan(conn, thu_hai: date) -> dict:
+    """Đọc dữ liệu tuần bắt đầu từ `thu_hai` trong DB rồi kiểm tra."""
+    cac_ngay = cac_ngay_trong_tuan(thu_hai)
+    ca_mau, lich, cham_cong = _doc_lich_va_cham_cong(conn, cac_ngay[0], cac_ngay[-1])
+    nhan_vien = {r["id"]: dict(r) for r in conn.execute(
+        "SELECT id, ho_ten, vi_tri, trang_thai FROM nhan_vien")}
     don_gia = {}
     for r in conn.execute("SELECT nhan_vien_id, ap_dung_tu, gia_gio FROM don_gia"):
         don_gia.setdefault(r["nhan_vien_id"], []).append((r["ap_dung_tu"], r["gia_gio"]))

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { goiApi } from "../api.js";
 import { VI_TRI } from "../viTri.js";
+import { NutChonThang, hienThang, thangHienTai } from "../ChonThang.jsx";
 
 const RONG = { ho_ten: "", sdt: "", vi_tri: "", gia_gio: "" };
 
@@ -13,11 +14,13 @@ export default function NhanVien() {
   const [form, setForm] = useState(RONG);
   // PIN vừa sinh, chỉ hiện một lần: { ten, pin } hoặc null
   const [pinMoi, setPinMoi] = useState(null);
+  // Tháng dùng cho cột giờ công, mặc định tháng hiện tại
+  const [thang, setThang] = useState(thangHienTai);
   const navigate = useNavigate();
 
   async function taiDanhSach() {
     try {
-      const data = await goiApi("/api/nhan-vien");
+      const data = await goiApi(`/api/nhan-vien?thang=${thang}`);
       setDanhSach(data);
     } catch (err) {
       if (err.message.includes("401") || err.message.includes("đăng nhập")) {
@@ -30,7 +33,7 @@ export default function NhanVien() {
 
   useEffect(() => {
     taiDanhSach();
-  }, []);
+  }, [thang]);
 
   function moModalThem() {
     setDangSuaId(null);
@@ -132,9 +135,12 @@ export default function NhanVien() {
               {danhSach.length} nhân viên · {soDangLam} đang làm
             </p>
           </div>
-          <button className="nut nut-chinh" onClick={moModalThem}>
-            + Thêm nhân viên
-          </button>
+          <div className="thao-tac">
+            <NutChonThang thang={thang} doiThang={setThang} />
+            <button className="nut nut-chinh" onClick={moModalThem}>
+              + Thêm nhân viên
+            </button>
+          </div>
         </div>
 
         {loi && !dangMoModal && <p className="thong-bao-loi">{loi}</p>}
@@ -147,6 +153,7 @@ export default function NhanVien() {
                 <th>Vị trí</th>
                 <th>SĐT</th>
                 <th className="so">Đơn giá/giờ</th>
+                <th className="so">Giờ công {hienThang(thang)}</th>
                 <th>Trạng thái</th>
                 <th className="so">Thao tác</th>
               </tr>
@@ -160,6 +167,16 @@ export default function NhanVien() {
                   <td>{VI_TRI[nv.vi_tri]}</td>
                   <td>{nv.sdt}</td>
                   <td className="so">{nv.gia_gio?.toLocaleString("vi-VN")}đ</td>
+                  <td className="so">
+                    {/* Thiếu số liệu thì hiện "—" thay vì làm trắng cả trang */}
+                    {nv.gio_cong_thang != null
+                      ? `${nv.gio_cong_thang.toLocaleString("vi-VN")} giờ`
+                      : "—"}
+                    <GhiChuThieuCa
+                      thieuRa={nv.thieu_ra_ca}
+                      thieuVao={nv.thieu_vao_ca}
+                    />
+                  </td>
                   <td>
                     {nv.trang_thai === "dang_lam" ? (
                       <span className="nhan-tt dang-lam">Đang làm</span>
@@ -298,4 +315,13 @@ export function HopThoaiPin({ ten, pin, onDong }) {
       </div>
     </div>
   );
+}
+
+// Ghi chú nhỏ màu đỏ khi có ca thiếu Ra ca / thiếu Vào ca (không cộng vào giờ công)
+export function GhiChuThieuCa({ thieuRa, thieuVao }) {
+  const phan = [];
+  if (thieuRa > 0) phan.push(`${thieuRa} thiếu Ra ca`);
+  if (thieuVao > 0) phan.push(`${thieuVao} thiếu Vào ca`);
+  if (phan.length === 0) return null;
+  return <div className="ghi-chu-thieu">{phan.join(" · ")}</div>;
 }

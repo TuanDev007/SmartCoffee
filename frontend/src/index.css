@@ -513,3 +513,66 @@ h1, h2, h3 {
 .hang-o .o-nhap {
   flex: 1;
 }
+
+/* ---------- Giờ công ---------- */
+
+.ghi-chu-thieu {
+  color: var(--do);
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+/* Biểu đồ ngang giờ làm trong tuần */
+.bieu-do {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hang-bieu-do {
+  display: grid;
+  grid-template-columns: 110px 1fr 130px;
+  align-items: center;
+  gap: 12px;
+}
+
+.ray-bieu-do {
+  position: relative;
+  height: 18px;
+  background: rgba(53, 88, 114, 0.06);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+/* Hai thanh chồng lên nhau: thanh nhạt (theo lịch) nằm dưới, thanh đậm (đã làm) nằm trên */
+.thanh {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 6px;
+}
+
+.thanh.theo-lich,
+.o-mau.theo-lich {
+  background: rgba(91, 192, 190, 0.35);
+}
+
+.thanh.da-lam,
+.o-mau.da-lam {
+  background: var(--nhan);
+}
+
+.so-bieu-do {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.o-mau {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  vertical-align: middle;
+}

@@ -271,3 +271,97 @@ Câu hỏi gợi ý để tự trả lời:
 
 ### Còn chưa hiểu
 - ...
+
+## 30/11/2026 (giờ công tháng + biểu đồ giờ làm tuần)
+### Đã làm
+- `backend/lich.py`: tách hàm `cham_cong_khop()` dùng chung; thêm `tinh_gio_cong()` (giờ đã làm, thiếu Ra ca, thiếu Vào ca, giờ theo lịch) và `gio_cong_khoang()` đọc từ DB.
+- `backend/test_lich.py`: thêm 3 bài (thiếu Ra/Vào ca khớp với mục "vắng", tính theo phút lẻ, bỏ ca đã hủy khi đọc DB). Tổng 12 bài đạt.
+- `backend/main.py`: `GET /api/nhan-vien` trả thêm giờ công tháng này + số ca thiếu; API mới `GET /api/lich-ca/gio-cong`.
+- Frontend: cột "Giờ công tháng này" ở Nhân sự (ghi chú đỏ khi thiếu ca); card "Giờ làm trong tuần" ở Xếp ca (thanh đậm = đã làm, nhạt = theo lịch, tự cập nhật khi đổi lịch hoặc đổi tuần).
+- `SPEC.md`: ghi 2 chức năng mới.
+- Chạy thử trên trình duyệt: số giờ hiện đúng; thêm Việt vào một ca đã qua thì biểu đồ đổi ngay thành 0/4 giờ, 1 thiếu Vào ca; đã bỏ ra lại.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao ca thiếu Ra ca không được cộng giờ vào giờ công?
+2. Vì sao "thiếu Vào ca" và "vắng" phải dùng chung một hàm so khớp?
+3. Biểu đồ ngang vẽ bằng CSS: chiều dài mỗi thanh được tính thế nào?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (biểu đồ giờ làm theo tháng)
+### Đã làm
+- `backend/main.py`: API `GET /api/lich-ca/gio-cong` đổi từ tham số tuần (`tu`) sang tháng (`thang=YYYY-MM`), tính từ ngày 1 đến cuối tháng; tháng sai dạng thì báo lỗi.
+- `XepCa.jsx`: card đổi thành "Giờ làm trong tháng", có nút tháng trước / tháng này / tháng sau (mặc định tháng hiện tại); phần nhạt là giờ theo lịch cả tháng.
+- `SPEC.md`: sửa dòng mô tả card.
+- Dọn dữ liệu thử còn sót từ lần trước: một mục lịch Việt ca Tối 30/11 chưa xóa được khi bấm ×, đã xóa thẳng trong DB; lịch về đúng 223 mục của seed.
+- Chạy thử trên trình duyệt: tháng 12 hiện 0 giờ đã làm (tháng mới bắt đầu), chuyển sang tháng 11 hiện đủ số liệu.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao card tháng có ô chọn tháng riêng, không đi theo tuần đang xem ở lịch?
+2. `calendar.monthrange()` dùng để làm gì khi tính ngày cuối tháng?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (sửa nút Kiểm tra lịch "không hiện gì")
+### Đã làm
+- Nguyên nhân: nút vẫn gọi API và có kết quả, nhưng card kết quả nằm dưới đáy trang (sau card Giờ làm trong tháng) và trang không tự cuộn tới, nên bấm xong tưởng như không có gì xảy ra.
+- `XepCa.jsx`: đưa card Kết quả kiểm tra lên ngay dưới lịch, card Giờ làm trong tháng xuống cuối; có kết quả mới thì trang tự cuộn tới card kết quả (`useRef` + `scrollIntoView`).
+- Chạy thử trên trình duyệt: bấm Kiểm tra lịch thì trang cuộn xuống đúng card kết quả.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. `useRef` khác `useState` ở chỗ nào, và vì sao dùng nó để "chỉ" vào một thẻ trên trang?
+2. Vì sao đặt `scrollIntoView` trong `useEffect` với `[kq]` thì mỗi lần có kết quả mới mới cuộn?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (lọc giờ công theo tháng + chống trắng trang Nhân sự)
+### Đã làm
+- `backend/main.py`: `GET /api/nhan-vien` nhận thêm `thang=YYYY-MM` (bỏ trống = tháng hiện tại), tính giờ công cả tháng đó; tách hàm `_khoang_thang()` dùng chung với API biểu đồ tháng.
+- `frontend/src/ChonThang.jsx` (mới): hàm xử lý tháng + bộ 3 nút tháng trước / tháng này / tháng sau, dùng chung cho Nhân sự và Xếp ca.
+- `NhanVien.jsx`: thêm bộ chọn tháng, tiêu đề cột đổi theo tháng (vd "Giờ công 11/2026"); nếu thiếu số giờ thì hiện "—" thay vì báo lỗi làm trắng cả trang.
+- `XepCa.jsx`: card biểu đồ dùng bộ chọn tháng chung.
+- `SPEC.md`: sửa dòng mô tả cột giờ công.
+- Chạy thử trên trình duyệt: tháng 12 hiện 0 giờ, chuyển tháng 11 hiện đủ số liệu; biểu đồ ở Xếp ca vẫn chuyển tháng đúng.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao gọi `.toLocaleString()` trên `undefined` làm trắng cả trang chứ không chỉ một ô?
+2. `nv.gio_cong_thang != null ? ... : "—"` kiểm tra điều gì?
+3. Lợi ích của việc gom bộ nút chọn tháng vào một component dùng chung là gì?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (ca qua đêm)
+### Đã làm
+- `backend/lich.py`: thêm `khoang_ca()` (ca có giờ kết thúc nhỏ hơn giờ bắt đầu thì kết thúc hôm sau) và `chia_theo_ngay()` (chia số giờ theo từng ngày thật). Giờ công tháng, quá giờ/ngày, lệch giờ tuần, lương ước tính đều tính theo giờ đã chia; trùng giờ so mốc thời gian thật nên bắt được ca đêm chồng ca sáng hôm sau; đọc thêm 1 ngày trước khoảng cần tính.
+- `backend/main.py`, `db.py`: cho phép ca qua đêm, chỉ chặn giờ kết thúc trùng giờ bắt đầu. Đã xóa `cafe.db` và chạy lại seed.
+- `CaiDatLich.jsx`, `XepCa.jsx`: hiện "22:00–06:00 (hôm sau)"; dòng trùng giờ ghi thêm ngày của ca thứ hai nếu khác ngày.
+- `test_lich.py`: thêm 6 test ca đêm (18 test đều đạt).
+- `SPEC.md`: quy tắc ca qua đêm; bước 6 thêm phụ cấp làm đêm ≥30% (Điều 98 BLLĐ 2019).
+- Chạy thử: tạo ca Khuya, xếp 30/11 → tháng 11 +2 giờ, tháng 12 +6 giờ; Kiểm tra lịch báo Lan 01/12 làm 12 giờ. Đã xóa dữ liệu thử.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao ca 22:00–06:00 không thể tính giờ chỉ bằng "giờ kết thúc trừ giờ bắt đầu"?
+2. Vì sao khi tính giờ công tháng 12 phải đọc cả lịch ngày 30/11?
+3. Vì sao "vắng" xét theo ngày bắt đầu ca, còn "số giờ" lại chia theo từng ngày?
+
+- ...
+
+### Còn chưa hiểu
+- ...

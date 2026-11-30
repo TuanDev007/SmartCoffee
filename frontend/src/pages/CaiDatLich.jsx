@@ -117,6 +117,7 @@ export function CaMau() {
                   </td>
                   <td>
                     {ca.gio_bat_dau} – {ca.gio_ket_thuc}
+                    {ca.gio_ket_thuc <= ca.gio_bat_dau && " (hôm sau)"}
                   </td>
                   <td className="so">{ca.can_pha_che}</td>
                   <td className="so">{ca.can_phuc_vu}</td>

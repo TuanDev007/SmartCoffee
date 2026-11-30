@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { goiApi } from "../api.js";
 import { VI_TRI } from "../viTri.js";
+import { GhiChuThieuCa } from "./NhanVien.jsx";
+import { NutChonThang, hienThang, thangHienTai } from "../ChonThang.jsx";
 
 const THU = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
@@ -169,6 +171,7 @@ export default function XepCa() {
                     <strong>{ca.ten}</strong>
                     <div className="chu-phu">
                       {ca.gio_bat_dau}–{ca.gio_ket_thuc}
+                      {ca.gio_ket_thuc <= ca.gio_bat_dau && " (hôm sau)"}
                     </div>
                   </td>
                   {cacNgay.map((ngay) => {
@@ -226,13 +229,22 @@ export default function XepCa() {
         </p>
       </div>
 
+      {/* Kết quả nằm ngay dưới lịch để bấm Kiểm tra là thấy */}
       {ketQua && <KetQuaKiemTra kq={ketQua} />}
+
+      <BieuDoGioLam lich={lich} />
     </div>
   );
 }
 
 // Card kết quả: 5 mục kiểm tra, mỗi lỗi một dòng
 function KetQuaKiemTra({ kq }) {
+  // Mỗi lần có kết quả mới thì cuộn trang tới card này
+  const theCard = useRef(null);
+  useEffect(() => {
+    theCard.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [kq]);
+
   const cacMuc = [
     {
       ten: "1. Lệch giờ giữa nhân viên cùng vị trí",
@@ -244,9 +256,11 @@ function KetQuaKiemTra({ kq }) {
     {
       ten: "2. Trùng giờ / quá giờ trong ngày",
       dong: [
-        ...kq.trung_gio.map(
-          (x) =>
-            `${ngayNgan(x.ngay)} · ${x.ten}: ca ${x.ca_1} chồng giờ ca ${x.ca_2}`,
+        ...kq.trung_gio.map((x) =>
+          // Ca đêm có thể chồng với ca của ngày hôm sau
+          x.ngay_2 === x.ngay
+            ? `${ngayNgan(x.ngay)} · ${x.ten}: ca ${x.ca_1} chồng giờ ca ${x.ca_2}`
+            : `${ngayNgan(x.ngay)} · ${x.ten}: ca ${x.ca_1} chồng giờ ca ${x.ca_2} ngày ${ngayNgan(x.ngay_2)}`,
         ),
         ...kq.qua_gio.map(
           (x) => `${ngayNgan(x.ngay)} · ${x.ten}: làm ${x.so_gio} giờ`,
@@ -279,7 +293,7 @@ function KetQuaKiemTra({ kq }) {
   ];
 
   return (
-    <div className="card">
+    <div className="card" ref={theCard}>
       <div className="card-dau">
         <div>
           <h2>Kết quả kiểm tra</h2>
@@ -330,6 +344,74 @@ function KetQuaKiemTra({ kq }) {
             ))}
           </tbody>
         </table>
+      </div>
+    </div>
+  );
+}
+
+// Biểu đồ ngang: mỗi nhân viên một thanh. Phần đậm = giờ đã làm thật (chấm công),
+// phần nhạt = giờ theo lịch cả tháng. Tải lại khi đổi tháng hoặc khi lịch thay đổi.
+function BieuDoGioLam({ lich }) {
+  const [thang, setThang] = useState(thangHienTai);
+  const [duLieu, setDuLieu] = useState([]);
+  const [loi, setLoi] = useState(null);
+
+  useEffect(() => {
+    goiApi(`/api/lich-ca/gio-cong?thang=${thang}`)
+      .then((d) => {
+        setDuLieu(d);
+        setLoi(null);
+      })
+      .catch((err) => setLoi(err.message));
+  }, [thang, lich]);
+
+  // Thanh dài nhất ứng với người nhiều giờ nhất trong tháng
+  const lonNhat = Math.max(
+    1,
+    ...duLieu.map((x) => Math.max(x.gio_da_lam, x.gio_theo_lich)),
+  );
+  const phanTram = (gio) => `${(gio / lonNhat) * 100}%`;
+  const so = (gio) => gio.toLocaleString("vi-VN");
+
+  return (
+    <div className="card">
+      <div className="card-dau">
+        <div>
+          <h2>Giờ làm trong tháng {hienThang(thang)}</h2>
+          <p className="chu-phu">
+            <span className="o-mau da-lam" /> Đã làm (chấm công) &nbsp;
+            <span className="o-mau theo-lich" /> Theo lịch cả tháng
+          </p>
+        </div>
+        <NutChonThang thang={thang} doiThang={setThang} />
+      </div>
+      {loi && <p className="thong-bao-loi">{loi}</p>}
+      <div className="bieu-do">
+        {duLieu.map((x) => (
+          <div key={x.id} className="hang-bieu-do">
+            <div className="ten-bieu-do">
+              <strong>{x.ho_ten}</strong>
+              <div className="chu-phu">{VI_TRI[x.vi_tri]}</div>
+            </div>
+            <div className="ray-bieu-do">
+              <div
+                className="thanh theo-lich"
+                style={{ width: phanTram(x.gio_theo_lich) }}
+              />
+              <div
+                className="thanh da-lam"
+                style={{ width: phanTram(x.gio_da_lam) }}
+              />
+            </div>
+            <div className="so-bieu-do">
+              {so(x.gio_da_lam)} / {so(x.gio_theo_lich)} giờ
+              <GhiChuThieuCa
+                thieuRa={x.thieu_ra_ca}
+                thieuVao={x.thieu_vao_ca}
+              />
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );
