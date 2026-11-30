@@ -76,6 +76,10 @@ $types = [
     'glb' => 'model/gltf-binary', 'gltf' => 'model/gltf+json', 'wasm' => 'application/wasm',
 ];
 $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+// Ba tệp Mulish của intro có định dạng WOFF2 và tên không có phần mở rộng.
+if (in_array($route, ['/assets/fonts/mulish-0', '/assets/fonts/mulish-1', '/assets/fonts/mulish-2'], true)) {
+    $ext = 'woff2';
+}
 if (!isset($types[$ext])) {
     return false;
 }
