@@ -17,6 +17,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 
 from auth import hash_value
+from ho_so import THU_MUC_FILE
 from db import get_connection, init_db
 from lich import kiem_tra_tuan
 
@@ -64,6 +65,10 @@ def xoa_du_lieu_cu(conn) -> None:
     Xóa phien_dang_nhap trước vì bảng này tham chiếu tai_khoan (khóa ngoại).
     """
     conn.execute("DELETE FROM phien_dang_nhap")
+    # File hồ sơ: xóa cả file thật trên ổ đĩa, không để file mồ côi
+    for (ten_luu,) in conn.execute("SELECT ten_luu FROM ho_so_file").fetchall():
+        (THU_MUC_FILE / ten_luu).unlink(missing_ok=True)
+    conn.execute("DELETE FROM ho_so_file")
     conn.execute("DELETE FROM lich_ca")
     conn.execute("DELETE FROM ca_mau")
     conn.execute("DELETE FROM ca_lam")
@@ -121,6 +126,24 @@ def tao_nhan_vien_chua_co_ca(conn) -> None:
     hom_nay = datetime.now(VN_TZ).strftime("%Y-%m-%d")
     ho_ten, sdt, vi_tri, gia_gio, pin = NHAN_VIEN_MOI_CHUA_CO_CA
     _them_nhan_vien(conn, ho_ten, sdt, vi_tri, gia_gio, pin, hom_nay)
+
+
+# Hồ sơ giả: (CCCD, địa chỉ, ngân hàng, số TK). Chỉ 3 người đầu đủ hồ sơ,
+# những người còn lại thiếu, để trang Nhân sự có cả 2 loại tag.
+HO_SO_GIA = [
+    ("079200001111", "12 Lê Lợi, Q1, TP.HCM", "Vietcombank", "0071000111222"),
+    ("079200002222", "45 Hai Bà Trưng, Q3, TP.HCM", "Techcombank", "19033344455566"),
+    ("079200003333", "8 Nguyễn Trãi, Q5, TP.HCM", "MB Bank", "0901234567"),
+    ("079200004444", "", "", ""),  # chỉ có CCCD
+]
+
+
+def dien_ho_so(conn, nhan_vien_ids: list) -> None:
+    for nv_id, (cccd, dia_chi, ngan_hang, so_tk) in zip(nhan_vien_ids, HO_SO_GIA):
+        conn.execute(
+            "UPDATE nhan_vien SET so_cccd=?, dia_chi=?, ngan_hang=?, so_tai_khoan=? WHERE id=?",
+            (cccd, dia_chi, ngan_hang, so_tk, nv_id),
+        )
 
 
 def tao_ca_mau(conn) -> list[int]:
@@ -264,6 +287,7 @@ def main() -> None:
         ca_mau_ids = tao_ca_mau(conn)
         tao_lich_va_cham_cong(conn, nhan_vien_ids, ca_mau_ids)
         tao_nhan_vien_chua_co_ca(conn)
+        dien_ho_so(conn, nhan_vien_ids)
         conn.commit()
         kiem_tra(conn)
     finally:

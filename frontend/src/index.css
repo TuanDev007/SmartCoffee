@@ -576,3 +576,111 @@ h1, h2, h3 {
   border-radius: 3px;
   vertical-align: middle;
 }
+
+/* ---------- Hồ sơ nhân sự ---------- */
+
+/* Form/hồ sơ dài hơn màn hình thì cuộn bên trong modal */
+.modal {
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+.modal-rong {
+  max-width: 600px;
+}
+
+.modal h4 {
+  font-size: 14px;
+  margin: 18px 0 8px;
+}
+
+/* Dòng bấm được để mở hồ sơ */
+.dong-bam {
+  cursor: pointer;
+}
+
+.dong-bam:hover td {
+  background: rgba(91, 192, 190, 0.08);
+}
+
+/* Bảng 2 cột nhãn - giá trị */
+.bang-thong-tin {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 6px 12px;
+  font-size: 14px;
+}
+
+.bang-thong-tin dt {
+  color: #6b7280;
+}
+
+.danh-sach-gon {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dong-file {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.hang-tai-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+/* ---------- Bảng lương ---------- */
+
+.modal-bang-luong {
+  max-width: 1150px;
+}
+
+.bang-luong {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.dong-tong td {
+  font-weight: 700;
+  border-top: 2px solid rgba(53, 88, 114, 0.25);
+}
+
+.chu-do {
+  color: var(--do);
+}
+
+/* Link dùng class .nut (nút Xuất Excel) */
+a.nut {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Hộp khuyến cáo pháp lý khi đặt phụ cấp đêm dưới mức luật */
+.canh-bao {
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.o-tick {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 8px;
+  font-weight: 600;
+}

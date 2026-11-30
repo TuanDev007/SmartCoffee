@@ -4,6 +4,7 @@ import { goiApi } from "../api.js";
 import { VI_TRI } from "../viTri.js";
 import { GhiChuThieuCa } from "./NhanVien.jsx";
 import { NutChonThang, hienThang, thangHienTai } from "../ChonThang.jsx";
+import { HopThoaiBangLuong } from "./BangLuong.jsx";
 
 const THU = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
@@ -355,6 +356,7 @@ function BieuDoGioLam({ lich }) {
   const [thang, setThang] = useState(thangHienTai);
   const [duLieu, setDuLieu] = useState([]);
   const [loi, setLoi] = useState(null);
+  const [xemLuong, setXemLuong] = useState(false);
 
   useEffect(() => {
     goiApi(`/api/lich-ca/gio-cong?thang=${thang}`)
@@ -374,45 +376,57 @@ function BieuDoGioLam({ lich }) {
   const so = (gio) => gio.toLocaleString("vi-VN");
 
   return (
-    <div className="card">
-      <div className="card-dau">
-        <div>
-          <h2>Giờ làm trong tháng {hienThang(thang)}</h2>
-          <p className="chu-phu">
-            <span className="o-mau da-lam" /> Đã làm (chấm công) &nbsp;
-            <span className="o-mau theo-lich" /> Theo lịch cả tháng
-          </p>
-        </div>
-        <NutChonThang thang={thang} doiThang={setThang} />
-      </div>
-      {loi && <p className="thong-bao-loi">{loi}</p>}
-      <div className="bieu-do">
-        {duLieu.map((x) => (
-          <div key={x.id} className="hang-bieu-do">
-            <div className="ten-bieu-do">
-              <strong>{x.ho_ten}</strong>
-              <div className="chu-phu">{VI_TRI[x.vi_tri]}</div>
-            </div>
-            <div className="ray-bieu-do">
-              <div
-                className="thanh theo-lich"
-                style={{ width: phanTram(x.gio_theo_lich) }}
-              />
-              <div
-                className="thanh da-lam"
-                style={{ width: phanTram(x.gio_da_lam) }}
-              />
-            </div>
-            <div className="so-bieu-do">
-              {so(x.gio_da_lam)} / {so(x.gio_theo_lich)} giờ
-              <GhiChuThieuCa
-                thieuRa={x.thieu_ra_ca}
-                thieuVao={x.thieu_vao_ca}
-              />
-            </div>
+    <>
+      <div className="card">
+        <div className="card-dau">
+          <div>
+            <h2>Giờ làm trong tháng {hienThang(thang)}</h2>
+            <p className="chu-phu">
+              <span className="o-mau da-lam" /> Đã làm (chấm công) &nbsp;
+              <span className="o-mau theo-lich" /> Theo lịch cả tháng
+            </p>
           </div>
-        ))}
+          <div className="thao-tac">
+            <NutChonThang thang={thang} doiThang={setThang} />
+            <button className="nut nut-chinh" onClick={() => setXemLuong(true)}>
+              Bảng lương
+            </button>
+          </div>
+        </div>
+        {loi && <p className="thong-bao-loi">{loi}</p>}
+        <div className="bieu-do">
+          {duLieu.map((x) => (
+            <div key={x.id} className="hang-bieu-do">
+              <div className="ten-bieu-do">
+                <strong>{x.ho_ten}</strong>
+                <div className="chu-phu">{VI_TRI[x.vi_tri]}</div>
+              </div>
+              <div className="ray-bieu-do">
+                <div
+                  className="thanh theo-lich"
+                  style={{ width: phanTram(x.gio_theo_lich) }}
+                />
+                <div
+                  className="thanh da-lam"
+                  style={{ width: phanTram(x.gio_da_lam) }}
+                />
+              </div>
+              <div className="so-bieu-do">
+                {so(x.gio_da_lam)} / {so(x.gio_theo_lich)} giờ
+                <GhiChuThieuCa
+                  thieuRa={x.thieu_ra_ca}
+                  thieuVao={x.thieu_vao_ca}
+                  ngoaiLich={x.ngoai_lich}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
-    </div>
+      {/* Popup nằm ngoài .card để phủ cả màn hình */}
+      {xemLuong && (
+        <HopThoaiBangLuong thang={thang} onDong={() => setXemLuong(false)} />
+      )}
+    </>
   );
 }

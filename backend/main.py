@@ -8,7 +8,8 @@ from datetime import datetime, timedelta, timezone
 from datetime import date
 from typing import Literal, Optional
 
-from fastapi import Cookie, Depends, FastAPI, HTTPException, Response
+from fastapi import Cookie, Depends, FastAPI, File, Form, HTTPException, Response, UploadFile
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -21,7 +22,17 @@ from auth import (
     xoa_phien,
 )
 from db import get_connection
+from ho_so import (
+    DUNG_LUONG_TOI_DA,
+    LOAI_FILE,
+    THU_MUC_FILE,
+    kiem_tra_file,
+    kiem_tra_thong_tin,
+    ten_file_luu,
+    truong_thieu,
+)
 from lich import doc_nguong, gio_cong_khoang, kiem_tra_tuan
+from luong import PHU_CAP_DEM_TOI_THIEU, bang_luong_thang, doc_phu_cap_dem, tao_file_excel
 
 VN_TZ = timezone(timedelta(hours=7))
 
@@ -124,7 +135,15 @@ def doi_mat_khau(data: DoiMatKhauInput, tai_khoan_id: int = Depends(yeu_cau_dang
 # ---------- Quản lý nhân viên ----------
 
 
-class NhanVienInput(BaseModel):
+class ThongTinHoSo(BaseModel):
+    """Các trường hồ sơ, được để trống (thiếu thì hồ sơ "Chưa hoàn thành")."""
+    so_cccd: str = ""
+    dia_chi: str = ""
+    ngan_hang: str = ""
+    so_tai_khoan: str = ""
+
+
+class NhanVienInput(ThongTinHoSo):
     ho_ten: str
     sdt: str = ""
     vi_tri: Literal["pha_che", "phuc_vu", "thu_ngan"]  # vị trí cố định theo SPEC
@@ -132,12 +151,22 @@ class NhanVienInput(BaseModel):
     # Không có ô PIN: hệ thống tự sinh PIN khi thêm mới
 
 
-class SuaNhanVienInput(BaseModel):
+class SuaNhanVienInput(ThongTinHoSo):
     ho_ten: str
     sdt: str = ""
     vi_tri: Literal["pha_che", "phuc_vu", "thu_ngan"]
     trang_thai: str  # 'dang_lam' hoặc 'nghi'
     # Đổi PIN không làm ở đây mà qua API cấp PIN mới (trang Cài đặt)
+
+
+def _ho_so_sach(data: ThongTinHoSo) -> tuple:
+    """Bỏ khoảng trắng thừa, kiểm tra CCCD / số tài khoản, trả 4 giá trị theo thứ tự cột."""
+    gia_tri = tuple(v.strip() for v in (data.so_cccd, data.dia_chi, data.ngan_hang, data.so_tai_khoan))
+    try:
+        kiem_tra_thong_tin(gia_tri[0], gia_tri[3])
+    except ValueError as loi:
+        raise HTTPException(status_code=400, detail=str(loi))
+    return gia_tri
 
 
 def _pin_da_ton_tai(conn, pin: str) -> bool:
@@ -174,17 +203,16 @@ def _khoang_thang(thang: str):
     return ngay_dau.isoformat(), ngay_cuoi.isoformat()
 
 
+# Các cột trả cho giao diện; KHÔNG gồm pin_hash
+COT_NHAN_VIEN = "id, ho_ten, sdt, vi_tri, trang_thai, ngay_vao, so_cccd, dia_chi, ngan_hang, so_tai_khoan"
+
+
 @app.get("/api/nhan-vien")
-def danh_sach_nhan_vien(thang: Optional[str] = None, _: int = Depends(yeu_cau_dang_nhap)):
-    """Trả danh sách nhân viên kèm đơn giá giờ đang áp dụng và giờ công của `thang`
-    ("YYYY-MM", bỏ trống = tháng hiện tại). Không gồm pin_hash."""
+def danh_sach_nhan_vien(_: int = Depends(yeu_cau_dang_nhap)):
+    """Trả danh sách nhân viên kèm đơn giá giờ đang áp dụng và tình trạng hồ sơ."""
     conn = get_connection()
     try:
-        rows = conn.execute(
-            "SELECT id, ho_ten, sdt, vi_tri, trang_thai, ngay_vao FROM nhan_vien ORDER BY id"
-        ).fetchall()
-        thang = thang or datetime.now(VN_TZ).strftime("%Y-%m")
-        gio_cong = gio_cong_khoang(conn, *_khoang_thang(thang))
+        rows = conn.execute(f"SELECT {COT_NHAN_VIEN} FROM nhan_vien ORDER BY id").fetchall()
         ket_qua = []
         for row in rows:
             nv = dict(row)
@@ -198,10 +226,7 @@ def danh_sach_nhan_vien(thang: Optional[str] = None, _: int = Depends(yeu_cau_da
                 "SELECT COUNT(*) FROM ca_lam WHERE nhan_vien_id = ?", (row["id"],)
             ).fetchone()[0]
             nv["co_the_xoa"] = co_cong == 0
-            gc = gio_cong[row["id"]]
-            nv["gio_cong_thang"] = gc["gio_da_lam"]
-            nv["thieu_ra_ca"] = gc["thieu_ra_ca"]
-            nv["thieu_vao_ca"] = gc["thieu_vao_ca"]
+            nv["truong_thieu"] = truong_thieu(nv)
             ket_qua.append(nv)
         return ket_qua
     finally:
@@ -210,14 +235,15 @@ def danh_sach_nhan_vien(thang: Optional[str] = None, _: int = Depends(yeu_cau_da
 
 @app.post("/api/nhan-vien")
 def them_nhan_vien(data: NhanVienInput, _: int = Depends(yeu_cau_dang_nhap)):
+    ho_so = _ho_so_sach(data)
     conn = get_connection()
     try:
         pin = _sinh_pin_moi(conn)
         hom_nay = datetime.now(VN_TZ).strftime("%Y-%m-%d")
         cur = conn.execute(
-            "INSERT INTO nhan_vien (ho_ten, sdt, vi_tri, pin_hash, trang_thai, ngay_vao) "
-            "VALUES (?, ?, ?, ?, 'dang_lam', ?)",
-            (data.ho_ten, data.sdt, data.vi_tri, hash_value(pin), hom_nay),
+            "INSERT INTO nhan_vien (ho_ten, sdt, vi_tri, pin_hash, trang_thai, ngay_vao, "
+            "so_cccd, dia_chi, ngan_hang, so_tai_khoan) VALUES (?, ?, ?, ?, 'dang_lam', ?, ?, ?, ?, ?)",
+            (data.ho_ten, data.sdt, data.vi_tri, hash_value(pin), hom_nay, *ho_so),
         )
         nhan_vien_id = cur.lastrowid
         conn.execute(
@@ -235,6 +261,7 @@ def them_nhan_vien(data: NhanVienInput, _: int = Depends(yeu_cau_dang_nhap)):
 def sua_nhan_vien(nhan_vien_id: int, data: SuaNhanVienInput, _: int = Depends(yeu_cau_dang_nhap)):
     if data.trang_thai not in ("dang_lam", "nghi"):
         raise HTTPException(status_code=400, detail="Trạng thái không hợp lệ")
+    ho_so = _ho_so_sach(data)
 
     conn = get_connection()
     try:
@@ -245,8 +272,9 @@ def sua_nhan_vien(nhan_vien_id: int, data: SuaNhanVienInput, _: int = Depends(ye
             raise HTTPException(status_code=404, detail="Không tìm thấy nhân viên")
 
         conn.execute(
-            "UPDATE nhan_vien SET ho_ten=?, sdt=?, vi_tri=?, trang_thai=? WHERE id=?",
-            (data.ho_ten, data.sdt, data.vi_tri, data.trang_thai, nhan_vien_id),
+            "UPDATE nhan_vien SET ho_ten=?, sdt=?, vi_tri=?, trang_thai=?, "
+            "so_cccd=?, dia_chi=?, ngan_hang=?, so_tai_khoan=? WHERE id=?",
+            (data.ho_ten, data.sdt, data.vi_tri, data.trang_thai, *ho_so, nhan_vien_id),
         )
         conn.commit()
         return {"ok": True}
@@ -288,15 +316,131 @@ def xoa_nhan_vien(nhan_vien_id: int, _: int = Depends(yeu_cau_dang_nhap)):
                 status_code=400,
                 detail="Nhân viên đã có công, không xóa được — chỉ có thể đánh dấu nghỉ việc",
             )
+        cac_file = [r["ten_luu"] for r in conn.execute(
+            "SELECT ten_luu FROM ho_so_file WHERE nhan_vien_id = ?", (nhan_vien_id,))]
+        conn.execute("DELETE FROM ho_so_file WHERE nhan_vien_id = ?", (nhan_vien_id,))
         conn.execute("DELETE FROM lich_ca WHERE nhan_vien_id = ?", (nhan_vien_id,))
         conn.execute("DELETE FROM don_gia WHERE nhan_vien_id = ?", (nhan_vien_id,))
         cur = conn.execute("DELETE FROM nhan_vien WHERE id = ?", (nhan_vien_id,))
         if cur.rowcount == 0:
             raise HTTPException(status_code=404, detail="Không tìm thấy nhân viên")
         conn.commit()
+        # Xóa file trên ổ đĩa SAU khi DB đã lưu, để lỗi DB không làm mất file
+        for ten in cac_file:
+            (THU_MUC_FILE / ten).unlink(missing_ok=True)
         return {"ok": True}
     finally:
         conn.close()
+
+
+# ---------- Hồ sơ nhân viên ----------
+
+
+@app.get("/api/nhan-vien/{nhan_vien_id}")
+def ho_so_nhan_vien(nhan_vien_id: int, _: int = Depends(yeu_cau_dang_nhap)):
+    """Hồ sơ chi tiết: thông tin, trường còn thiếu, lịch sử đơn giá, lịch ca tuần này, file."""
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            f"SELECT {COT_NHAN_VIEN} FROM nhan_vien WHERE id = ?", (nhan_vien_id,)
+        ).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Không tìm thấy nhân viên")
+        nv = dict(row)
+        nv["lich_su_don_gia"] = [dict(r) for r in conn.execute(
+            "SELECT gia_gio, ap_dung_tu FROM don_gia WHERE nhan_vien_id = ? "
+            "ORDER BY ap_dung_tu DESC, id DESC", (nhan_vien_id,))]
+        nv["gia_gio"] = nv["lich_su_don_gia"][0]["gia_gio"] if nv["lich_su_don_gia"] else None
+        nv["truong_thieu"] = truong_thieu(nv)
+
+        thu_hai = _thu_hai(datetime.now(VN_TZ).date().isoformat())
+        nv["lich_tuan_nay"] = [dict(r) for r in conn.execute(
+            "SELECT l.ngay, c.ten, c.gio_bat_dau, c.gio_ket_thuc FROM lich_ca l "
+            "JOIN ca_mau c ON c.id = l.ca_mau_id "
+            "WHERE l.nhan_vien_id = ? AND l.ngay BETWEEN ? AND ? ORDER BY l.ngay, c.gio_bat_dau",
+            (nhan_vien_id, thu_hai.isoformat(), (thu_hai + timedelta(days=6)).isoformat()))]
+        nv["cac_file"] = [dict(r) for r in conn.execute(
+            "SELECT id, loai, ten_goc, ten_luu, ngay_tai_len FROM ho_so_file "
+            "WHERE nhan_vien_id = ? ORDER BY id DESC", (nhan_vien_id,))]
+        return nv
+    finally:
+        conn.close()
+
+
+@app.post("/api/nhan-vien/{nhan_vien_id}/ho-so-file")
+async def tai_file_ho_so(
+    nhan_vien_id: int,
+    loai: str = Form(...),
+    file: UploadFile = File(...),
+    _: int = Depends(yeu_cau_dang_nhap),
+):
+    """Tải lên một file hồ sơ (JPG, PNG, PDF, tối đa 10MB)."""
+    if loai not in LOAI_FILE:
+        raise HTTPException(status_code=400, detail="Loại file không hợp lệ")
+    # Đọc dư 1 byte: đọc được hơn 10MB nghĩa là file quá lớn, khỏi đọc hết
+    noi_dung = await file.read(DUNG_LUONG_TOI_DA + 1)
+    try:
+        duoi = kiem_tra_file(file.filename or "", noi_dung)
+    except ValueError as loi:
+        raise HTTPException(status_code=400, detail=str(loi))
+
+    conn = get_connection()
+    try:
+        nv = conn.execute("SELECT ho_ten FROM nhan_vien WHERE id = ?", (nhan_vien_id,)).fetchone()
+        if nv is None:
+            raise HTTPException(status_code=404, detail="Không tìm thấy nhân viên")
+        bay_gio = datetime.now(VN_TZ)
+        ten_luu = ten_file_luu(nhan_vien_id, nv["ho_ten"], loai, duoi, bay_gio)
+        so = 2
+        while (THU_MUC_FILE / ten_luu).exists():  # tải 2 file trong cùng 1 giây
+            ten_luu = ten_file_luu(nhan_vien_id, nv["ho_ten"], loai, f"-{so}{duoi}", bay_gio)
+            so += 1
+        THU_MUC_FILE.mkdir(exist_ok=True)
+        (THU_MUC_FILE / ten_luu).write_bytes(noi_dung)
+        cur = conn.execute(
+            "INSERT INTO ho_so_file (nhan_vien_id, loai, ten_goc, ten_luu, ngay_tai_len) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (nhan_vien_id, loai, file.filename, ten_luu, bay_gio.isoformat(timespec="seconds")),
+        )
+        conn.commit()
+        return {"id": cur.lastrowid, "ten_luu": ten_luu}
+    finally:
+        conn.close()
+
+
+def _doc_file_ho_so(conn, file_id: int):
+    row = conn.execute("SELECT * FROM ho_so_file WHERE id = ?", (file_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Không tìm thấy file")
+    return row
+
+
+@app.get("/api/ho-so-file/{file_id}")
+def xem_file_ho_so(file_id: int, _: int = Depends(yeu_cau_dang_nhap)):
+    """Xem file: phải đăng nhập (file chứa dữ liệu cá nhân nên không để công khai)."""
+    conn = get_connection()
+    try:
+        row = _doc_file_ho_so(conn, file_id)
+    finally:
+        conn.close()
+    duong_dan = THU_MUC_FILE / row["ten_luu"]
+    if not duong_dan.exists():
+        raise HTTPException(status_code=404, detail="File không còn trên máy chủ")
+    # inline: trình duyệt mở xem luôn (ảnh, PDF) thay vì tải về
+    return FileResponse(duong_dan, filename=row["ten_luu"], content_disposition_type="inline")
+
+
+@app.delete("/api/ho-so-file/{file_id}")
+def xoa_file_ho_so(file_id: int, _: int = Depends(yeu_cau_dang_nhap)):
+    conn = get_connection()
+    try:
+        row = _doc_file_ho_so(conn, file_id)
+        conn.execute("DELETE FROM ho_so_file WHERE id = ?", (file_id,))
+        conn.commit()
+    finally:
+        conn.close()
+    (THU_MUC_FILE / row["ten_luu"]).unlink(missing_ok=True)
+    return {"ok": True}
 
 
 # ---------- Đơn giá giờ ----------
@@ -450,6 +594,81 @@ def sua_nguong(data: NguongInput, _: int = Depends(yeu_cau_dang_nhap)):
         return {"ok": True}
     finally:
         conn.close()
+
+
+class PhuCapDemInput(BaseModel):
+    muc: int  # %
+    hieu_rui_ro: bool = False  # bắt buộc True nếu muc < 30
+
+
+@app.get("/api/cai-dat/phu-cap-dem")
+def xem_phu_cap_dem(_: int = Depends(yeu_cau_dang_nhap)):
+    conn = get_connection()
+    try:
+        lan_cuoi = conn.execute(
+            "SELECT muc, nguoi_xac_nhan, thoi_diem FROM xac_nhan_phu_cap_dem ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+        return {
+            "muc": doc_phu_cap_dem(conn),
+            "toi_thieu": PHU_CAP_DEM_TOI_THIEU,
+            "xac_nhan_cuoi": dict(lan_cuoi) if lan_cuoi else None,
+        }
+    finally:
+        conn.close()
+
+
+@app.put("/api/cai-dat/phu-cap-dem")
+def sua_phu_cap_dem(data: PhuCapDemInput, tai_khoan_id: int = Depends(yeu_cau_dang_nhap)):
+    if data.muc < 0:
+        raise HTTPException(status_code=400, detail="Phụ cấp đêm không được âm")
+    duoi_luat = data.muc < PHU_CAP_DEM_TOI_THIEU
+    if duoi_luat and not data.hieu_rui_ro:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Mức dưới {PHU_CAP_DEM_TOI_THIEU}% phải tick xác nhận đã hiểu rủi ro pháp lý",
+        )
+    conn = get_connection()
+    try:
+        conn.execute("UPDATE cai_dat SET gia_tri = ? WHERE khoa = 'phu_cap_dem'", (data.muc,))
+        if duoi_luat:
+            ten = conn.execute(
+                "SELECT ten_dang_nhap FROM tai_khoan WHERE id = ?", (tai_khoan_id,)
+            ).fetchone()["ten_dang_nhap"]
+            conn.execute(
+                "INSERT INTO xac_nhan_phu_cap_dem (muc, nguoi_xac_nhan, thoi_diem) VALUES (?, ?, ?)",
+                (data.muc, ten, datetime.now(VN_TZ).isoformat(timespec="seconds")),
+            )
+        conn.commit()
+        return {"ok": True}
+    finally:
+        conn.close()
+
+
+# ---------- Bảng lương ----------
+
+
+@app.get("/api/bang-luong")
+def xem_bang_luong(thang: str, _: int = Depends(yeu_cau_dang_nhap)):
+    """Bảng lương tháng "YYYY-MM": mọi nhân viên có công trong tháng (kể cả đã nghỉ)."""
+    conn = get_connection()
+    try:
+        return bang_luong_thang(conn, *_khoang_thang(thang))
+    finally:
+        conn.close()
+
+
+@app.get("/api/bang-luong/excel")
+def xuat_bang_luong_excel(thang: str, _: int = Depends(yeu_cau_dang_nhap)):
+    conn = get_connection()
+    try:
+        bang = bang_luong_thang(conn, *_khoang_thang(thang))
+    finally:
+        conn.close()
+    return Response(
+        content=tao_file_excel(bang),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="bang-luong-{thang}.xlsx"'},
+    )
 
 
 # ---------- Lịch ca ----------

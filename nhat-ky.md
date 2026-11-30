@@ -365,3 +365,66 @@ Câu hỏi gợi ý để tự trả lời:
 
 ### Còn chưa hiểu
 - ...
+
+## 01/12/2026 (hồ sơ nhân sự + file hồ sơ)
+### Đã làm
+- `backend/db.py`: bảng `nhan_vien` thêm 4 cột hồ sơ (CCCD, địa chỉ, ngân hàng, số TK); bảng mới `ho_so_file`. Đã xóa `cafe.db` và chạy lại seed (3 người đủ hồ sơ, 4 người thiếu).
+- `backend/ho_so.py` (mới): xét trường còn thiếu, kiểm tra CCCD 12 số / số TK chỉ chữ số, kiểm tra file (đuôi + vài byte đầu file + tối đa 10MB), đặt tên file theo mã nhân viên + tên không dấu.
+- `backend/main.py`: danh sách nhân viên bỏ giờ công tháng, thêm `truong_thieu`; API hồ sơ chi tiết `GET /api/nhan-vien/{id}`; tải file lên, xem file (phải đăng nhập), xóa file; xóa hẳn nhân viên thì xóa luôn file.
+- Thư viện mới `python-multipart` (để FastAPI nhận file upload), đã thêm vào `requirements.txt`. `backend/uploads/` thêm vào `.gitignore`.
+- `NhanVien.jsx`: cột Hồ sơ với tag Hoàn thành / Chưa hoàn thành; bấm dòng mở popup hồ sơ; form thêm/sửa có 4 ô mới; "Cho nghỉ" gửi kèm hồ sơ để không bị xóa trắng; chỉ thêm dòng lịch sử đơn giá khi giá thật sự đổi.
+- `test_ho_so.py` (mới): 4 test. Toàn bộ 26 test đều đạt.
+- Chạy thử: tải PNG, PDF được; file .exe và file PDF đổi đuôi .jpg bị chặn; CCCD 3 số bị chặn; điền đủ hồ sơ thì tag đổi sang Hoàn thành; xóa nhân viên thì file trong `uploads/` cũng mất.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao chỉ kiểm tra đuôi file (.jpg) là chưa đủ, phải xem thêm vài byte đầu file?
+2. Vì sao upload file dùng `FormData` mà không gửi JSON như các API khác?
+3. Vì sao file CCCD không để trong thư mục `public` của frontend mà phải đi qua API có kiểm tra đăng nhập?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (bước 6: bảng lương + xuất Excel, làm trước bước 4–5)
+### Đã làm
+- `backend/luong.py` (mới): tính bảng lương tháng (giờ công chia theo ngày, tiền theo đơn giá từng ngày, phụ cấp đêm cho phần giờ 22h–6h, đếm thiếu Ra ca, số lần trễ) và tạo file `.xlsx` bằng `openpyxl` (thư viện mới, đã thêm vào `requirements.txt`).
+- `backend/lich.py`: tách `doi_chieu_cham_cong()` dùng chung cho Kiểm tra lịch và đếm số lần trễ cả tháng (`dem_di_tre()`); `doc_nguong()` chỉ trả 3 ngưỡng.
+- `backend/db.py`: cài đặt `phu_cap_dem` (mặc định 30) và bảng `xac_nhan_phu_cap_dem` ghi lại lần đặt dưới 30%.
+- `backend/main.py`: API `/api/bang-luong`, `/api/bang-luong/excel`, `/api/cai-dat/phu-cap-dem`.
+- `frontend/src/pages/BangLuong.jsx` (mới): popup bảng lương + nút Xuất Excel; card Phụ cấp làm đêm có khuyến cáo pháp lý và ô tick xác nhận khi dưới 30%.
+- `XepCa.jsx`: nút "Bảng lương" ở card Giờ làm trong tháng. `CaiDat.jsx`: thêm card Phụ cấp làm đêm.
+- Test: `test_luong.py` 8 test (gồm 2 nhân viên khớp tính tay, thiếu Ra ca, ca đã hủy, ca đêm +30%, ca đêm cuối tháng, đổi giá giữa tháng, file Excel đọc lại được); thêm 1 test đếm trễ ở `test_lich.py`. Toàn bộ 35 test đều đạt.
+- Chạy thử: tính tay lương tháng 11 của Lan từ DB ra 4.037.833đ, khớp bảng lương; đặt phụ cấp 20% thì nút Lưu bị khóa tới khi tick, đã ghi người xác nhận; đã trả lại 30%.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao ca 20:00–07:00 chỉ có 8 giờ được tính phụ cấp đêm chứ không phải cả 11 giờ?
+2. Vì sao CCCD và số tài khoản trong file Excel phải để dạng chữ chứ không để dạng số?
+3. Vì sao tiền được tính theo đơn giá của từng ngày thay vì lấy đơn giá cuối tháng nhân tổng giờ?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (không tính giờ đến sớm, chấm công ngoài lịch không tính công)
+### Đã làm
+- `backend/lich.py`: thêm `bat_dau_ca_khop()` (ghép một lần chấm công với ca đã xếp) và `phan_loai_cham_cong()` (tính công / thiếu Ra ca / ngoài lịch). Giờ tính công bắt đầu từ giờ bắt đầu ca nếu đến sớm; ra trễ vẫn tính. `tinh_gio_cong()` thêm số `ngoai_lich`.
+- `backend/luong.py`: bảng lương dùng chung cách tính trên; thêm cột "Ngoài lịch" (popup và Excel). Giờ đêm trước 6:00 do đến sớm không còn được phụ cấp.
+- Giao diện: ghi chú "N ca ngoài lịch" ở biểu đồ Xếp ca; cột Ngoài lịch trong popup bảng lương.
+- `SPEC.md`: quy tắc tính lương mới; bước 4 thêm quy tắc chỉ được Vào ca khi có ca và đã tới giờ (cho sớm tối đa 15 phút, chỉnh trong Cài đặt), chưa làm code vì bước 4 chưa bắt đầu.
+- Test: thêm test đến sớm / vào trễ / ra trễ / ngoài lịch / ca đêm vào 21:50; sửa test cũ cho có lịch ca. Toàn bộ 38 test đều đạt.
+- Chạy thử: tính tay lương tháng 11 của Lan (cắt đến sớm) ra 160,18 giờ, 0 giờ đêm, 4.004.583đ, khớp bảng lương.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao phải "ghép" mỗi lần chấm công với một ca trong lịch thì mới cắt được giờ đến sớm?
+2. Vì sao Minh, Trang, Yến vẫn còn một chút giờ đêm còn Lan thì về 0?
+3. Nếu chủ quán quên xếp lịch mà nhân viên vẫn đi làm (trước khi có bước 4 chặn), bảng lương sẽ hiện ra sao?
+
+- ...
+
+### Còn chưa hiểu
+- ...

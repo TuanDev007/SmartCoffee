@@ -1,0 +1,72 @@
+"""
+Hồ sơ nhân viên: xét hồ sơ đủ hay thiếu, kiểm tra thông tin nhập và file tải lên.
+Toàn hàm "thuần" (không đọc DB) để dễ test, xem test_ho_so.py.
+"""
+
+import unicodedata
+from datetime import datetime
+from pathlib import Path
+
+THU_MUC_FILE = Path(__file__).parent / "uploads"
+DUNG_LUONG_TOI_DA = 10 * 1024 * 1024  # 10MB
+
+LOAI_FILE = {"cccd": "CCCD công chứng", "hop_dong": "Hợp đồng lao động", "khac": "Khác"}
+
+# Trường phải có để hồ sơ "Hoàn thành": tên cột -> tên hiện trên giao diện
+TRUONG_BAT_BUOC = {
+    "ho_ten": "Họ tên",
+    "sdt": "SĐT",
+    "gia_gio": "Đơn giá",
+    "so_cccd": "Số CCCD",
+    "dia_chi": "Địa chỉ",
+    "ngan_hang": "Ngân hàng",
+    "so_tai_khoan": "Số tài khoản",
+}
+
+# Đuôi file cho phép -> vài byte đầu file thật phải có (chống đổi đuôi file khác thành .jpg)
+DAU_FILE = {
+    ".jpg": b"\xff\xd8\xff",
+    ".jpeg": b"\xff\xd8\xff",
+    ".png": b"\x89PNG",
+    ".pdf": b"%PDF",
+}
+
+
+def truong_thieu(nv: dict) -> list:
+    """Danh sách tên các trường còn trống. Rỗng = hồ sơ hoàn thành."""
+    return [ten for khoa, ten in TRUONG_BAT_BUOC.items() if not str(nv.get(khoa) or "").strip()]
+
+
+def kiem_tra_thong_tin(so_cccd: str, so_tai_khoan: str) -> None:
+    """Được để trống; nếu nhập thì CCCD phải đúng 12 chữ số, số tài khoản chỉ gồm chữ số."""
+    if so_cccd and not (len(so_cccd) == 12 and so_cccd.isdigit()):
+        raise ValueError("Số CCCD phải gồm đúng 12 chữ số")
+    if so_tai_khoan and not so_tai_khoan.isdigit():
+        raise ValueError("Số tài khoản chỉ gồm chữ số")
+
+
+def kiem_tra_file(ten_goc: str, noi_dung: bytes) -> str:
+    """Trả về đuôi file (vd ".pdf") nếu hợp lệ, sai thì báo ValueError."""
+    duoi = Path(ten_goc).suffix.lower()
+    if duoi not in DAU_FILE:
+        raise ValueError("Chỉ nhận file ảnh JPG, PNG hoặc PDF")
+    if len(noi_dung) > DUNG_LUONG_TOI_DA:
+        raise ValueError("File quá 10MB")
+    if not noi_dung.startswith(DAU_FILE[duoi]):
+        raise ValueError("Nội dung file không đúng định dạng " + duoi)
+    return duoi
+
+
+def khong_dau(chu: str) -> str:
+    """ "Nguyễn Văn Lan" -> "nguyen-van-lan" (dùng làm tên file an toàn)."""
+    chu = chu.replace("đ", "d").replace("Đ", "D")
+    chu = unicodedata.normalize("NFD", chu)
+    chu = "".join(c for c in chu if unicodedata.category(c) != "Mn")  # bỏ dấu
+    chu = "".join(c if c.isalnum() else "-" for c in chu.lower())
+    return "-".join(p for p in chu.split("-") if p) or "nv"
+
+
+def ten_file_luu(nhan_vien_id: int, ho_ten: str, loai: str, duoi: str, luc: datetime) -> str:
+    """Tên file lưu trên ổ đĩa: mã nhân viên + tên + loại + thời điểm.
+    vd nv07_nguyen-van-lan_cccd_20261201-013012.jpg"""
+    return f"nv{nhan_vien_id:02d}_{khong_dau(ho_ten)}_{loai}_{luc:%Y%m%d-%H%M%S}{duoi}"

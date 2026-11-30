@@ -78,31 +78,97 @@ def cham_cong_khop(cham_cong: list, muc: dict, bat_dau: datetime, ket_thuc: date
     ]
 
 
+def bat_dau_ca_khop(c: dict, lich: list, ca_mau: dict):
+    """Giờ bắt đầu của ca trong lịch mà lần chấm công `c` thuộc về; None nếu không khớp ca nào.
+    Cùng điều kiện với cham_cong_khop(); nhiều ca khớp thì lấy ca bắt đầu gần giờ vào nhất."""
+    cac_bat_dau = []
+    for muc in lich:
+        if muc["nhan_vien_id"] != c["nhan_vien_id"] or muc["ngay"] != c["gio_vao"].date().isoformat():
+            continue
+        bat_dau, ket_thuc = khoang_ca(muc["ngay"], ca_mau[muc["ca_mau_id"]])
+        if c["gio_vao"] < ket_thuc and (c["gio_ra"] is None or c["gio_ra"] > bat_dau):
+            cac_bat_dau.append(bat_dau)
+    if not cac_bat_dau:
+        return None
+    return min(cac_bat_dau, key=lambda bd: abs((c["gio_vao"] - bd).total_seconds()))
+
+
+def phan_loai_cham_cong(c: dict, lich: list, ca_mau: dict):
+    """Một lần chấm công được tính công thế nào. Trả về (loại, khoảng tính công):
+    - ("ngoai_lich", None): không khớp ca nào trong lịch -> 0 giờ
+    - ("thieu_ra_ca", None): chưa bấm Ra ca -> 0 giờ
+    - ("tinh_cong", (tu, den)): tính từ max(giờ vào, giờ bắt đầu ca) tới giờ ra.
+      Đến sớm không được tính; vào trễ tính từ giờ vào thật; ra trễ vẫn tính."""
+    bat_dau = bat_dau_ca_khop(c, lich, ca_mau)
+    if bat_dau is None:
+        return "ngoai_lich", None
+    if c["gio_ra"] is None:
+        return "thieu_ra_ca", None
+    tu = max(c["gio_vao"], bat_dau)
+    return "tinh_cong", (tu, max(tu, c["gio_ra"]))
+
+
+def doi_chieu_cham_cong(muc: dict, bat_dau: datetime, ket_thuc: datetime,
+                        cham_cong: list, phut_cho_phep: int):
+    """So một mục lịch (đã kết thúc) với chấm công.
+    Trả None nếu vắng; ngược lại (phút trễ, phút về sớm), 0 nếu không quá ngưỡng.
+    Dùng chung cho Kiểm tra lịch (theo tuần) và bảng lương (đếm số lần trễ theo tháng)."""
+    khop = cham_cong_khop(cham_cong, muc, bat_dau, ket_thuc)
+    if not khop:
+        return None
+    c = min(khop, key=lambda x: abs((x["gio_vao"] - bat_dau).total_seconds()))
+    phut_tre = (c["gio_vao"] - bat_dau).total_seconds() / 60
+    phut_som = 0
+    if c["gio_ra"] is not None:  # ca thiếu Ra ca thì không xét về sớm
+        phut_som = (ket_thuc - c["gio_ra"]).total_seconds() / 60
+    return (round(phut_tre) if phut_tre > phut_cho_phep else 0,
+            round(phut_som) if phut_som > phut_cho_phep else 0)
+
+
+def dem_di_tre(ca_mau: dict, lich: list, cham_cong: list, phut_cho_phep: int,
+               bay_gio: datetime, tu: str, den: str) -> dict:
+    """Số lần đi trễ của từng nhân viên, các ca có ngày bắt đầu trong [tu, den] và đã kết thúc."""
+    dem = {}
+    for muc in lich:
+        if not tu <= muc["ngay"] <= den:
+            continue
+        bat_dau, ket_thuc = khoang_ca(muc["ngay"], ca_mau[muc["ca_mau_id"]])
+        if ket_thuc > bay_gio:
+            continue
+        kq = doi_chieu_cham_cong(muc, bat_dau, ket_thuc, cham_cong, phut_cho_phep)
+        if kq and kq[0]:
+            dem[muc["nhan_vien_id"]] = dem.get(muc["nhan_vien_id"], 0) + 1
+    return dem
+
+
 def tinh_gio_cong(ca_mau: dict, lich: list, cham_cong: list, nhan_vien_ids: list,
                   bay_gio: datetime, tu: str, den: str) -> dict:
     """Giờ công của từng nhân viên trong khoảng ngày [tu, den].
 
     lich và cham_cong nên gồm cả 1 ngày trước `tu`, để lấy được phần sau nửa đêm
     của ca đêm hôm trước.
-    - gio_da_lam: giờ chấm công có cả giờ vào và giờ ra, chỉ phần rơi vào [tu, den]
+    - gio_da_lam: giờ được tính công (xem phan_loai_cham_cong), chỉ phần rơi vào [tu, den]
     - thieu_ra_ca: số ca vào trong [tu, den] mà chưa có giờ ra (không cộng giờ)
+    - ngoai_lich: số lần chấm công không khớp ca nào trong lịch (không cộng giờ)
     - thieu_vao_ca: số ca có lịch (ngày bắt đầu trong [tu, den]), đã kết thúc, không chấm công
     - gio_theo_lich: giờ được xếp trong lịch, chỉ phần rơi vào [tu, den]
     """
     trong_khoang = lambda ngay: tu <= ngay <= den
-    kq = {nv_id: {"gio_da_lam": 0.0, "thieu_ra_ca": 0, "thieu_vao_ca": 0, "gio_theo_lich": 0.0}
+    kq = {nv_id: {"gio_da_lam": 0.0, "thieu_ra_ca": 0, "thieu_vao_ca": 0, "ngoai_lich": 0,
+                  "gio_theo_lich": 0.0}
           for nv_id in nhan_vien_ids}
     for c in cham_cong:
         dong = kq.get(c["nhan_vien_id"])
         if dong is None:
             continue
-        if c["gio_ra"] is None:
+        loai, khoang = phan_loai_cham_cong(c, lich, ca_mau)
+        if loai != "tinh_cong":
             if trong_khoang(c["gio_vao"].date().isoformat()):
-                dong["thieu_ra_ca"] += 1
-        else:
-            for ngay, gio in chia_theo_ngay(c["gio_vao"], c["gio_ra"]).items():
-                if trong_khoang(ngay):
-                    dong["gio_da_lam"] += gio
+                dong[loai] += 1
+            continue
+        for ngay, gio in chia_theo_ngay(*khoang).items():
+            if trong_khoang(ngay):
+                dong["gio_da_lam"] += gio
     for muc in lich:
         dong = kq.get(muc["nhan_vien_id"])
         if dong is None:
@@ -212,19 +278,16 @@ def kiem_tra_lich(
     for m in sorted(cac_muc, key=lambda m: m["bat_dau"]):
         if not trong_tuan(m["ngay"]) or m["ket_thuc"] > bay_gio:
             continue  # ca ngoài tuần, hoặc chưa kết thúc thì chưa so được
-        khop = cham_cong_khop(cham_cong, m, m["bat_dau"], m["ket_thuc"])
         thong_tin = {"ten": ten(m["nhan_vien_id"]), "ngay": m["ngay"], "ca": m["ca"]["ten"]}
-        if not khop:
+        kq = doi_chieu_cham_cong(m, m["bat_dau"], m["ket_thuc"], cham_cong, nguong["phut_tre_cho_phep"])
+        if kq is None:
             vang.append(thong_tin)
             continue
-        c = min(khop, key=lambda x: abs((x["gio_vao"] - m["bat_dau"]).total_seconds()))
-        phut_tre = (c["gio_vao"] - m["bat_dau"]).total_seconds() / 60
-        if phut_tre > nguong["phut_tre_cho_phep"]:
-            di_tre.append({**thong_tin, "so_phut": round(phut_tre)})
-        if c["gio_ra"] is not None:  # ca thiếu Ra ca thì không xét về sớm
-            phut_som = (m["ket_thuc"] - c["gio_ra"]).total_seconds() / 60
-            if phut_som > nguong["phut_tre_cho_phep"]:
-                ve_som.append({**thong_tin, "so_phut": round(phut_som)})
+        phut_tre, phut_som = kq
+        if phut_tre:
+            di_tre.append({**thong_tin, "so_phut": phut_tre})
+        if phut_som:
+            ve_som.append({**thong_tin, "so_phut": phut_som})
 
     # ---- 5. Tổng lương ước tính: giờ từng ngày × đơn giá của đúng ngày đó ----
     theo_nv = {}
@@ -256,8 +319,13 @@ def cac_ngay_trong_tuan(thu_hai: date) -> list:
     return [(thu_hai + timedelta(days=i)).isoformat() for i in range(7)]
 
 
+CAC_NGUONG = ("lech_gio_tuan", "gio_toi_da_ngay", "phut_tre_cho_phep")
+
+
 def doc_nguong(conn) -> dict:
-    return {r["khoa"]: r["gia_tri"] for r in conn.execute("SELECT khoa, gia_tri FROM cai_dat")}
+    """3 ngưỡng kiểm tra lịch (bảng cai_dat còn chứa cài đặt khác, vd phụ cấp đêm)."""
+    return {r["khoa"]: r["gia_tri"] for r in conn.execute("SELECT khoa, gia_tri FROM cai_dat")
+            if r["khoa"] in CAC_NGUONG}
 
 
 def _doc_lich_va_cham_cong(conn, tu: str, den: str):

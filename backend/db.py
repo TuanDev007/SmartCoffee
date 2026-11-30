@@ -2,7 +2,7 @@
 Tạo và kết nối database SQLite cho Smart Cafe mini.
 
 File database nằm ở backend/cafe.db (không commit, xem .gitignore).
-Có 11 bảng theo SPEC.md mục "Mô hình dữ liệu".
+Có các bảng theo SPEC.md mục "Mô hình dữ liệu".
 """
 
 import sqlite3
@@ -35,7 +35,22 @@ CREATE TABLE IF NOT EXISTS nhan_vien (
     vi_tri TEXT NOT NULL CHECK (vi_tri IN ('pha_che', 'phuc_vu', 'thu_ngan')),
     pin_hash TEXT NOT NULL,
     trang_thai TEXT NOT NULL CHECK (trang_thai IN ('dang_lam', 'nghi')),
-    ngay_vao TEXT NOT NULL
+    ngay_vao TEXT NOT NULL,
+    -- Thông tin hồ sơ, được để trống; đủ hết thì hồ sơ "Hoàn thành" (xem ho_so.py)
+    so_cccd TEXT NOT NULL DEFAULT '',
+    dia_chi TEXT NOT NULL DEFAULT '',
+    ngan_hang TEXT NOT NULL DEFAULT '',
+    so_tai_khoan TEXT NOT NULL DEFAULT ''
+);
+
+-- File hồ sơ (ảnh CCCD, hợp đồng...). File thật nằm ở backend/uploads/<ten_luu>
+CREATE TABLE IF NOT EXISTS ho_so_file (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nhan_vien_id INTEGER NOT NULL REFERENCES nhan_vien(id),
+    loai TEXT NOT NULL CHECK (loai IN ('cccd', 'hop_dong', 'khac')),
+    ten_goc TEXT NOT NULL,
+    ten_luu TEXT NOT NULL UNIQUE,
+    ngay_tai_len TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS don_gia (
@@ -128,7 +143,16 @@ CREATE TABLE IF NOT EXISTS cai_dat (
 INSERT OR IGNORE INTO cai_dat (khoa, gia_tri) VALUES
     ('lech_gio_tuan', 8),
     ('gio_toi_da_ngay', 8),
-    ('phut_tre_cho_phep', 10);
+    ('phut_tre_cho_phep', 10),
+    ('phu_cap_dem', 30);  -- % phụ cấp giờ làm 22h–6h, sàn 30% theo Điều 98 BLLĐ 2019
+
+-- Mỗi lần chủ quán đặt phụ cấp đêm dưới 30% và tick "hiểu rủi ro pháp lý" thì ghi một dòng
+CREATE TABLE IF NOT EXISTS xac_nhan_phu_cap_dem (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    muc INTEGER NOT NULL,
+    nguoi_xac_nhan TEXT NOT NULL,
+    thoi_diem TEXT NOT NULL
+);
 """
 
 # Vị trí cố định: mã lưu trong DB -> tên hiện trên giao diện
@@ -136,7 +160,7 @@ VI_TRI = {"pha_che": "Pha chế", "phuc_vu": "Phục vụ", "thu_ngan": "Thu ng�
 
 
 def init_db() -> None:
-    """Tạo đủ 11 bảng nếu chưa có, kèm ngưỡng mặc định."""
+    """Tạo đủ các bảng nếu chưa có, kèm ngưỡng mặc định."""
     conn = get_connection()
     try:
         conn.executescript(SCHEMA)

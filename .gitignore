@@ -4,3 +4,6 @@
 node_modules/
 __pycache__/
 *.db
+
+# File hồ sơ nhân viên (ảnh CCCD, hợp đồng): dữ liệu cá nhân, không commit
+backend/uploads/

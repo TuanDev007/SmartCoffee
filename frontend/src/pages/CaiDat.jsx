@@ -3,6 +3,7 @@ import { goiApi } from "../api.js";
 import { HopThoaiPin } from "./NhanVien.jsx";
 import { VI_TRI } from "../viTri.js";
 import { CaMau, NguongKiemTra } from "./CaiDatLich.jsx";
+import { PhuCapDem } from "./BangLuong.jsx";
 
 export default function CaiDat() {
   return (
@@ -11,6 +12,7 @@ export default function CaiDat() {
       <CapPinMoi />
       <CaMau />
       <NguongKiemTra />
+      <PhuCapDem />
     </div>
   );
 }

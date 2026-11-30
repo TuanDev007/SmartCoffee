@@ -7,7 +7,7 @@ import sqlite3
 from datetime import datetime
 
 from db import SCHEMA
-from lich import VN_TZ, chia_theo_ngay, gio_cong_khoang, khoang_ca, kiem_tra_lich, so_gio_ca, thoi_diem, tinh_gio_cong
+from lich import VN_TZ, chia_theo_ngay, dem_di_tre, gio_cong_khoang, khoang_ca, kiem_tra_lich, so_gio_ca, thoi_diem, tinh_gio_cong
 
 TUAN = ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29"]
 NGUONG = {"lech_gio_tuan": 8, "gio_toi_da_ngay": 8, "phut_tre_cho_phep": 10}
@@ -98,6 +98,15 @@ def test_di_tre_ve_som_vang():
     assert kq["vang"] == [{"ten": "Minh", "ngay": TUAN[2], "ca": "Sáng"}]
 
 
+def test_dem_di_tre_khop_kiem_tra_lich():
+    lich, cham_cong = lich_khong_loi()
+    cham_cong[0]["gio_vao"] = thoi_diem(TUAN[0], "06:11")  # Minh trễ thứ Hai
+    cham_cong[4]["gio_vao"] = thoi_diem(TUAN[2], "06:30")  # Minh trễ thứ Tư
+    cham_cong[1]["gio_vao"] = thoi_diem(TUAN[0], "12:05")  # Trang 5 phút, chưa quá ngưỡng
+    assert dem_di_tre(CA, lich, cham_cong, 10, SAU_TUAN, TUAN[0], TUAN[-1]) == {1: 2}
+    assert len(chay(lich, cham_cong)["di_tre"]) == 2
+
+
 def test_ca_chua_ket_thuc_khong_tinh_vang():
     lich, _ = lich_khong_loi()
     kq = chay(lich, [], bay_gio=thoi_diem(TUAN[0], "13:00"))  # mới qua ca Sáng thứ Hai
@@ -124,8 +133,10 @@ def test_gio_cong_thieu_ra_va_thieu_vao():
     cham_cong[0]["gio_ra"] = None  # Minh thứ Hai quên Ra ca -> không cộng 6 giờ, đếm 1 thiếu Ra ca
     del cham_cong[2]  # Minh thứ Ba không bấm PIN -> thiếu Vào ca
     kq = tinh_gio_cong(CA, lich, cham_cong, [1, 2], SAU_TUAN, TUAN[0], TUAN[-1])
-    assert kq[1] == {"gio_da_lam": 5 * 6.0, "thieu_ra_ca": 1, "thieu_vao_ca": 1, "gio_theo_lich": 42.0}
-    assert kq[2] == {"gio_da_lam": 42.0, "thieu_ra_ca": 0, "thieu_vao_ca": 0, "gio_theo_lich": 42.0}
+    assert kq[1] == {"gio_da_lam": 5 * 6.0, "thieu_ra_ca": 1, "thieu_vao_ca": 1, "ngoai_lich": 0,
+                     "gio_theo_lich": 42.0}
+    assert kq[2] == {"gio_da_lam": 42.0, "thieu_ra_ca": 0, "thieu_vao_ca": 0, "ngoai_lich": 0,
+                     "gio_theo_lich": 42.0}
     # Thiếu Vào ca phải khớp với mục "vắng" của Kiểm tra lịch
     assert len(chay(lich, cham_cong)["vang"]) == kq[1]["thieu_vao_ca"] + kq[2]["thieu_vao_ca"]
 
@@ -133,7 +144,18 @@ def test_gio_cong_thieu_ra_va_thieu_vao():
 def test_gio_cong_tinh_theo_phut_le():
     cham_cong = [{"nhan_vien_id": 1, "gio_vao": thoi_diem(TUAN[0], "06:05"),
                   "gio_ra": thoi_diem(TUAN[0], "11:50")}]
-    assert tinh_gio_cong(CA, [], cham_cong, [1], SAU_TUAN, TUAN[0], TUAN[-1])[1]["gio_da_lam"] == 5.8  # 5 giờ 45 phút
+    lich = [{"ngay": TUAN[0], "ca_mau_id": 1, "nhan_vien_id": 1}]
+    assert tinh_gio_cong(CA, lich, cham_cong, [1], SAU_TUAN, TUAN[0], TUAN[-1])[1]["gio_da_lam"] == 5.8  # 5 giờ 45 phút
+
+
+def test_gio_cong_cat_den_som_va_ngoai_lich():
+    lich = [{"ngay": TUAN[0], "ca_mau_id": 1, "nhan_vien_id": 1}]
+    cham_cong = [{"nhan_vien_id": 1, "gio_vao": thoi_diem(TUAN[0], "05:50"),  # sớm 10 phút: không tính
+                  "gio_ra": thoi_diem(TUAN[0], "12:15")},  # ra trễ 15 phút: vẫn tính
+                 {"nhan_vien_id": 1, "gio_vao": thoi_diem(TUAN[1], "06:00"),  # thứ Ba không có lịch
+                  "gio_ra": thoi_diem(TUAN[1], "12:00")}]
+    kq = tinh_gio_cong(CA, lich, cham_cong, [1], SAU_TUAN, TUAN[0], TUAN[-1])[1]
+    assert kq["gio_da_lam"] == 6.2 and kq["ngoai_lich"] == 1  # 6 giờ 15 phút
 
 
 def test_gio_cong_bo_ca_da_huy_khi_doc_db():
@@ -141,7 +163,11 @@ def test_gio_cong_bo_ca_da_huy_khi_doc_db():
     conn = sqlite3.connect(":memory:")
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
-    conn.execute("INSERT INTO nhan_vien VALUES (1, 'Minh', '', 'phuc_vu', 'x', 'dang_lam', '2026-01-01')")
+    conn.execute("INSERT INTO nhan_vien (id, ho_ten, sdt, vi_tri, pin_hash, trang_thai, ngay_vao) "
+                 "VALUES (1, 'Minh', '', 'phuc_vu', 'x', 'dang_lam', '2026-01-01')")
+    conn.execute("INSERT INTO ca_mau (id, ten, gio_bat_dau, gio_ket_thuc) VALUES (1, 'Sáng', '06:00', '12:00'), "
+                 "(2, 'Chiều', '12:00', '18:00')")
+    conn.execute("INSERT INTO lich_ca (ngay, ca_mau_id, nhan_vien_id) VALUES (?, 1, 1), (?, 2, 1)", (TUAN[0], TUAN[0]))
     for gio_vao, gio_ra, trang_thai in (("06:00", "12:00", "hop_le"), ("13:00", "17:00", "da_huy")):
         conn.execute(
             "INSERT INTO ca_lam (nhan_vien_id, gio_vao, gio_ra, nguon, trang_thai) VALUES (1, ?, ?, 'pin', ?)",

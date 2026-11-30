@@ -31,7 +31,7 @@ Lương bằng số phút làm thực tế nhân đơn giá giờ. Hùng chốt 
 
 | Chủ đề | Quyết định v1 |
 | --- | --- |
-| Cách tính lương | Theo giờ: tổng phút làm ÷ 60 × đơn giá giờ của từng nhân viên |
+| Cách tính lương | Theo giờ: tổng phút làm ÷ 60 × đơn giá giờ của từng nhân viên. Phút làm tính từ giờ bắt đầu ca đã xếp (đến sớm không tính; vào trễ tính từ giờ vào thật) tới giờ bấm Ra ca (ra trễ vẫn tính). Chấm công không khớp ca nào trong lịch thì không tính công (chốt 01/12/2026) |
 | Nguồn chấm công | Mã PIN 4 số trên thiết bị đặt ở quầy |
 | Đi trễ, về sớm | Chỉ ghi nhận, không trừ tiền; ít giờ hơn thì tự ít lương hơn |
 | Tăng ca | Chưa có ở v1 |
@@ -48,9 +48,12 @@ Có bốn màn hình nghiệp vụ, đều do chủ quán dùng, trừ màn hìn
 
 **1. Quản lý nhân viên**
 
-- Thêm, sửa, ngưng làm việc: họ tên, SĐT, vị trí, đơn giá giờ.
+- Thêm, sửa, ngưng làm việc: họ tên, SĐT, vị trí, đơn giá giờ, số CCCD, địa chỉ, ngân hàng, số tài khoản. 4 trường sau được để trống; nếu nhập thì CCCD phải đúng 12 chữ số, số tài khoản chỉ gồm chữ số.
 - Vị trí chọn từ danh sách cố định: Pha chế / Phục vụ / Thu ngân.
-- Danh sách nhân viên có cột **Giờ công theo tháng**, có nút chọn tháng trước / tháng này / tháng sau (mặc định tháng hiện tại): chỉ cộng ca có cả giờ vào và giờ ra; ca thiếu Ra ca và ca thiếu Vào ca (có lịch, đã kết thúc, không chấm công) không cộng giờ, chỉ ghi chú số ca.
+- Danh sách nhân viên có cột **Hồ sơ**: tag "Hoàn thành" khi đủ họ tên, SĐT, đơn giá, CCCD, địa chỉ, ngân hàng, số tài khoản; thiếu trường nào thì "Chưa hoàn thành". File không bắt buộc.
+- Bấm vào một dòng thì mở popup **Hồ sơ nhân sự**: thông tin cá nhân, các trường còn thiếu, lịch sử đơn giá, lịch ca tuần này, file hồ sơ, nút Sửa.
+- **File hồ sơ** (ảnh CCCD công chứng, hợp đồng lao động, khác): JPG, PNG, PDF, tối đa 10MB, kiểm tra cả nội dung file chứ không chỉ đuôi. Lưu ở `backend/uploads/` (không commit), tên file theo mã nhân viên + tên + loại + thời điểm, vd `nv07_nguyen-van-lan_cccd_20261201-013012.jpg`. Chỉ chủ quán đã đăng nhập mới xem được. Được xóa từng file; xóa hẳn nhân viên thì xóa luôn file của họ.
+- Giờ công theo tháng xem ở biểu đồ "Giờ làm trong tháng" của trang Xếp ca (không còn cột ở danh sách nhân viên).
 - Mã PIN 4 số do hệ thống tự sinh ngẫu nhiên khi thêm nhân viên, hiện cho chủ quán đúng một lần. Nhân viên quên PIN thì chủ quán cấp PIN mới ở trang Cài đặt.
 - Nhân viên chưa có công thì được xóa hẳn. Nhân viên đã có công thì không xóa, chỉ đánh dấu nghỉ việc, để bảng lương cũ còn đúng.
 - Mã PIN không trùng giữa hai nhân viên đang làm; lưu dạng mã hóa (hash), không lưu chữ thường.
@@ -63,13 +66,20 @@ Có bốn màn hình nghiệp vụ, đều do chủ quán dùng, trừ màn hìn
 3. Bấm nút, app ghi giờ theo đồng hồ máy chủ, không theo điện thoại.
 4. Sau khi nhập đúng PIN, nhân viên xem được tổng giờ công tháng này và lịch ca tuần này của mình.
 5. Nhập sai PIN 5 lần liên tiếp thì khóa 1 phút.
+6. Chỉ bấm **Vào ca** được khi hôm đó nhân viên có ca trong lịch và đã tới giờ bắt đầu ca trừ số phút cho phép đến sớm (mặc định 15 phút, chỉnh trong Cài đặt). Sớm hơn thì báo "Chưa tới giờ ca"; không có ca hôm đó thì báo "Bạn không có ca hôm nay". Phần phút đến sớm không được tính công.
 
 **3. Sửa công và bảng lương (chủ quán)**
 
 - Danh sách ca chưa bấm Ra ca được nêu riêng để chủ quán sửa.
 - Mọi lần sửa ghi lại: giờ cũ, giờ mới, ai sửa, lúc nào, lý do.
 - Ca làm không xóa, chỉ hủy: chuyển trạng thái sang `da_huy`, bắt buộc nhập lý do, ghi vào `lich_su_sua`. Ca đã hủy không tính vào bảng lương, tổng giờ và danh sách ca thiếu Ra ca.
-- Bảng lương theo tháng: mỗi nhân viên một dòng gồm số ca, tổng giờ, đơn giá, thành tiền.
+- Bảng lương theo tháng: không có trang riêng; mở bằng nút **Bảng lương** ở card "Giờ làm trong tháng" (trang Xếp ca), hiện dạng popup cho đúng tháng đang chọn, có nút **Xuất Excel** (`bang-luong-YYYY-MM.xlsx`, có dòng tổng).
+  - Gồm mọi nhân viên có công trong tháng (kể cả đã nghỉ). Mỗi người một dòng: Mã NV (dạng `NV07`), họ tên, số CCCD, ngân hàng, số tài khoản, số ca, đơn giá, giờ công, giờ đêm, phụ cấp đêm, số tiền, số lần đi trễ, số ca thiếu Ra ca.
+  - Chỉ ca hợp lệ có cả giờ vào và giờ ra, khớp một ca trong lịch (cùng người, cùng ngày bắt đầu ca, có thời gian chạm vào ca; nhiều ca khớp thì lấy ca bắt đầu gần giờ vào nhất). Ca thiếu Ra ca và chấm công ngoài lịch chỉ đếm (cột "Thiếu Ra ca", "Ngoài lịch"), chưa tính tiền. Số ca = số ca khớp lịch, đủ vào/ra, có giờ vào trong tháng.
+  - Giờ tính công bắt đầu từ giờ bắt đầu ca nếu đến sớm (vd vào 05:50 ca 06:00 thì tính từ 06:00); ra trễ vẫn tính. Giờ đêm và phụ cấp đêm cũng tính trên phần giờ này.
+  - Giờ công chia theo từng ngày thật (ca qua đêm cuối tháng chia sang tháng sau); tiền = giờ từng ngày × đơn giá của đúng ngày đó. Giữa tháng đổi giá thì cột đơn giá ghi "cũ → mới".
+  - **Phụ cấp làm đêm:** phần giờ thật sự làm trong 22h–6h × đơn giá × mức % đêm. Mức chỉnh ở Cài đặt, mặc định 30% (sàn theo Điều 98 BLLĐ 2019); nhập dưới 30% vẫn lưu được nhưng phải hiện khuyến cáo, chủ quán tick xác nhận đã hiểu rủi ro pháp lý, hệ thống ghi lại người và thời điểm xác nhận; không cho số âm. Popup bảng lương hiện cảnh báo khi mức đang dưới 30%.
+  - Số lần đi trễ: dùng cùng cách so lịch với chấm công và ngưỡng phút như Kiểm tra lịch, trên cả tháng.
 - Tháng còn ca chưa đóng thì báo trước khi xuất.
 - Nút **Xuất Excel** tải file .xlsx đúng nội dung bảng.
 
@@ -84,7 +94,7 @@ Có bốn màn hình nghiệp vụ, đều do chủ quán dùng, trừ màn hìn
   3. Ca thiếu vị trí: ca không đủ số người cần cho một vị trí.
   4. So với chấm công: đi trễ hoặc về sớm quá Z phút, vắng mặt (có lịch nhưng không vào ca). Chỉ ghi nhận, không trừ tiền (theo quyết định "Đi trễ, về sớm").
   5. Tổng lương ước tính của lịch tuần: giờ theo lịch × đơn giá đang áp dụng. Chỉ hiện, không cảnh báo.
-- **Giờ làm trong tháng:** biểu đồ ngang, chọn tháng riêng (mặc định tháng hiện tại), mỗi nhân viên đang làm một thanh: phần đậm là giờ đã làm thật, phần nhạt là giờ theo lịch cả tháng; kèm ghi chú thiếu Vào ca / thiếu Ra ca.
+- **Giờ làm trong tháng:** biểu đồ ngang, chọn tháng riêng (mặc định tháng hiện tại), mỗi nhân viên đang làm một thanh: phần đậm là giờ đã làm thật, phần nhạt là giờ theo lịch cả tháng; kèm ghi chú thiếu Vào ca / thiếu Ra ca / ca ngoài lịch. Giờ đã làm tính giống bảng lương (đến sớm không tính, ngoài lịch không tính).
 - **Ngưỡng:** chủ quán chỉnh trong Cài đặt. Mặc định X = 8 giờ/tuần, Y = 8 giờ/ngày, Z = 10 phút.
 - **AI:** đọc kết quả kiểm tra qua tool `kiem_tra_lich`, giải thích lỗi và gợi ý cách sửa. AI chỉ đề xuất, chủ quán tự sửa lịch.
 
@@ -121,7 +131,8 @@ Mười một bảng đủ cho v1; bảng lương được tính từ ca làm, k
 | Bảng | Trường chính | Ghi chú |
 | --- | --- | --- |
 | `tai_khoan` | id, ten_dang_nhap, mat_khau_hash | Tài khoản chủ quán; mật khẩu lưu hash. Dữ liệu giả tạo sẵn `admin01` / `123456`: chỉ dùng cho demo, dùng thật phải đổi mật khẩu |
-| `nhan_vien` | id, ho_ten, sdt, vi_tri (pha_che / phuc_vu / thu_ngan), pin_hash, trang_thai (dang_lam / nghi), ngay_vao | PIN lưu dạng hash |
+| `nhan_vien` | id, ho_ten, sdt, vi_tri (pha_che / phuc_vu / thu_ngan), pin_hash, trang_thai (dang_lam / nghi), ngay_vao, so_cccd, dia_chi, ngan_hang, so_tai_khoan | PIN lưu dạng hash; 4 trường hồ sơ được để trống |
+| `ho_so_file` | id, nhan_vien_id, loai (cccd / hop_dong / khac), ten_goc, ten_luu, ngay_tai_len | File thật nằm ở `backend/uploads/<ten_luu>` |
 | `don_gia` | id, nhan_vien_id, gia_gio (VNĐ), ap_dung_tu | Giữ lịch sử đổi giá; ca tính theo giá đang áp dụng ngày đó |
 | `ca_lam` | id, nhan_vien_id, gio_vao, gio_ra (có thể trống), nguon (pin / sua_tay / file / may), trang_thai (hop_le / da_huy) | `nguon` để sau này thêm file và máy K20 mà không đổi bảng |
 | `lich_su_sua` | id, ca_lam_id, gia_tri_cu, gia_tri_moi, nguoi_sua, thoi_diem, ly_do | Ghi mọi lần sửa công |
@@ -130,7 +141,8 @@ Mười một bảng đủ cho v1; bảng lương được tính từ ca làm, k
 | thong_bao | id, noi_dung, gui_cho (chu_quan / nhan_vien), tao_luc, da_xem | Nhân viên thấy khi nhập PIN ở màn hình quầy |
 | `ca_mau` | id, ten, gio_bat_dau, gio_ket_thuc, can_pha_che, can_phuc_vu, can_thu_ngan | Ca mẫu chủ quán khai trong Cài đặt |
 | `lich_ca` | id, ngay, ca_mau_id, nhan_vien_id | Một dòng = một người được xếp vào một ca của một ngày |
-| `cai_dat` | khoa, gia_tri | Lưu ngưỡng kiểm tra lịch (X, Y, Z) |
+| `cai_dat` | khoa, gia_tri | Lưu ngưỡng kiểm tra lịch (X, Y, Z) và mức phụ cấp đêm (`phu_cap_dem`, %) |
+| `xac_nhan_phu_cap_dem` | id, muc, nguoi_xac_nhan, thoi_diem | Ghi lại mỗi lần đặt phụ cấp đêm dưới 30% |
 
 Thời gian lưu theo múi giờ Việt Nam (UTC+7). Tiền lưu số nguyên VNĐ, làm tròn đến đồng khi tính thành tiền.
 
@@ -139,7 +151,7 @@ Thời gian lưu theo múi giờ Việt Nam (UTC+7). Tiền lưu số nguyên VN
 Backend Python (FastAPI) là trung tâm: giao diện React gọi API, lõi AI chỉ đọc dữ liệu qua tool, SQLite lưu trữ, Ollama chạy model trên laptop (qwen3:8b, tắt thinking).
 
 ```
-[Màn hình quầy: nhập PIN]   [Trang chủ quán: Nhân sự · Xếp ca · Sửa công · Lương · Dashboard AI]
+[Màn hình quầy: nhập PIN]   [Trang chủ quán: Nhân sự · Xếp ca (kèm popup Bảng lương) · Sửa công · Dashboard AI]
         |                              |                         |
         v                              v                         v
 +------------------------ Backend Python (FastAPI) ----------------------------+
@@ -165,10 +177,10 @@ Tám bước lõi cộng bước 9 nhắc ngày lễ, làm tuần tự; xong ti�
 3. **Xếp ca + kiểm tra lịch.** Vị trí cố định, ca mẫu và ngưỡng trong Cài đặt, trang lịch tuần, nút Kiểm tra lịch với 5 mục kiểm tra. Dữ liệu giả thêm lịch ca 30 ngày để thử phần so với chấm công.
    - Xong khi: xếp được lịch tuần; cố tình tạo đủ 5 loại lỗi thì mỗi loại đều được báo; tổng lương ước tính khớp cách tính tay.
 4. **Chấm công PIN.**
-   - Xong khi: trên điện thoại cùng WiFi, nhập PIN vào ca rồi ra ca, giờ ghi đúng; sai 5 lần bị khóa 1 phút; nhân viên thấy lịch ca tuần này của mình.
+   - Xong khi: trên điện thoại cùng WiFi, nhập PIN vào ca rồi ra ca, giờ ghi đúng; sai 5 lần bị khóa 1 phút; nhân viên thấy lịch ca tuần này của mình; không có ca hôm đó hoặc chưa tới giờ ca (trừ số phút cho phép đến sớm) thì không vào ca được.
 5. **Sửa công + lịch sử sửa.**
    - Xong khi: ca thiếu Ra ca hiện ra; sửa xong thì lịch sử có đủ giờ cũ, giờ mới, người sửa, lý do.
-6. **Bảng lương + xuất Excel.** Giờ làm trong khoảng 22h–6h được trả thêm ít nhất 30% (Điều 98 BLLĐ 2019).
+6. **Bảng lương + xuất Excel.** Giờ làm trong khoảng 22h–6h được trả thêm phụ cấp đêm (mặc định 30%, Điều 98 BLLĐ 2019). Làm trước bước 4–5 theo yêu cầu của Hùng (01/12/2026); dữ liệu chấm công tạm lấy từ dữ liệu giả.
    - Xong khi: tổng lương của 2 nhân viên khớp với cách tính tay; file .xlsx mở được; có test pytest cho ca đêm (phần giờ 22h–6h cộng 30%).
 7. **AI Dashboard.** Tham khảo `llm.py` và vòng lặp tool của Cloudy ở `D:\Claudeapp\butler` rồi viết lại trong project này (không import trực tiếp), thêm 6 tool và 5 component workspace.
    - Xong khi: 6 câu ví dụ ở bảng tool trả lời đúng số; hỏi "lịch tuần này có vấn đề gì?" thì AI nêu đúng các lỗi; hỏi doanh thu thì AI nói chưa có dữ liệu.
