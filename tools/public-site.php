@@ -14,27 +14,10 @@ if ($path === '/' || $path === '/index.html') {
     header('Content-Type: text/html; charset=utf-8');
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'HEAD') {
         $html = file_get_contents($intro);
-        $homeLink = '<div class="staff-entry intro-home"><a href="/brunivo/" lang="vi">Vào trang chủ SmartCoffee</a></div>';
-        if (($_GET['experience'] ?? null) !== '3d') {
-            $html = str_replace(
-                ['<body>', '<script type="module" crossorigin src="./assets/index-Dq-uEGHq.js"></script>'],
-                ['<body class="intro-splash">', ''],
-                $html
-            );
-            $exploreLink = '<div class="staff-entry intro-explore"><a href="/?experience=3d" lang="vi">Khám phá 3D</a></div>';
-        } else {
-            $exploreLink = '';
-        }
-        $html = preg_replace(
-            '~(<button id="btn-loader-enter"[^>]*>[^<]*</button>)~',
-            '$1' . $homeLink . $exploreLink,
-            $html,
-            1
-        );
         echo str_replace(
-            ['</head>', '<div class="header-buttons">', 'data-home-url="../../../brunivo/index.html"'],
+            ['</head>', 'data-home-url="../../../brunivo/index.html"'],
             ['<link rel="stylesheet" href="/frontend/shared/staff-entry.css"></head>',
-                '<div class="header-buttons">' . $homeLink, 'data-home-url="/brunivo/"'],
+                'data-home-url="/brunivo/"'],
             $html
         );
     }
