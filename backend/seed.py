@@ -1,7 +1,10 @@
 """
 Tạo dữ liệu giả cho Smart Cafe mini: 1 tài khoản chủ quán, 7 nhân viên
-(6 người có 30 ngày ca làm gần nhất, 1 người mới chưa có ca làm nào —
-để luôn có sẵn người xóa hẳn được), và đơn giá giờ của từng người.
+(6 người có lịch ca + chấm công 30 ngày gần nhất, 1 người mới chưa có ca nào —
+để luôn có sẵn người xóa hẳn được), đơn giá giờ, 3 ca mẫu và lịch ca.
+
+Chấm công giả được SINH TỪ LỊCH, cố ý có đi trễ, về sớm, vắng mặt và thiếu Ra ca
+để thử các mục "Kiểm tra lịch" (SPEC mục 4. Xếp ca).
 
 Chạy lại file này sẽ xóa sạch dữ liệu cũ trong các bảng liên quan rồi tạo lại,
 để luôn có một bộ dữ liệu giả sạch, không bị trùng lặp.
@@ -15,6 +18,7 @@ from datetime import datetime, timedelta, timezone
 
 from auth import hash_value
 from db import get_connection, init_db
+from lich import kiem_tra_tuan
 
 # Console Windows mặc định dùng bảng mã cp1258, không in được hết tiếng Việt có dấu.
 # Ép stdout/stderr sang UTF-8 để in ra không bị lỗi.
@@ -26,24 +30,32 @@ VN_TZ = timezone(timedelta(hours=7))
 
 # 6 nhân viên giả, có ca làm: (họ tên, sđt, vị trí, đơn giá/giờ VNĐ, PIN 4 số)
 NHAN_VIEN_GIA = [
-    ("Lan", "0901111222", "Pha chế", 25_000, "1111"),
-    ("Minh", "0902222333", "Phục vụ", 22_000, "2222"),
-    ("Huy", "0903333444", "Pha chế", 26_000, "3333"),
-    ("Trang", "0904444555", "Phục vụ", 22_000, "4444"),
-    ("Nam", "0905555666", "Thu ngân", 24_000, "5555"),
-    ("Yến", "0906666777", "Phục vụ", 22_000, "6666"),
+    ("Lan", "0901111222", "pha_che", 25_000, "1111"),
+    ("Minh", "0902222333", "phuc_vu", 22_000, "2222"),
+    ("Huy", "0903333444", "pha_che", 26_000, "3333"),
+    ("Trang", "0904444555", "phuc_vu", 22_000, "4444"),
+    ("Nam", "0905555666", "thu_ngan", 24_000, "5555"),
+    ("Yến", "0906666777", "phuc_vu", 22_000, "6666"),
 ]
 
 # Nhân viên mới, cố ý KHÔNG tạo ca làm nào cho người này, để luôn có sẵn
 # một người xóa hẳn được (nút Xóa chỉ hiện khi nhân viên chưa có công).
-NHAN_VIEN_MOI_CHUA_CO_CA = ("Việt", "0907777888", "Phục vụ", 22_000, "7777")
+NHAN_VIEN_MOI_CHUA_CO_CA = ("Việt", "0907777888", "phuc_vu", 22_000, "7777")
 
 # Tài khoản chủ quán demo. CHỈ dùng để chạy thử, không dùng khi triển khai thật.
 TAI_KHOAN_DEMO = ("admin01", "123456")
 
 SO_NGAY_CA_LAM = 30
-# Index (0-based) của các ca cố ý để thiếu gio_ra, để bước 4 có sẵn dữ liệu thử
+# Index (0-based) của các ca cố ý để thiếu gio_ra, để bước sửa công có sẵn dữ liệu thử
 CA_THIEU_RA_CA = {3, 10, 22}
+
+# 3 ca mẫu: (tên, bắt đầu, kết thúc, cần pha chế, cần phục vụ, cần thu ngân).
+# Mỗi ca cần 1 người mỗi vị trí; quán chỉ có 1 thu ngân (Nam) nên lịch sẽ có lỗi "thiếu vị trí".
+CA_MAU_GIA = [
+    ("Sáng", "06:00", "12:00", 1, 1, 1),
+    ("Chiều", "12:00", "18:00", 1, 1, 1),
+    ("Tối", "18:00", "22:00", 1, 1, 1),
+]
 
 
 def xoa_du_lieu_cu(conn) -> None:
@@ -52,6 +64,8 @@ def xoa_du_lieu_cu(conn) -> None:
     Xóa phien_dang_nhap trước vì bảng này tham chiếu tai_khoan (khóa ngoại).
     """
     conn.execute("DELETE FROM phien_dang_nhap")
+    conn.execute("DELETE FROM lich_ca")
+    conn.execute("DELETE FROM ca_mau")
     conn.execute("DELETE FROM ca_lam")
     conn.execute("DELETE FROM don_gia")
     conn.execute("DELETE FROM nhan_vien")
@@ -59,7 +73,7 @@ def xoa_du_lieu_cu(conn) -> None:
     # Reset bộ đếm id để lần seed nào cũng ra id giống nhau, dễ kiểm tra
     conn.execute(
         "DELETE FROM sqlite_sequence WHERE name IN "
-        "('ca_lam', 'don_gia', 'nhan_vien', 'tai_khoan', 'phien_dang_nhap')"
+        "('ca_lam', 'don_gia', 'nhan_vien', 'tai_khoan', 'phien_dang_nhap', 'lich_ca', 'ca_mau')"
     )
 
 
@@ -109,37 +123,85 @@ def tao_nhan_vien_chua_co_ca(conn) -> None:
     _them_nhan_vien(conn, ho_ten, sdt, vi_tri, gia_gio, pin, hom_nay)
 
 
-def tao_ca_lam_gia(conn, nhan_vien_ids: list[int]) -> None:
-    """Tạo ca làm cho mỗi ngày trong 30 ngày gần nhất.
+def tao_ca_mau(conn) -> list[int]:
+    ids = []
+    for ten, bat_dau, ket_thuc, pha_che, phuc_vu, thu_ngan in CA_MAU_GIA:
+        cur = conn.execute(
+            "INSERT INTO ca_mau (ten, gio_bat_dau, gio_ket_thuc, can_pha_che, can_phuc_vu, can_thu_ngan) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (ten, bat_dau, ket_thuc, pha_che, phuc_vu, thu_ngan),
+        )
+        ids.append(cur.lastrowid)
+    return ids
 
-    Mỗi ngày, mỗi nhân viên có khoảng 70% cơ hội có một ca (để dữ liệu
-    không đều tăm tắp, giống thực tế hơn). Một vài ca cố ý thiếu gio_ra.
+
+def _xep_trong_ngay(so_thu_tu_ngay: int, nv: dict) -> list[tuple]:
+    """Lịch xoay vòng một ngày, trả về [(thứ tự ca 0/1/2, nhan_vien_id)].
+
+    - Pha chế: Lan và Huy luân phiên Sáng/Chiều; ca Tối không có pha chế (cố ý thiếu).
+    - Phục vụ: Minh, Trang, Yến xoay vòng qua 3 ca.
+    - Thu ngân: chỉ có Nam, làm ca Sáng; Chiều và Tối thiếu thu ngân (cố ý).
     """
+    d = so_thu_tu_ngay
+    pha_che = [nv["Lan"], nv["Huy"]]
+    phuc_vu = [nv["Minh"], nv["Trang"], nv["Yến"]]
+    return [
+        (0, pha_che[d % 2]), (1, pha_che[(d + 1) % 2]),
+        (0, phuc_vu[d % 3]), (1, phuc_vu[(d + 1) % 3]), (2, phuc_vu[(d + 2) % 3]),
+        (0, nv["Nam"]),
+    ]
+
+
+def tao_lich_va_cham_cong(conn, nhan_vien_ids: list[int], ca_mau_ids: list[int]) -> None:
+    """Tạo lịch ca từ 30 ngày trước tới hết tuần này, rồi sinh chấm công cho các ngày đã qua."""
     random.seed(42)  # cố định để chạy lại ra cùng một bộ dữ liệu
-    hom_nay = datetime.now(VN_TZ).replace(hour=0, minute=0, second=0, microsecond=0)
+    nv = {ten: nv_id for (ten, *_), nv_id in zip(NHAN_VIEN_GIA, nhan_vien_ids)}
+    ca_mau = [dict(conn.execute("SELECT * FROM ca_mau WHERE id = ?", (i,)).fetchone()) for i in ca_mau_ids]
+
+    hom_nay = datetime.now(VN_TZ).date()
+    ngay_dau = hom_nay - timedelta(days=SO_NGAY_CA_LAM)
+    chu_nhat_tuan_nay = hom_nay + timedelta(days=6 - hom_nay.weekday())
+
     so_ca_da_tao = 0
+    ngay = ngay_dau
+    while ngay <= chu_nhat_tuan_nay:
+        xep = _xep_trong_ngay((ngay - ngay_dau).days, nv)
+        # Thứ Hai tuần này: Minh làm thêm ca Chiều (12 giờ/ngày) để thử lỗi "quá giờ"
+        if ngay == hom_nay - timedelta(days=hom_nay.weekday()):
+            xep = [(c, n) for c, n in xep if n != nv["Minh"]] + [(0, nv["Minh"]), (1, nv["Minh"])]
 
-    for so_ngay_truoc in range(SO_NGAY_CA_LAM, 0, -1):
-        ngay = hom_nay - timedelta(days=so_ngay_truoc)
-        for nhan_vien_id in nhan_vien_ids:
-            if random.random() > 0.7:
-                continue  # ngày này người này không làm
+        for thu_tu_ca, nhan_vien_id in xep:
+            ca = ca_mau[thu_tu_ca]
+            conn.execute(
+                "INSERT INTO lich_ca (ngay, ca_mau_id, nhan_vien_id) VALUES (?, ?, ?)",
+                (ngay.isoformat(), ca["id"], nhan_vien_id),
+            )
+            bat_dau = datetime.fromisoformat(f"{ngay}T{ca['gio_bat_dau']}:00").replace(tzinfo=VN_TZ)
+            ket_thuc = datetime.fromisoformat(f"{ngay}T{ca['gio_ket_thuc']}:00").replace(tzinfo=VN_TZ)
+            if ket_thuc > datetime.now(VN_TZ):
+                continue  # ca chưa kết thúc thì chưa có chấm công
 
-            gio_bat_dau = random.choice([7, 13])  # ca sáng hoặc ca chiều
-            phut_lech = random.randint(-10, 15)  # đi sớm/trễ vài phút, đúng SPEC
-            gio_vao = ngay.replace(hour=gio_bat_dau) + timedelta(minutes=phut_lech)
-            so_gio_lam = random.uniform(4, 6)
-            gio_ra = gio_vao + timedelta(hours=so_gio_lam)
+            # Sinh chấm công từ lịch, có lệch thật như ngoài đời
+            r = random.random()
+            if r < 0.06:
+                continue  # vắng mặt
+            if r < 0.14:
+                gio_vao = bat_dau + timedelta(minutes=random.randint(11, 25))  # đi trễ
+            else:
+                gio_vao = bat_dau + timedelta(minutes=random.randint(-10, 8))
+            if 0.14 <= r < 0.20:
+                gio_ra = ket_thuc - timedelta(minutes=random.randint(15, 40))  # về sớm
+            else:
+                gio_ra = ket_thuc + timedelta(minutes=random.randint(-5, 15))
 
             thieu_ra_ca = so_ca_da_tao in CA_THIEU_RA_CA
-            gio_ra_luu = None if thieu_ra_ca else gio_ra.isoformat()
-
             conn.execute(
                 "INSERT INTO ca_lam (nhan_vien_id, gio_vao, gio_ra, nguon, trang_thai) "
                 "VALUES (?, ?, ?, 'pin', 'hop_le')",
-                (nhan_vien_id, gio_vao.isoformat(), gio_ra_luu),
+                (nhan_vien_id, gio_vao.isoformat(), None if thieu_ra_ca else gio_ra.isoformat()),
             )
             so_ca_da_tao += 1
+        ngay += timedelta(days=1)
 
 
 def kiem_tra(conn) -> None:
@@ -170,6 +232,24 @@ def kiem_tra(conn) -> None:
         f"Phải có {len(CA_THIEU_RA_CA)} ca thiếu Ra ca, hiện có {so_ca_thieu_ra}"
     )
 
+    so_ca_mau = conn.execute("SELECT COUNT(*) FROM ca_mau").fetchone()[0]
+    assert so_ca_mau == len(CA_MAU_GIA), f"Phải có {len(CA_MAU_GIA)} ca mẫu, hiện có {so_ca_mau}"
+    so_lich = conn.execute("SELECT COUNT(*) FROM lich_ca").fetchone()[0]
+    assert so_lich > 0, "Phải có lịch ca"
+
+    # Dữ liệu giả phải đủ để thử cả 5 mục kiểm tra lịch
+    hom_nay = datetime.now(VN_TZ).date()
+    tuan_nay = kiem_tra_tuan(conn, hom_nay - timedelta(days=hom_nay.weekday()))
+    assert tuan_nay["lech_gio"], "Tuần này phải có lỗi lệch giờ (Việt 0 giờ)"
+    assert tuan_nay["qua_gio"], "Tuần này phải có lỗi quá giờ (Minh 12 giờ thứ Hai)"
+    assert tuan_nay["thieu_vi_tri"], "Tuần này phải có ca thiếu vị trí"
+    assert tuan_nay["luong_uoc_tinh"]["tong"] > 0, "Phải có tổng lương ước tính"
+    cac_tuan_truoc = [
+        kiem_tra_tuan(conn, hom_nay - timedelta(days=hom_nay.weekday() + 7 * k)) for k in range(1, 5)
+    ]
+    for loai in ("di_tre", "ve_som", "vang"):
+        assert any(t[loai] for t in cac_tuan_truoc), f"4 tuần trước phải có ít nhất 1 trường hợp {loai}"
+
     print(f"Kiểm tra OK: {so_nhan_vien} nhân viên ({so_nv_chua_co_ca} chưa có ca làm), "
           f"{so_ca} ca làm, {so_ca_thieu_ra} ca thiếu Ra ca.")
 
@@ -181,7 +261,8 @@ def main() -> None:
         xoa_du_lieu_cu(conn)
         tao_tai_khoan_demo(conn)
         nhan_vien_ids = tao_nhan_vien_va_don_gia(conn)
-        tao_ca_lam_gia(conn, nhan_vien_ids)
+        ca_mau_ids = tao_ca_mau(conn)
+        tao_lich_va_cham_cong(conn, nhan_vien_ids, ca_mau_ids)
         tao_nhan_vien_chua_co_ca(conn)
         conn.commit()
         kiem_tra(conn)

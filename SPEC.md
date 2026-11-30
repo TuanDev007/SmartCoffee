@@ -11,6 +11,7 @@ v1 cho chủ quán cà phê nhỏ quản lý nhân viên, chấm công bằng m�
 - Đăng nhập chủ quán bằng tài khoản + mật khẩu
 - Quản lý nhân viên
 - Chấm công bằng mã PIN trên thiết bị ở quầy
+- Chủ quán xếp lịch ca theo tuần; hệ thống kiểm tra lịch, AI giải thích lỗi và gợi ý cách sửa
 - Bảng lương theo tháng, xuất Excel
 - Dashboard: chat với AI bên trái, workspace hiển thị dữ liệu bên phải
 
@@ -18,8 +19,9 @@ v1 cho chủ quán cà phê nhỏ quản lý nhân viên, chấm công bằng m�
 
 - Bán hàng, kho, doanh thu
 - Kết nối máy vân tay (ZKTeco K20) và nhập file chấm công
-- AI tự sửa dữ liệu mà không qua xác nhận (bước 8 chỉ cho AI đề xuất, người bấm xác nhận)
-- Nhiều chi nhánh, ca làm cố định, tăng ca
+- AI tự sửa dữ liệu mà không qua xác nhận (bước 9 chỉ cho AI đề xuất, người bấm xác nhận)
+- Nhiều chi nhánh, tăng ca
+- Hệ thống tự xếp lịch ca (chủ quán tự xếp, hệ thống chỉ kiểm tra)
 - Bảo hiểm, thuế TNCN
 - Đưa lên internet cho khách thật
 
@@ -42,11 +44,12 @@ Lương bằng số phút làm thực tế nhân đơn giá giờ. Hùng chốt 
 
 ## Chức năng chi tiết
 
-Có ba màn hình nghiệp vụ, đều do chủ quán dùng, trừ màn hình chấm công ở quầy.
+Có bốn màn hình nghiệp vụ, đều do chủ quán dùng, trừ màn hình chấm công ở quầy.
 
 **1. Quản lý nhân viên**
 
 - Thêm, sửa, ngưng làm việc: họ tên, SĐT, vị trí, đơn giá giờ.
+- Vị trí chọn từ danh sách cố định: Pha chế / Phục vụ / Thu ngân.
 - Mã PIN 4 số do hệ thống tự sinh ngẫu nhiên khi thêm nhân viên, hiện cho chủ quán đúng một lần. Nhân viên quên PIN thì chủ quán cấp PIN mới ở trang Cài đặt.
 - Nhân viên chưa có công thì được xóa hẳn. Nhân viên đã có công thì không xóa, chỉ đánh dấu nghỉ việc, để bảng lương cũ còn đúng.
 - Mã PIN không trùng giữa hai nhân viên đang làm; lưu dạng mã hóa (hash), không lưu chữ thường.
@@ -57,7 +60,7 @@ Có ba màn hình nghiệp vụ, đều do chủ quán dùng, trừ màn hình c
 1. Nhân viên nhập PIN 4 số.
 2. App hiện tên và một nút: **Vào ca** nếu đang ngoài ca, **Ra ca** nếu đang trong ca.
 3. Bấm nút, app ghi giờ theo đồng hồ máy chủ, không theo điện thoại.
-4. Sau khi nhập đúng PIN, nhân viên xem được tổng giờ công tháng này của mình.
+4. Sau khi nhập đúng PIN, nhân viên xem được tổng giờ công tháng này và lịch ca tuần này của mình.
 5. Nhập sai PIN 5 lần liên tiếp thì khóa 1 phút.
 
 **3. Sửa công và bảng lương (chủ quán)**
@@ -68,6 +71,19 @@ Có ba màn hình nghiệp vụ, đều do chủ quán dùng, trừ màn hình c
 - Bảng lương theo tháng: mỗi nhân viên một dòng gồm số ca, tổng giờ, đơn giá, thành tiền.
 - Tháng còn ca chưa đóng thì báo trước khi xuất.
 - Nút **Xuất Excel** tải file .xlsx đúng nội dung bảng.
+
+**4. Xếp ca (chủ quán)**
+
+- **Ca mẫu:** chủ quán khai trong Cài đặt: tên ca, giờ bắt đầu, giờ kết thúc, số người cần cho từng vị trí (Pha chế / Phục vụ / Thu ngân). Ví dụ: Sáng 6h–12h, Chiều 12h–18h, Tối 18h–22h.
+- **Lịch tuần:** chủ quán chọn ngày + ca mẫu + nhân viên đang làm. Hệ thống không tự xếp.
+- **Kiểm tra lịch:** chạy khi chủ quán bấm nút **Kiểm tra lịch**. Mọi con số do code tính, không do AI:
+  1. Lệch giờ: hai nhân viên cùng vị trí lệch nhau quá X giờ trong tuần.
+  2. Trùng giờ / quá giờ: một người bị xếp hai ca chồng giờ, hoặc quá Y giờ trong một ngày.
+  3. Ca thiếu vị trí: ca không đủ số người cần cho một vị trí.
+  4. So với chấm công: đi trễ hoặc về sớm quá Z phút, vắng mặt (có lịch nhưng không vào ca). Chỉ ghi nhận, không trừ tiền (theo quyết định "Đi trễ, về sớm").
+  5. Tổng lương ước tính của lịch tuần: giờ theo lịch × đơn giá đang áp dụng. Chỉ hiện, không cảnh báo.
+- **Ngưỡng:** chủ quán chỉnh trong Cài đặt. Mặc định X = 8 giờ/tuần, Y = 8 giờ/ngày, Z = 10 phút.
+- **AI:** đọc kết quả kiểm tra qua tool `kiem_tra_lich`, giải thích lỗi và gợi ý cách sửa. AI chỉ đề xuất, chủ quán tự sửa lịch.
 
 ## AI Dashboard
 
@@ -84,8 +100,9 @@ Chủ quán hỏi bằng lời; AI chỉ được lấy số liệu qua tool đ�
 | `tong_gio_cong` | tháng | Biểu đồ cột giờ theo nhân viên | Tháng này ai làm nhiều giờ nhất? |
 | `ca_chua_ra` | không | Bảng ca thiếu Ra ca | Có ai quên bấm ra ca không? |
 | `bang_luong` | tháng | Bảng lương + nút Xuất Excel | Tổng lương tháng 11 bao nhiêu? |
+| `kiem_tra_lich` | tuần | Danh sách lỗi lịch + tổng lương ước tính | Lịch tuần này có vấn đề gì? |
 
-**Cách AI trả về workspace:** tool trả JSON dạng `{component, data}`; frontend chỉ vẽ component có trong danh mục (`EmployeeTable`, `ShiftTable`, `HoursChart`, `PayrollTable`). Tên lạ thì hiện lỗi, không vẽ gì.
+**Cách AI trả về workspace:** tool trả JSON dạng `{component, data}`; frontend chỉ vẽ component có trong danh mục (`EmployeeTable`, `ShiftTable`, `HoursChart`, `PayrollTable`, `ScheduleCheck`). Tên lạ thì hiện lỗi, không vẽ gì.
 
 **Luật chống bịa**
 
@@ -96,18 +113,21 @@ Chủ quán hỏi bằng lời; AI chỉ được lấy số liệu qua tool đ�
 
 ## Mô hình dữ liệu
 
-Tám bảng đủ cho v1; bảng lương được tính từ ca làm, không lưu riêng.
+Mười một bảng đủ cho v1; bảng lương được tính từ ca làm, không lưu riêng.
 
 | Bảng | Trường chính | Ghi chú |
 | --- | --- | --- |
 | `tai_khoan` | id, ten_dang_nhap, mat_khau_hash | Tài khoản chủ quán; mật khẩu lưu hash. Dữ liệu giả tạo sẵn `admin01` / `123456`: chỉ dùng cho demo, dùng thật phải đổi mật khẩu |
-| `nhan_vien` | id, ho_ten, sdt, vi_tri, pin_hash, trang_thai (dang_lam / nghi), ngay_vao | PIN lưu dạng hash |
+| `nhan_vien` | id, ho_ten, sdt, vi_tri (pha_che / phuc_vu / thu_ngan), pin_hash, trang_thai (dang_lam / nghi), ngay_vao | PIN lưu dạng hash |
 | `don_gia` | id, nhan_vien_id, gia_gio (VNĐ), ap_dung_tu | Giữ lịch sử đổi giá; ca tính theo giá đang áp dụng ngày đó |
 | `ca_lam` | id, nhan_vien_id, gio_vao, gio_ra (có thể trống), nguon (pin / sua_tay / file / may), trang_thai (hop_le / da_huy) | `nguon` để sau này thêm file và máy K20 mà không đổi bảng |
 | `lich_su_sua` | id, ca_lam_id, gia_tri_cu, gia_tri_moi, nguoi_sua, thoi_diem, ly_do | Ghi mọi lần sửa công |
 | ngay_le | id, ngay, ten_le, nam | Cập nhật mỗi năm theo lịch Nhà nước công bố; không viết cứng trong code |
 | he_so_le | id, ngay, nhan_vien_id (tuỳ chọn), he_so (%), xac_nhan_rui_ro, nguoi_xac_nhan, thoi_diem | he_so >= 100; dưới 300 bắt buộc xac_nhan_rui_ro = true; chỉ lưu sau khi chủ quán bấm Xác nhận |
 | thong_bao | id, noi_dung, gui_cho (chu_quan / nhan_vien), tao_luc, da_xem | Nhân viên thấy khi nhập PIN ở màn hình quầy |
+| `ca_mau` | id, ten, gio_bat_dau, gio_ket_thuc, can_pha_che, can_phuc_vu, can_thu_ngan | Ca mẫu chủ quán khai trong Cài đặt |
+| `lich_ca` | id, ngay, ca_mau_id, nhan_vien_id | Một dòng = một người được xếp vào một ca của một ngày |
+| `cai_dat` | khoa, gia_tri | Lưu ngưỡng kiểm tra lịch (X, Y, Z) |
 
 Thời gian lưu theo múi giờ Việt Nam (UTC+7). Tiền lưu số nguyên VNĐ, làm tròn đến đồng khi tính thành tiền.
 
@@ -116,7 +136,7 @@ Thời gian lưu theo múi giờ Việt Nam (UTC+7). Tiền lưu số nguyên VN
 Backend Python (FastAPI) là trung tâm: giao diện React gọi API, lõi AI chỉ đọc dữ liệu qua tool, SQLite lưu trữ, Ollama chạy model trên laptop (qwen3:8b, tắt thinking).
 
 ```
-[Màn hình quầy: nhập PIN]   [Trang chủ quán: Nhân sự · Sửa công · Lương · Dashboard AI]
+[Màn hình quầy: nhập PIN]   [Trang chủ quán: Nhân sự · Xếp ca · Sửa công · Lương · Dashboard AI]
         |                              |                         |
         v                              v                         v
 +------------------------ Backend Python (FastAPI) ----------------------------+
@@ -133,24 +153,26 @@ Stack đề xuất: React (Vite), FastAPI, SQLite, Ollama qwen3:8b (tắt thinki
 
 ## Kế hoạch các bước
 
-Bảy bước lõi cộng bước 8 nhắc ngày lễ, làm tuần tự; xong tiêu chí của bước này mới qua bước sau. Ước lượng thô 4–6 tuần với 1–2 giờ mỗi ngày.
+Tám bước lõi cộng bước 9 nhắc ngày lễ, làm tuần tự; xong tiêu chí của bước này mới qua bước sau. Ước lượng thô 5–7 tuần với 1–2 giờ mỗi ngày.
 
 1. **Dựng khung + dữ liệu giả.** FastAPI + SQLite + React (Vite); script tạo 6 nhân viên, 30 ngày ca làm và tài khoản chủ quán demo `admin01`.
    - Xong khi: mở trang thấy danh sách nhân viên lấy từ API.
 2. **Đăng nhập chủ quán + quản lý nhân viên + đơn giá.** Làm màn hình đăng nhập trước.
    - Xong khi: đăng nhập bằng `admin01` được, sai mật khẩu bị từ chối; chưa đăng nhập thì API quản lý trả lỗi; thêm, sửa, cho nghỉ việc và đổi đơn giá qua giao diện; PIN trùng bị chặn.
-3. **Chấm công PIN.**
-   - Xong khi: trên điện thoại cùng WiFi, nhập PIN vào ca rồi ra ca, giờ ghi đúng; sai 5 lần bị khóa 1 phút.
-4. **Sửa công + lịch sử sửa.**
+3. **Xếp ca + kiểm tra lịch.** Vị trí cố định, ca mẫu và ngưỡng trong Cài đặt, trang lịch tuần, nút Kiểm tra lịch với 5 mục kiểm tra. Dữ liệu giả thêm lịch ca 30 ngày để thử phần so với chấm công.
+   - Xong khi: xếp được lịch tuần; cố tình tạo đủ 5 loại lỗi thì mỗi loại đều được báo; tổng lương ước tính khớp cách tính tay.
+4. **Chấm công PIN.**
+   - Xong khi: trên điện thoại cùng WiFi, nhập PIN vào ca rồi ra ca, giờ ghi đúng; sai 5 lần bị khóa 1 phút; nhân viên thấy lịch ca tuần này của mình.
+5. **Sửa công + lịch sử sửa.**
    - Xong khi: ca thiếu Ra ca hiện ra; sửa xong thì lịch sử có đủ giờ cũ, giờ mới, người sửa, lý do.
-5. **Bảng lương + xuất Excel.**
+6. **Bảng lương + xuất Excel.**
    - Xong khi: tổng lương của 2 nhân viên khớp với cách tính tay; file .xlsx mở được.
-6. **AI Dashboard.** Tham khảo `llm.py` và vòng lặp tool của Cloudy ở `D:\Claudeapp\butler` rồi viết lại trong project này (không import trực tiếp), thêm 5 tool và 4 component workspace.
-   - Xong khi: 5 câu ví dụ ở bảng tool trả lời đúng số; hỏi doanh thu thì AI nói chưa có dữ liệu.
-7. **Chạy thử + demo.**
-   - Xong khi: một người không biết code làm trọn luồng vào ca → ra ca → hỏi AI → xuất lương mà không cần hướng dẫn.
+7. **AI Dashboard.** Tham khảo `llm.py` và vòng lặp tool của Cloudy ở `D:\Claudeapp\butler` rồi viết lại trong project này (không import trực tiếp), thêm 6 tool và 5 component workspace.
+   - Xong khi: 6 câu ví dụ ở bảng tool trả lời đúng số; hỏi "lịch tuần này có vấn đề gì?" thì AI nêu đúng các lỗi; hỏi doanh thu thì AI nói chưa có dữ liệu.
+8. **Chạy thử + demo.**
+   - Xong khi: một người không biết code làm trọn luồng xếp ca → vào ca → ra ca → hỏi AI → xuất lương mà không cần hướng dẫn.
 
-**Bước 8 (sau khi 7 bước lõi chạy ổn): AI nhắc ngày lễ**
+**Bước 9 (sau khi 8 bước lõi chạy ổn): AI nhắc ngày lễ**
 
 - Mỗi sáng, code kiểm tra bảng `ngay_le`; còn 4 ngày tới lễ thì tạo lời nhắc. AI chỉ soạn lời, không tự đoán ngày.
 - Lời nhắc hiện ở Dashboard: nêu ngày lễ, mức tối thiểu 300%, và cho chủ quán chọn phương án: đóng cửa nghỉ lễ, mở cửa giảm người, hoặc mở cửa đủ người; nếu mở cửa thì nhập hệ số lương lễ theo thỏa thuận của quán, gợi ý sẵn 300% theo luật, có thể đặt riêng từng nhân viên.

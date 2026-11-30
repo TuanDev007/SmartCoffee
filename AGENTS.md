@@ -59,12 +59,12 @@ smart-cafe-mini/
 - Chủ quán đăng nhập bằng tài khoản + mật khẩu; nhân viên không đăng nhập web, chỉ dùng PIN ở màn hình quầy.
 - Kiểm tra quyền (chủ quán / nhân viên) ở backend, không chỉ ẩn nút trên giao diện.
 - Bí mật (API key, mật khẩu) để trong `.env`, không viết thẳng vào code. Riêng tài khoản demo `admin01` do script dữ liệu giả tạo (lưu hash), chỉ dùng cho demo.
-- Logic tính lương phải có test tự động (pytest), gồm trường hợp ca thiếu Ra ca và ca đã hủy; test ngày lễ thêm ở bước 8.
+- Logic tính lương phải có test tự động (pytest), gồm trường hợp ca thiếu Ra ca và ca đã hủy; test ngày lễ thêm ở bước 9.
 
 ## 7. Quy tắc cho phần AI
 - Model chạy qua Ollama (`qwen3:8b`, tắt thinking). Phần gọi LLM tách riêng trong một module để sau này đổi sang LLM cloud.
 - Lõi AI tham khảo `llm.py` và vòng lặp tool của Cloudy ở `D:\Claudeapp\butler`, viết lại trong project này; không import trực tiếp từ đó.
 - Tool của AI chỉ ĐỌC dữ liệu qua các hàm của backend, không truy vấn thẳng database.
 - Mọi con số AI trả lời phải lấy từ kết quả tool; không có dữ liệu thì nói rõ là chưa có.
-- Thao tác ghi (bước 8) chỉ được ĐỀ XUẤT; người dùng bấm xác nhận thì backend mới lưu.
-- Workspace chỉ hiển thị component có trong danh mục (`EmployeeTable`, `ShiftTable`, `HoursChart`, `PayrollTable`).
+- Thao tác ghi (bước 9) chỉ được ĐỀ XUẤT; người dùng bấm xác nhận thì backend mới lưu.
+- Workspace chỉ hiển thị component có trong danh mục (`EmployeeTable`, `ShiftTable`, `HoursChart`, `PayrollTable`, `ScheduleCheck`).

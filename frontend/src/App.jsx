@@ -3,6 +3,7 @@ import Login from "./pages/Login.jsx";
 import Layout from "./pages/Layout.jsx";
 import NhanVien from "./pages/NhanVien.jsx";
 import CaiDat from "./pages/CaiDat.jsx";
+import XepCa from "./pages/XepCa.jsx";
 
 export default function App() {
   return (
@@ -11,6 +12,7 @@ export default function App() {
         <Route path="/dang-nhap" element={<Login />} />
         <Route element={<Layout />}>
           <Route path="/nhan-vien" element={<NhanVien />} />
+          <Route path="/xep-ca" element={<XepCa />} />
           <Route path="/cai-dat" element={<CaiDat />} />
         </Route>
         <Route path="*" element={<Navigate to="/nhan-vien" />} />

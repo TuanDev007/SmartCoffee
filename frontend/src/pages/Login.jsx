@@ -25,7 +25,7 @@ export default function Login() {
   return (
     <div className="trang-dang-nhap">
       <form className="card" onSubmit={xuLyDangNhap}>
-        <h1>☕ Smart Cafe mini</h1>
+        <h1>Smart Cafe mini</h1>
         <p className="chu-phu">Đăng nhập tài khoản chủ quán</p>
         <label className="o-nhap">
           Tài khoản

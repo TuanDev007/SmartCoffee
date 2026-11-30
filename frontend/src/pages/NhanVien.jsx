@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { goiApi } from "../api.js";
+import { VI_TRI } from "../viTri.js";
 
 const RONG = { ho_ten: "", sdt: "", vi_tri: "", gia_gio: "" };
 
@@ -156,7 +157,7 @@ export default function NhanVien() {
                   <td>
                     <strong>{nv.ho_ten}</strong>
                   </td>
-                  <td>{nv.vi_tri}</td>
+                  <td>{VI_TRI[nv.vi_tri]}</td>
                   <td>{nv.sdt}</td>
                   <td className="so">{nv.gia_gio?.toLocaleString("vi-VN")}đ</td>
                   <td>
@@ -220,11 +221,18 @@ export default function NhanVien() {
             </label>
             <label className="o-nhap">
               Vị trí
-              <input
+              <select
                 required
                 value={form.vi_tri}
                 onChange={(e) => setForm({ ...form, vi_tri: e.target.value })}
-              />
+              >
+                <option value="">— Chọn vị trí —</option>
+                {Object.entries(VI_TRI).map(([ma, ten]) => (
+                  <option key={ma} value={ma}>
+                    {ten}
+                  </option>
+                ))}
+              </select>
             </label>
             <label className="o-nhap">
               Đơn giá/giờ (VNĐ)

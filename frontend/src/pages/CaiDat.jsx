@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
 import { goiApi } from "../api.js";
 import { HopThoaiPin } from "./NhanVien.jsx";
+import { VI_TRI } from "../viTri.js";
+import { CaMau, NguongKiemTra } from "./CaiDatLich.jsx";
 
 export default function CaiDat() {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       <DoiMatKhau />
       <CapPinMoi />
+      <CaMau />
+      <NguongKiemTra />
     </div>
   );
 }
@@ -68,7 +72,7 @@ function CapPinMoi() {
               <option value="">— Chọn nhân viên đang làm —</option>
               {dangLam.map((nv) => (
                 <option key={nv.id} value={nv.id}>
-                  {nv.ho_ten} ({nv.vi_tri})
+                  {nv.ho_ten} ({VI_TRI[nv.vi_tri]})
                 </option>
               ))}
             </select>

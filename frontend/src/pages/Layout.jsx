@@ -44,10 +44,18 @@ const ICON_DANG_XUAT = (
   </>
 );
 
+const ICON_LICH = (
+  <>
+    <rect x="3" y="4" width="18" height="18" rx="2" />
+    <path d="M16 2v4M8 2v4M3 10h18" />
+  </>
+);
+
 const ICON_MENU = <path d="M3 6h18M3 12h18M3 18h18" />;
 
 const MUC_MENU = [
   { den: "/nhan-vien", ten: "Nhân sự", icon: ICON_NHAN_SU },
+  { den: "/xep-ca", ten: "Xếp ca", icon: ICON_LICH },
   { den: "/cai-dat", ten: "Cài đặt", icon: ICON_CAI_DAT },
 ];
 
@@ -73,7 +81,7 @@ export default function Layout() {
     <div className="khung">
       <nav className={thuGon ? "sidebar thu-gon" : "sidebar"}>
         <div className="sidebar-dau">
-          {!thuGon && <span className="sidebar-ten">☕ Smart Cafe mini</span>}
+          {!thuGon && <span className="sidebar-ten">Smart Cafe mini</span>}
           <button
             className="nut-icon"
             onClick={doiThuGon}

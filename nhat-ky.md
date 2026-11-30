@@ -215,3 +215,59 @@ Câu hỏi gợi ý để tự trả lời:
 
 ### Còn chưa hiểu
 - ...
+
+## 30/11/2026 (bỏ icon tên phần mềm)
+### Đã làm
+- `Layout.jsx` (sidebar) và `Login.jsx` (trang đăng nhập): bỏ icon ☕ trước chữ "Smart Cafe mini".
+- Xem lại trên trình duyệt: sidebar chỉ còn chữ.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Icon ☕ là một ký tự emoji hay một file ảnh? Làm sao biết?
+2. Vì sao phải sửa ở 2 file mới bỏ hết được icon?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 30/11/2026 (đưa xếp ca vào v1)
+### Đã làm
+- `SPEC.md`: thêm chức năng **4. Xếp ca**: ca mẫu, lịch tuần do chủ quán tự xếp, nút Kiểm tra lịch với 5 mục (lệch giờ, trùng/quá giờ, thiếu vị trí, so với chấm công, tổng lương ước tính), ngưỡng chỉnh trong Cài đặt (mặc định 8 giờ/tuần, 8 giờ/ngày, 10 phút), AI giải thích lỗi và gợi ý sửa. Vị trí nhân viên thành danh sách cố định 3 vị trí. Thêm 3 bảng `ca_mau`, `lich_ca`, `cai_dat`; tool `kiem_tra_lich`; component `ScheduleCheck`. Kế hoạch: xếp ca là bước 3 mới, các bước sau lùi 1 (ngày lễ thành bước 9), ước lượng 5–7 tuần. Bỏ "ca làm cố định" khỏi mục Không làm ở v1.
+- `AGENTS.md`: đổi "bước 8" thành "bước 9", thêm `ScheduleCheck` vào danh mục component.
+- Chưa viết code; bước 3 sẽ có kế hoạch riêng.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao các con số kiểm tra lịch phải do code tính, còn AI chỉ giải thích?
+2. Vì sao vị trí phải đổi từ gõ tự do sang danh sách cố định thì mới kiểm tra được "ca thiếu vị trí"?
+3. Bảng `lich_ca` (lịch dự kiến) khác bảng `ca_lam` (chấm công thật) ở chỗ nào?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 30/11/2026 (bước 3: xếp ca + kiểm tra lịch)
+### Đã làm
+- `backend/db.py`: thêm bảng `ca_mau`, `lich_ca`, `cai_dat` (ngưỡng mặc định 8 giờ/tuần, 8 giờ/ngày, 10 phút); `nhan_vien.vi_tri` chỉ nhận `pha_che` / `phuc_vu` / `thu_ngan`.
+- `backend/lich.py` (mới): hàm `kiem_tra_lich()` chạy 5 mục kiểm tra (lệch giờ cùng vị trí, trùng/quá giờ, thiếu vị trí, so với chấm công, tổng lương ước tính) và `kiem_tra_tuan()` đọc dữ liệu tuần từ DB.
+- `backend/test_lich.py` (mới): 9 bài kiểm tra bằng `assert`. Chạy: `.venv\Scripts\python test_lich.py`.
+- `backend/main.py`: API ca mẫu (xem/thêm/sửa/xóa, chặn xóa ca đã có trong lịch), ngưỡng, lịch tuần (xem/thêm/bỏ người), kiểm tra lịch; xóa nhân viên thì xóa luôn lịch của họ.
+- `backend/seed.py`: 3 ca mẫu, lịch xoay vòng 30 ngày + tuần này, chấm công sinh từ lịch (có trễ, về sớm, vắng, thiếu Ra ca); seed tự kiểm tra đủ dữ liệu cho cả 5 mục. Đã xóa `cafe.db` và chạy lại seed (mất nhân viên tự thêm, theo đúng lựa chọn).
+- Frontend: trang **Xếp ca** (`XepCa.jsx`, lưới ca × 7 ngày, chuyển tuần, nút Kiểm tra lịch, card kết quả); Cài đặt thêm card **Ca mẫu** và **Ngưỡng kiểm tra** (`CaiDatLich.jsx`); Nhân sự đổi ô Vị trí thành danh sách chọn (`viTri.js`); sidebar thêm mục Xếp ca.
+- Lỗi đã sửa:
+  - Seed ban đầu chỉ sinh chấm công cho ngày trước hôm nay, nên ca đã kết thúc trong hôm nay bị báo "vắng". Đã sửa sang sinh theo ca đã kết thúc.
+  - Card đứng sau (có `backdrop-filter`) vẽ đè lên hộp thoại. Đã thêm `z-index` cho lớp phủ.
+- Chạy thử trên trình duyệt: xếp/bỏ người, kiểm tra lịch, sửa ca mẫu, sửa nhân viên. Tổng lương ước tính khớp tính tay (Huy 42 giờ × 26.000 = 1.092.000đ).
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao tách `kiem_tra_lich()` (không đọc DB) khỏi `kiem_tra_tuan()` (đọc DB) thì viết test dễ hơn?
+2. Ràng buộc `UNIQUE (ngay, ca_mau_id, nhan_vien_id)` trong bảng `lich_ca` chặn được điều gì?
+3. Vì sao chỉ so lịch với chấm công cho những ca đã kết thúc?
+
+- ...
+
+### Còn chưa hiểu
+- ...

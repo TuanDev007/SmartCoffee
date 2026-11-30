@@ -2,7 +2,7 @@
 Tạo và kết nối database SQLite cho Smart Cafe mini.
 
 File database nằm ở backend/cafe.db (không commit, xem .gitignore).
-Có 8 bảng theo SPEC.md mục "Mô hình dữ liệu".
+Có 11 bảng theo SPEC.md mục "Mô hình dữ liệu".
 """
 
 import sqlite3
@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS nhan_vien (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     ho_ten TEXT NOT NULL,
     sdt TEXT,
-    vi_tri TEXT NOT NULL,
+    vi_tri TEXT NOT NULL CHECK (vi_tri IN ('pha_che', 'phuc_vu', 'thu_ngan')),
     pin_hash TEXT NOT NULL,
     trang_thai TEXT NOT NULL CHECK (trang_thai IN ('dang_lam', 'nghi')),
     ngay_vao TEXT NOT NULL
@@ -96,11 +96,47 @@ CREATE TABLE IF NOT EXISTS thong_bao (
     tao_luc TEXT NOT NULL,
     da_xem INTEGER NOT NULL DEFAULT 0
 );
+
+-- Ca mẫu chủ quán khai trong Cài đặt; giờ dạng "HH:MM", không có ca qua nửa đêm
+CREATE TABLE IF NOT EXISTS ca_mau (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ten TEXT NOT NULL,
+    gio_bat_dau TEXT NOT NULL,
+    gio_ket_thuc TEXT NOT NULL,
+    can_pha_che INTEGER NOT NULL DEFAULT 0 CHECK (can_pha_che >= 0),
+    can_phuc_vu INTEGER NOT NULL DEFAULT 0 CHECK (can_phuc_vu >= 0),
+    can_thu_ngan INTEGER NOT NULL DEFAULT 0 CHECK (can_thu_ngan >= 0),
+    CHECK (gio_ket_thuc > gio_bat_dau)
+);
+
+-- Một dòng = một người được xếp vào một ca của một ngày
+CREATE TABLE IF NOT EXISTS lich_ca (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ngay TEXT NOT NULL,
+    ca_mau_id INTEGER NOT NULL REFERENCES ca_mau(id),
+    nhan_vien_id INTEGER NOT NULL REFERENCES nhan_vien(id),
+    UNIQUE (ngay, ca_mau_id, nhan_vien_id)
+);
+
+-- Ngưỡng kiểm tra lịch, chủ quán chỉnh trong Cài đặt
+CREATE TABLE IF NOT EXISTS cai_dat (
+    khoa TEXT PRIMARY KEY,
+    gia_tri INTEGER NOT NULL
+);
+
+-- Giá trị mặc định theo SPEC; OR IGNORE để không ghi đè khi chủ quán đã sửa
+INSERT OR IGNORE INTO cai_dat (khoa, gia_tri) VALUES
+    ('lech_gio_tuan', 8),
+    ('gio_toi_da_ngay', 8),
+    ('phut_tre_cho_phep', 10);
 """
+
+# Vị trí cố định: mã lưu trong DB -> tên hiện trên giao diện
+VI_TRI = {"pha_che": "Pha chế", "phuc_vu": "Phục vụ", "thu_ngan": "Thu ngân"}
 
 
 def init_db() -> None:
-    """Tạo đủ 8 bảng nếu chưa có."""
+    """Tạo đủ 11 bảng nếu chưa có, kèm ngưỡng mặc định."""
     conn = get_connection()
     try:
         conn.executescript(SCHEMA)

@@ -4,7 +4,8 @@ Backend FastAPI cho Smart Cafe mini — bước 2 (đăng nhập + quản lý nh
 
 import secrets
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from datetime import date
+from typing import Literal, Optional
 
 from fastapi import Cookie, Depends, FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -19,6 +20,7 @@ from auth import (
     xoa_phien,
 )
 from db import get_connection
+from lich import doc_nguong, kiem_tra_tuan
 
 VN_TZ = timezone(timedelta(hours=7))
 
@@ -124,7 +126,7 @@ def doi_mat_khau(data: DoiMatKhauInput, tai_khoan_id: int = Depends(yeu_cau_dang
 class NhanVienInput(BaseModel):
     ho_ten: str
     sdt: str = ""
-    vi_tri: str
+    vi_tri: Literal["pha_che", "phuc_vu", "thu_ngan"]  # vị trí cố định theo SPEC
     gia_gio: int
     # Không có ô PIN: hệ thống tự sinh PIN khi thêm mới
 
@@ -132,7 +134,7 @@ class NhanVienInput(BaseModel):
 class SuaNhanVienInput(BaseModel):
     ho_ten: str
     sdt: str = ""
-    vi_tri: str
+    vi_tri: Literal["pha_che", "phuc_vu", "thu_ngan"]
     trang_thai: str  # 'dang_lam' hoặc 'nghi'
     # Đổi PIN không làm ở đây mà qua API cấp PIN mới (trang Cài đặt)
 
@@ -268,6 +270,7 @@ def xoa_nhan_vien(nhan_vien_id: int, _: int = Depends(yeu_cau_dang_nhap)):
                 status_code=400,
                 detail="Nhân viên đã có công, không xóa được — chỉ có thể đánh dấu nghỉ việc",
             )
+        conn.execute("DELETE FROM lich_ca WHERE nhan_vien_id = ?", (nhan_vien_id,))
         conn.execute("DELETE FROM don_gia WHERE nhan_vien_id = ?", (nhan_vien_id,))
         cur = conn.execute("DELETE FROM nhan_vien WHERE id = ?", (nhan_vien_id,))
         if cur.rowcount == 0:
@@ -304,5 +307,215 @@ def doi_don_gia(nhan_vien_id: int, data: DonGiaInput, _: int = Depends(yeu_cau_d
         )
         conn.commit()
         return {"ok": True}
+    finally:
+        conn.close()
+
+
+# ---------- Ca mẫu ----------
+
+
+class CaMauInput(BaseModel):
+    ten: str
+    gio_bat_dau: str  # "HH:MM"
+    gio_ket_thuc: str
+    can_pha_che: int = 0
+    can_phuc_vu: int = 0
+    can_thu_ngan: int = 0
+
+
+def _kiem_tra_ca_mau(data: CaMauInput) -> None:
+    if not data.ten.strip():
+        raise HTTPException(status_code=400, detail="Tên ca không được trống")
+    for gio in (data.gio_bat_dau, data.gio_ket_thuc):
+        try:
+            datetime.strptime(gio, "%H:%M")
+        except ValueError:
+            raise HTTPException(status_code=400, detail=f"Giờ '{gio}' không đúng dạng HH:MM")
+    # So chuỗi "HH:MM" được vì luôn đủ 2 chữ số; không cho ca qua nửa đêm
+    if data.gio_ket_thuc <= data.gio_bat_dau:
+        raise HTTPException(status_code=400, detail="Giờ kết thúc phải sau giờ bắt đầu")
+    if min(data.can_pha_che, data.can_phuc_vu, data.can_thu_ngan) < 0:
+        raise HTTPException(status_code=400, detail="Số người cần không được âm")
+
+
+@app.get("/api/ca-mau")
+def danh_sach_ca_mau(_: int = Depends(yeu_cau_dang_nhap)):
+    conn = get_connection()
+    try:
+        return [dict(r) for r in conn.execute("SELECT * FROM ca_mau ORDER BY gio_bat_dau")]
+    finally:
+        conn.close()
+
+
+@app.post("/api/ca-mau")
+def them_ca_mau(data: CaMauInput, _: int = Depends(yeu_cau_dang_nhap)):
+    _kiem_tra_ca_mau(data)
+    conn = get_connection()
+    try:
+        cur = conn.execute(
+            "INSERT INTO ca_mau (ten, gio_bat_dau, gio_ket_thuc, can_pha_che, can_phuc_vu, can_thu_ngan) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (data.ten.strip(), data.gio_bat_dau, data.gio_ket_thuc,
+             data.can_pha_che, data.can_phuc_vu, data.can_thu_ngan),
+        )
+        conn.commit()
+        return {"id": cur.lastrowid}
+    finally:
+        conn.close()
+
+
+@app.put("/api/ca-mau/{ca_mau_id}")
+def sua_ca_mau(ca_mau_id: int, data: CaMauInput, _: int = Depends(yeu_cau_dang_nhap)):
+    _kiem_tra_ca_mau(data)
+    conn = get_connection()
+    try:
+        cur = conn.execute(
+            "UPDATE ca_mau SET ten=?, gio_bat_dau=?, gio_ket_thuc=?, can_pha_che=?, can_phuc_vu=?, "
+            "can_thu_ngan=? WHERE id=?",
+            (data.ten.strip(), data.gio_bat_dau, data.gio_ket_thuc,
+             data.can_pha_che, data.can_phuc_vu, data.can_thu_ngan, ca_mau_id),
+        )
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Không tìm thấy ca mẫu")
+        conn.commit()
+        return {"ok": True}
+    finally:
+        conn.close()
+
+
+@app.delete("/api/ca-mau/{ca_mau_id}")
+def xoa_ca_mau(ca_mau_id: int, _: int = Depends(yeu_cau_dang_nhap)):
+    conn = get_connection()
+    try:
+        dang_dung = conn.execute(
+            "SELECT COUNT(*) FROM lich_ca WHERE ca_mau_id = ?", (ca_mau_id,)
+        ).fetchone()[0]
+        if dang_dung > 0:
+            raise HTTPException(status_code=400, detail="Ca mẫu đã có trong lịch, không xóa được")
+        cur = conn.execute("DELETE FROM ca_mau WHERE id = ?", (ca_mau_id,))
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Không tìm thấy ca mẫu")
+        conn.commit()
+        return {"ok": True}
+    finally:
+        conn.close()
+
+
+# ---------- Ngưỡng kiểm tra lịch ----------
+
+
+class NguongInput(BaseModel):
+    lech_gio_tuan: int
+    gio_toi_da_ngay: int
+    phut_tre_cho_phep: int
+
+
+@app.get("/api/cai-dat/nguong")
+def xem_nguong(_: int = Depends(yeu_cau_dang_nhap)):
+    conn = get_connection()
+    try:
+        return doc_nguong(conn)
+    finally:
+        conn.close()
+
+
+@app.put("/api/cai-dat/nguong")
+def sua_nguong(data: NguongInput, _: int = Depends(yeu_cau_dang_nhap)):
+    gia_tri = data.model_dump()
+    if min(gia_tri.values()) <= 0:
+        raise HTTPException(status_code=400, detail="Các ngưỡng phải lớn hơn 0")
+    conn = get_connection()
+    try:
+        for khoa, so in gia_tri.items():
+            conn.execute("UPDATE cai_dat SET gia_tri = ? WHERE khoa = ?", (so, khoa))
+        conn.commit()
+        return {"ok": True}
+    finally:
+        conn.close()
+
+
+# ---------- Lịch ca ----------
+
+
+def _thu_hai(ngay_bat_ky: str) -> date:
+    """Nhận một ngày "YYYY-MM-DD", trả về thứ Hai của tuần chứa ngày đó."""
+    try:
+        ngay = date.fromisoformat(ngay_bat_ky)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Ngày phải có dạng YYYY-MM-DD")
+    return ngay - timedelta(days=ngay.weekday())
+
+
+@app.get("/api/lich-ca")
+def xem_lich_tuan(tu: str, _: int = Depends(yeu_cau_dang_nhap)):
+    """Lịch của tuần chứa ngày `tu` (tuần bắt đầu từ thứ Hai)."""
+    thu_hai = _thu_hai(tu)
+    chu_nhat = thu_hai + timedelta(days=6)
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            "SELECT lc.id, lc.ngay, lc.ca_mau_id, lc.nhan_vien_id, nv.ho_ten, nv.vi_tri, nv.trang_thai "
+            "FROM lich_ca lc JOIN nhan_vien nv ON nv.id = lc.nhan_vien_id "
+            "WHERE lc.ngay BETWEEN ? AND ? ORDER BY lc.ngay, nv.ho_ten",
+            (thu_hai.isoformat(), chu_nhat.isoformat()),
+        ).fetchall()
+        return {"thu_hai": thu_hai.isoformat(), "lich": [dict(r) for r in rows]}
+    finally:
+        conn.close()
+
+
+class XepCaInput(BaseModel):
+    ngay: str
+    ca_mau_id: int
+    nhan_vien_id: int
+
+
+@app.post("/api/lich-ca")
+def xep_ca(data: XepCaInput, _: int = Depends(yeu_cau_dang_nhap)):
+    _thu_hai(data.ngay)  # chỉ để kiểm tra đúng dạng ngày
+    conn = get_connection()
+    try:
+        nv = conn.execute(
+            "SELECT trang_thai FROM nhan_vien WHERE id = ?", (data.nhan_vien_id,)
+        ).fetchone()
+        if nv is None or nv["trang_thai"] != "dang_lam":
+            raise HTTPException(status_code=400, detail="Chỉ xếp ca cho nhân viên đang làm")
+        if conn.execute("SELECT 1 FROM ca_mau WHERE id = ?", (data.ca_mau_id,)).fetchone() is None:
+            raise HTTPException(status_code=404, detail="Không tìm thấy ca mẫu")
+        da_co = conn.execute(
+            "SELECT 1 FROM lich_ca WHERE ngay = ? AND ca_mau_id = ? AND nhan_vien_id = ?",
+            (data.ngay, data.ca_mau_id, data.nhan_vien_id),
+        ).fetchone()
+        if da_co:
+            raise HTTPException(status_code=400, detail="Nhân viên này đã có trong ca này")
+        cur = conn.execute(
+            "INSERT INTO lich_ca (ngay, ca_mau_id, nhan_vien_id) VALUES (?, ?, ?)",
+            (data.ngay, data.ca_mau_id, data.nhan_vien_id),
+        )
+        conn.commit()
+        return {"id": cur.lastrowid}
+    finally:
+        conn.close()
+
+
+@app.delete("/api/lich-ca/{lich_ca_id}")
+def bo_khoi_ca(lich_ca_id: int, _: int = Depends(yeu_cau_dang_nhap)):
+    conn = get_connection()
+    try:
+        cur = conn.execute("DELETE FROM lich_ca WHERE id = ?", (lich_ca_id,))
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Không tìm thấy mục lịch")
+        conn.commit()
+        return {"ok": True}
+    finally:
+        conn.close()
+
+
+@app.get("/api/lich-ca/kiem-tra")
+def kiem_tra_lich_tuan(tu: str, _: int = Depends(yeu_cau_dang_nhap)):
+    """Chạy 5 mục kiểm tra cho tuần chứa ngày `tu`."""
+    conn = get_connection()
+    try:
+        return kiem_tra_tuan(conn, _thu_hai(tu))
     finally:
         conn.close()
