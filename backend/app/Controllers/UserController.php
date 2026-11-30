@@ -12,7 +12,7 @@ use App\Core\Validator;
 use App\Models\User;
 
 /**
- * Admin quản lý tài khoản (api-contract đợt 2; D-04, D-64).
+ * Admin quản lý tài khoản (D-04, D-64). Manager xem danh sách và sửa họ tên nhân viên vận hành (D-81, D-82).
  * Không có đăng ký, không xóa tài khoản, chỉ khóa.
  */
 final class UserController
@@ -25,6 +25,30 @@ final class UserController
     public function index(Request $request): void
     {
         Response::json(User::all());
+    }
+
+    /** GET /api/management/staff */
+    public function staffDirectory(Request $request): void
+    {
+        Response::json(User::operationalStaff());
+    }
+
+    /** PATCH /api/management/staff/{id} */
+    public function renameStaff(Request $request): void
+    {
+        $body = $request->json();
+        $validator = new Validator($body);
+        $full_name = $validator->string('full_name', required: true, max: 100);
+        if (array_diff(array_keys($body), ['full_name']) !== []) {
+            $validator->fail('_', 'Chỉ được cập nhật trường họ tên.');
+        }
+        $validator->throwIfFailed();
+
+        $staff = User::renameOperationalStaff((int) $request->param('id'), $full_name);
+        if ($staff === null) {
+            throw HttpException::notFound('Không tìm thấy tài khoản nhân viên vận hành.');
+        }
+        Response::json($staff);
     }
 
     /** POST /api/users */

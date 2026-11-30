@@ -15,6 +15,7 @@ use App\Controllers\InvoiceController;
 use App\Controllers\MenuController;
 use App\Controllers\OrderController;
 use App\Controllers\ProductController;
+use App\Controllers\RevenueReportController;
 use App\Controllers\ServiceController;
 use App\Controllers\ShiftController;
 use App\Controllers\TableController;
@@ -81,3 +82,10 @@ $router->patch('/api/vouchers/{id}', [VoucherController::class, 'update'], ['rol
 // Đợt 8: Hóa đơn
 $router->get('/api/orders/{id}/invoice', [InvoiceController::class, 'show'], ['roles' => ['waiter', 'cashier', 'manager']]);
 $router->post('/api/orders/{id}/invoice/print', [InvoiceController::class, 'recordPrint'], ['roles' => ['waiter', 'cashier', 'manager']]);
+
+// Đợt 9: Báo cáo doanh thu (D-80)
+$router->get('/api/reports/revenue', [RevenueReportController::class, 'show'], ['roles' => ['manager']]);
+
+// Đợt 10: Tài khoản nhân viên vận hành (D-81, D-82)
+$router->get('/api/management/staff', [UserController::class, 'staffDirectory'], ['roles' => ['manager']]);
+$router->patch('/api/management/staff/{id}', [UserController::class, 'renameStaff'], ['roles' => ['manager']]);

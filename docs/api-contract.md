@@ -1,6 +1,6 @@
 # SmartCoffee: Hợp đồng API và dữ liệu
 
-**Trạng thái: API đợt 1 đến 8 đã duyệt.** Đợt 7 và 8 gồm điều chỉnh món, hóa đơn và danh sách hóa đơn trong tổng kết ca (D-74 đến D-77).
+**Trạng thái: API đợt 1 đến 10 đã duyệt.** Đợt 7 và 8 gồm điều chỉnh món, hóa đơn và danh sách hóa đơn trong tổng kết ca (D-74 đến D-77).
 
 **Chỉ PM hiện tại được phê duyệt thay đổi hợp đồng API và database schema** (D-22, D-73). Thành viên và AI có thể phát hiện vấn đề và đề xuất thay đổi theo mục 6.
 
@@ -98,8 +98,8 @@ Các endpoint đợt 1 đến 8 dưới đây đã duyệt.
 Ảnh món: chưa đặc tả, làm sau đợt 5.
 
 **`GET /api/tables`**: waiter, cashier, manager.
-- Lọc `?area_id=`. Mặc định trả khu vực và bàn đang bật (`is_active = true`), kèm trạng thái tính từ lượt khách đang mở [D-31, D-41].
-- Hỗ trợ `?include_inactive=1` (chỉ `manager`; `waiter` truyền lên trả `403 FORBIDDEN`) [D-67]: trả thêm cả bàn đã tắt (`is_active = false`), đồng thời bổ sung `sort_order` cho khu vực và `sort_order`, `is_active` cho từng bàn.
+- Lọc `?area_id=`. Mặc định trả các khu vực phù hợp bộ lọc, kể cả khu vực chưa có bàn đang bật. Trong mỗi khu vực chỉ trả bàn đang bật (`is_active = true`), kèm trạng thái tính từ lượt khách đang mở [D-31, D-41, D-79].
+- Hỗ trợ `?include_inactive=1` (chỉ `manager`; `waiter` truyền lên trả `403 FORBIDDEN`) [D-67]: trả thêm cả bàn đã tắt (`is_active = false`), đồng thời bổ sung `sort_order` cho khu vực và `sort_order`, `is_active` cho từng bàn. Trạng thái bật/tắt áp dụng theo từng bàn [D-79].
 - 200 (mặc định):
   ```json
   { "data": [ { "id": 1, "name": "Tầng trệt", "tables": [
@@ -109,7 +109,7 @@ Các endpoint đợt 1 đến 8 dưới đây đã duyệt.
 - 200 khi có `?include_inactive=1` (chỉ `manager`): mỗi khu vực có thêm `"sort_order": 1`, mỗi bàn có thêm `"sort_order": 1, "is_active": true`.
 - Không có số khách [D-10].
 
-**Quản lý khu vực và bàn** (manager [D-64]): `POST /api/table-areas` (`name, sort_order`), `PATCH /api/table-areas/{id}`, `POST /api/tables` (`area_id, code, sort_order`), `PATCH /api/tables/{id}` (`area_id, code, sort_order, is_active`). 409 `CODE_TAKEN`; không tắt được bàn đang có khách (409 `TABLE_OCCUPIED`).
+**Quản lý khu vực và bàn** (manager [D-64]): `POST /api/table-areas` (`name, sort_order`), `PATCH /api/table-areas/{id}` (`name, sort_order`), `POST /api/tables` (`area_id, code, sort_order`), `PATCH /api/tables/{id}` (`area_id, code, sort_order, is_active`). 409 `CODE_TAKEN`; không tắt được bàn đang có khách (409 `TABLE_OCCUPIED`).
 
 ### Đợt 4: Ca thu ngân
 
@@ -244,7 +244,7 @@ Thanh toán xong mới có đơn; tạo đơn, món, tiền, lượt bàn, hóa 
 ### Đợt 7: Manager xử lý sau thanh toán và quản lý voucher
 
 **`GET /api/orders`** (đã duyệt, D-74): manager.
-- Lọc `?shift_id=&status=&code=`. Nếu không truyền `shift_id`, mặc định lọc theo ca đang mở (`shifts.status = 'open'`; chưa có ca mở thì trả `[]`), sắp xếp mới nhất trước (`paid_at DESC`).
+- Lọc `?shift_id=&status=&code=`. Nếu không truyền `shift_id`, mặc định lọc theo ca đang mở (`shifts.status = 'open'`; chưa có ca mở thì trả `[]`), sắp xếp mới nhất trước (`paid_at DESC`). Bộ lọc mã đơn áp dụng trong ca được chọn hoặc ca đang mở [D-79].
 - 200: danh sách đơn gồm `id, code, order_type, table, shift_id, status, subtotal, discount, total, net_amount, paid_at, item_count`.
 
 #### Hủy hoặc đổi từng món (đã duyệt, D-76)
@@ -309,6 +309,26 @@ Quyền `manager` [D-43, D-48, D-57].
 - Bộ đếm ghi nhận yêu cầu in từ ứng dụng. Trình duyệt và máy in xử lý việc in giấy.
 - 200: `{ "data": { "invoice_no": "HD-1611-001", "print_count": 2, "last_printed_at": "2026-11-16T08:06:00+07:00" } }`.
 
+### Đợt 9 (đã duyệt, D-80): Doanh thu của quán
+
+**`GET /api/reports/revenue`**: manager.
+- Query `?period=day|week|month&date=YYYY-MM-DD`. Mặc định `period=day` và `date` là ngày hiện tại tại Việt Nam. Ngày tham chiếu phải hợp lệ. Kỳ không hợp lệ hoặc nằm ngoài phạm vi ngày hỗ trợ trả 422 `VALIDATION_ERROR`.
+- `start_date` và `end_date` là ngày đầu và cuối kỳ, tính cả hai ngày. Tuần từ thứ Hai đến Chủ nhật. Tháng theo lịch dương.
+- Báo cáo lấy các dòng `payment_transactions` có `created_at` trong kỳ theo giờ Việt Nam, gồm tiền mặt và chuyển khoản. `sales` cộng các dòng `payment` (tiền thanh toán ban đầu sau voucher), `extra_charges` cộng các dòng `extra_charge` và `refunds` cộng các dòng `refund`. `net_revenue = sales + extra_charges - refunds` và có thể âm.
+- 200: `{ "data": { "period": "day", "date": "2026-11-16", "start_date": "2026-11-16", "end_date": "2026-11-16", "sales": 135000, "extra_charges": 0, "refunds": 42000, "net_revenue": 93000 } }`. Các số tiền là số nguyên VND. Kỳ không có giao dịch trả bốn số tiền bằng 0.
+
+### Đợt 10 (đã duyệt, D-81, D-82): Tài khoản nhân viên vận hành
+
+**`GET /api/management/staff`**: manager.
+- Đọc tài khoản hiện có thuộc các vai trò `cashier`, `waiter` và `barista`. Gồm cả tài khoản đã khóa. Sắp xếp theo vai trò, họ tên và mã nhân viên.
+- 200: `{ "data": [ { "id": 3, "staff_code": "TN01", "full_name": "Minh", "role": "cashier", "is_active": true } ] }`. Trả danh sách rỗng nếu chưa có nhân viên thuộc các vai trò trên. `is_active` là quyền đăng nhập của tài khoản.
+- Chỉ trả các trường trong ví dụ. API đợt 2 dành cho Admin quản trị tài khoản.
+
+**`PATCH /api/management/staff/{id}`**: manager [D-82], dùng CSRF theo quy ước chung.
+- Request chỉ nhận `{ "full_name": "Nguyễn Văn Minh" }`. Họ tên được cắt khoảng trắng hai đầu, bắt buộc có nội dung và tối đa 100 ký tự. Dữ liệu sai hoặc có trường khác trả 422 `VALIDATION_ERROR`.
+- Tài khoản đích phải đang thuộc vai trò `cashier`, `waiter` hoặc `barista`. ID ngoài phạm vi hoặc không tồn tại trả 404 `NOT_FOUND`.
+- 200: trả bản ghi nhân viên sau cập nhật, cùng cấu trúc một dòng trong `GET /api/management/staff`.
+
 ## 3. Quy tắc tương thích frontend và backend
 
 - Frontend **không tự định nghĩa endpoint**. Cần endpoint thì đề xuất theo mục 6.
@@ -324,7 +344,7 @@ Quyền `manager` [D-43, D-48, D-57].
 
 ## 5. Trạng thái các đợt sau (Đề xuất ở mục 2)
 
-- Đợt 7 và 8 đã được duyệt theo D-74 đến D-77.
+- Đợt 7 và 8 đã được duyệt theo D-74 đến D-77. Đợt 9 đã được duyệt theo D-80. Đợt 10 đã được duyệt theo D-81 và D-82.
 
 ## 6. Quy trình đề xuất và phê duyệt thay đổi
 

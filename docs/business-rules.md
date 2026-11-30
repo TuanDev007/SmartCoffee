@@ -87,12 +87,15 @@ Bản đặc tả chức năng đầy đủ và tiến độ: [dac-ta-chuc-nang-
   - tiền chuyển khoản, được hệ thống ghi nhận vào ca làm.
 
 ### 2.6b Quyền chi tiết (D-64)
-- **Pha chế** xem hàng chờ và đổi trạng thái món; **phục vụ** xác nhận "Đã mang ra"; **manager** quản lý món, danh mục, khu vực, bàn (từ P-01; phần "xem báo cáo" của P-01 bỏ theo D-59).
+- **Pha chế** xem hàng chờ và đổi trạng thái món; **phục vụ** xác nhận "Đã mang ra"; **manager** quản lý món, danh mục, khu vực, bàn (từ P-01). Quyền xem doanh thu theo D-80.
 - **Không có đăng ký**; admin tạo tài khoản cho nhân viên (từ P-02).
+- **Manager được xem danh sách nhân viên vận hành** gồm thu ngân, phục vụ và pha chế. Danh sách dùng tài khoản SmartCoffee và hiển thị mã nhân viên, họ tên, bộ phận và trạng thái tài khoản. Manager được sửa họ tên của ba nhóm trên trong Cài đặt. Admin quản trị tài khoản, gồm tạo, sửa họ tên, đổi vai trò, đổi mật khẩu và khóa hoặc mở khóa (D-81, D-82).
 - **Màn đăng nhập không chọn vai trò**; vai trò lấy theo tài khoản (từ P-03).
 
 ### 2.7 Phạm vi bản 1
-- **Bản 1 không làm dashboard hay báo cáo cho manager.** Chỉ có tổng kết ca của thu ngân (D-59).
+- **Manager có báo cáo doanh số và doanh thu thực thu của quán theo ngày, tuần hoặc tháng** (D-80, mở rộng D-59). Tuần từ thứ Hai đến Chủ nhật theo giờ Việt Nam.
+- **Doanh số** là tổng tiền thanh toán ban đầu sau voucher. **Doanh thu thực thu** là doanh số cộng tiền thu thêm rồi trừ tiền hoàn. Mỗi giao dịch được tính theo thời điểm ghi nhận của chính giao dịch. Khoản hoàn lớn hơn số tiền thu trong kỳ có thể làm thực thu âm.
+- Tổng kết ca của thu ngân tiếp tục theo D-32 và D-49.
 
 ### 2.8 Giao diện (ảnh hưởng nghiệp vụ)
 - Thẻ bàn không hiện số khách, không có màn hỏi số khách (D-10).
@@ -124,7 +127,7 @@ Q-11 đã được PM chốt ngày 17/11 (D-62). Hiện không còn câu hỏi m
 ## 6. Ngoài phạm vi bản 1 (đã chốt)
 
 - **Không làm:** chuỗi chi nhánh, VAT, sổ quỹ hoặc kế toán, đặt bàn VIP và phòng VIP, giảm giá thành viên VIP, tích hợp GrabFood (D-08).
-- **Phát triển sau:** quản lý nhân sự, xếp lịch làm, chấm công (D-37); thanh toán thẻ (D-39).
+- **Phát triển sau:** nghiệp vụ nhân sự, xếp lịch làm, chấm công (D-37). Danh sách nhân viên và sửa họ tên thuộc phạm vi bản 1 theo D-81 và D-82. Thanh toán thẻ phát triển sau (D-39).
 
 Ca làm của thu ngân, màn kết ca và voucher do manager tạo **nằm trong phạm vi bản 1** (D-32, D-43).
 
@@ -194,7 +197,7 @@ Chỉ ghi **Đã chốt** khi có lời của PM hoặc PM duyệt một nội d
 | D-56 | 17/11 | Nghiệp vụ | Ngọt, đắng: Ít / Bình thường / Nhiều; đá: Không đá / Ít / Bình thường / Nhiều | Đã chốt | PM, 17/11 20:53 |
 | D-57 | 17/11 | Nghiệp vụ | Mỗi đơn tối đa một voucher; chưa có trần giảm, chưa có điều kiện đơn tối thiểu | Đã chốt | PM, 17/11 20:53 |
 | D-58 | 17/11 | Nghiệp vụ | Món có trạng thái Tạm hết và Ngừng bán (thay P-09) | Đã chốt | PM, 17/11 20:53 |
-| D-59 | 17/11 | Phạm vi | Bản 1 không làm dashboard, báo cáo cho manager | Đã chốt | PM, 17/11 20:53 |
+| D-59 | 17/11 | Phạm vi | Bản 1 không làm dashboard, báo cáo cho manager | Mở rộng phạm vi báo cáo doanh thu tại D-80 | PM, 17/11 20:53 |
 | D-60 | 17/11 | Nghiệp vụ | Hủy, đổi một món trong đơn có voucher: hoàn hoặc tính chênh lệch theo giá món sau giảm | Đã chốt | PM, 17/11 20:58 |
 | D-61 | 17/11 | Nghiệp vụ | Thu ngân bán mang đi; phục vụ bán tại bàn và trả bàn | Đã chốt | PM, 17/11 20:58 |
 | D-62 | 17/11 | Nghiệp vụ | Khoản hoàn, thu thêm ghi theo cách thực tế đưa hoặc nhận tiền | Đã chốt | PM, 17/11 20:59 |
@@ -202,7 +205,7 @@ Chỉ ghi **Đã chốt** khi có lời của PM hoặc PM duyệt một nội d
 | D-65 | 18/11 | API | Duyệt đặc tả API đợt 1 đến 5 trong api-contract.md | Đã chốt | PM, 18/11 09:20 |
 | D-66 | 18/11 | Schema | Thêm `orders.client_request_id` (UNIQUE) để chống thanh toán trùng | Đã chốt | PM, 18/11 09:20 |
 | D-63 | 17/11 | Quy trình | Xóa `docs/04-api.md`. AI được viết đề xuất API vào `api-contract.md` theo từng đợt; chỉ endpoint PM duyệt mới là hợp đồng (thay D-21) | Đã chốt | PM, 17/11 21:18 |
-| D-67 | 24/11 | API | Bổ sung `?include_inactive=1` cho `GET /api/tables` (chỉ `manager`), trả kèm `sort_order` và `is_active` của khu vực và bàn | Đã chốt | PM, 24/11 |
+| D-67 | 24/11 | API | Bổ sung `?include_inactive=1` cho `GET /api/tables` (chỉ `manager`), trả kèm `sort_order` và `is_active` của khu vực và bàn | Đã chốt, làm rõ tại D-79 | PM, 24/11 |
 | D-68 | 24/11 | Kỹ thuật | Frontend và backend chạy chung một Origin (Apache XAMPP hoặc dev-router cục bộ), không mở CORS | Đã chốt | PM, 24/11 |
 | D-69 | 24/11 | Quy trình | Chốt bảng phân công thư mục trong `AGENTS.md`; giao diện Admin quản lý tài khoản (`/api/users`) đặt trong `frontend/quan-ly/` | Đã chốt | PM, 24/11 |
 | D-70 | 29/11 | Nghiệp vụ | Chặn kết ca khi tiền mặt dự kiến âm, báo lý do và giữ ca mở để đối soát | Đã chốt | PM, 29/11 |
@@ -214,5 +217,9 @@ Chỉ ghi **Đã chốt** khi có lời của PM hoặc PM duyệt một nội d
 | D-76 | 29/11 | Nghiệp vụ và API | Duyệt hủy hoặc đổi từng món. Giữ cố định phần giảm của từng dòng món gốc. Món thay thế tính theo giá đã ghi nhận lúc đổi | Đã chốt | PM, 29/11 |
 | D-77 | 29/11 | API | Duyệt hóa đơn đợt 8 (P-11), gồm xem và in lại hóa đơn 80 mm. Thu ngân có danh sách hóa đơn trong tổng kết ca của mình | Đã chốt | PM, 29/11 |
 | D-78 | 29/11 | Nghiệp vụ và API | Mở rộng D-61: thu ngân bán tại quán, chọn bàn cho khách và báo cho phục vụ biết bàn sau thanh toán | Đã chốt | Người phụ trách, phiên làm việc hiện tại |
+| D-79 | 30/11 | API | Chỉ bật/tắt từng bàn. Khu vực chỉ có tên và thứ tự, làm rõ D-67. Manager tiếp tục tra cứu đơn theo ca theo D-74. | Đã chốt | PM, phiên làm việc ngày 30/11 |
+| D-80 | 30/11 | Nghiệp vụ và API | Bổ sung báo cáo doanh số sau voucher và doanh thu thực thu theo ngày giao dịch cho manager. Duyệt API chỉ đọc theo ngày, tuần và tháng, giờ Việt Nam. | Đã chốt | PM, phiên làm việc ngày 30/11 |
+| D-81 | 30/11 | Nghiệp vụ và API | Duyệt mục Nhân viên cho manager và API chỉ đọc danh sách thu ngân, phục vụ, pha chế từ tài khoản SmartCoffee. Admin tiếp tục quản trị tài khoản. | Mở rộng tại D-82 | PM, phiên làm việc ngày 30/11 |
+| D-82 | 30/11 | Nghiệp vụ và API | Duyệt Cài đặt tài khoản trong Quản lý. Manager chỉ sửa họ tên của thu ngân, phục vụ và pha chế. Admin giữ quyền quản trị tài khoản. Bổ sung ID vào danh sách và duyệt API sửa họ tên riêng cho manager. | Đã chốt | PM, phiên làm việc ngày 30/11 |
 
 Ghi chú: không có mã D-27.

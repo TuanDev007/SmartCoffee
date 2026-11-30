@@ -34,6 +34,81 @@ async function login(username) {
 const [cashier, waiter, barista, manager] = await Promise.all(
   ['thungan.01', 'phucvu.01', 'phache.01', 'quanly.01'].map(login),
 );
+const staffPath = '/management/staff';
+const admin = await login('admin');
+const readStaff = async () => (await request('GET', staffPath, { session: manager })).data;
+assert.deepEqual((await readStaff()).map((person) => [person.role, person.staff_code]), [
+  ['cashier', 'TN01'], ['waiter', 'PV01'], ['barista', 'PC01'],
+]);
+await request('GET', staffPath, { status: 401, code: 'AUTH_REQUIRED' });
+for (const session of [admin, cashier, waiter, barista]) {
+  await request('GET', staffPath, { session, status: 403, code: 'FORBIDDEN' });
+}
+await request('GET', '/users', { session: manager, status: 403, code: 'FORBIDDEN' });
+const { data: addedStaff } = await request('POST', '/users', {
+  session: admin, status: 201,
+  body: { username: 'nv.smoke', full_name: 'Đỗ Kiểm Thử', staff_code: 'PVTEST', role: 'waiter', password },
+});
+assert.deepEqual((await readStaff()).find((person) => person.staff_code === 'PVTEST'), {
+  id: addedStaff.id, staff_code: 'PVTEST', full_name: 'Đỗ Kiểm Thử', role: 'waiter', is_active: true,
+});
+const addedStaffPath = '/users/' + addedStaff.id;
+await request('PATCH', addedStaffPath, {
+  session: admin, body: { role: 'barista', full_name: 'Đỗ Kiểm Thử mới', is_active: false },
+});
+assert.deepEqual((await readStaff()).find((person) => person.staff_code === 'PVTEST'), {
+  id: addedStaff.id, staff_code: 'PVTEST', full_name: 'Đỗ Kiểm Thử mới', role: 'barista', is_active: false,
+});
+const renameStaffPath = staffPath + '/' + addedStaff.id;
+const renameBody = { full_name: '  Đỗ Kiểm Thử đã sửa  ' };
+const { data: renamed } = await request('PATCH', renameStaffPath, { session: manager, body: renameBody });
+assert.deepEqual(renamed, {
+  id: addedStaff.id, staff_code: 'PVTEST', full_name: 'Đỗ Kiểm Thử đã sửa', role: 'barista', is_active: false,
+});
+assert.deepEqual((await readStaff()).find((person) => person.id === addedStaff.id), renamed);
+await request('PATCH', renameStaffPath, {
+  session: manager, body: { ...renameBody, role: 'manager', is_active: true }, status: 422, code: 'VALIDATION_ERROR',
+});
+await request('PATCH', renameStaffPath, {
+  session: manager, body: { full_name: '  ' }, status: 422, code: 'VALIDATION_ERROR',
+});
+await request('PATCH', renameStaffPath, { session: cashier, body: renameBody, status: 403, code: 'FORBIDDEN' });
+await request('PATCH', renameStaffPath, {
+  session: { cookie: manager.cookie }, body: renameBody, status: 403, code: 'CSRF_INVALID',
+});
+await request('PATCH', staffPath + '/1', { session: manager, body: renameBody, status: 404, code: 'NOT_FOUND' });
+await request('PATCH', staffPath + '/4294967295', { session: manager, body: renameBody, status: 404, code: 'NOT_FOUND' });
+await request('PATCH', addedStaffPath, { session: admin, body: { role: 'manager' } });
+await request('PATCH', renameStaffPath, { session: manager, body: renameBody, status: 404, code: 'NOT_FOUND' });
+assert.ok(!(await readStaff()).some((person) => person.staff_code === 'PVTEST'));
+console.log('Đạt: danh sách cập nhật từ tài khoản, sửa họ tên đúng trường, quyền, vai trò đích và CSRF.');
+
+const revenuePath = '/reports/revenue';
+const openReport = async (query) => (await request('GET', revenuePath + query, { session: manager })).data;
+const dailyRevenue = await openReport('?period=day&date=2026-11-16');
+assert.deepEqual(dailyRevenue, {
+  period: 'day', date: '2026-11-16', start_date: '2026-11-16', end_date: '2026-11-16',
+  sales: 135000, extra_charges: 0, refunds: 42000, net_revenue: 93000,
+});
+const weekRevenue = await openReport('?period=week&date=2026-11-22');
+assert.equal(weekRevenue.start_date, '2026-11-16');
+assert.equal(weekRevenue.end_date, '2026-11-22');
+assert.equal(weekRevenue.net_revenue, dailyRevenue.net_revenue);
+const monthRevenue = await openReport('?period=month&date=2026-11-30');
+assert.equal(monthRevenue.start_date, '2026-11-01');
+assert.equal(monthRevenue.end_date, '2026-11-30');
+assert.equal(monthRevenue.net_revenue, dailyRevenue.net_revenue);
+const emptyRevenue = await openReport('?date=2026-11-17');
+assert.deepEqual(
+  [emptyRevenue.sales, emptyRevenue.extra_charges, emptyRevenue.refunds, emptyRevenue.net_revenue],
+  [0, 0, 0, 0],
+);
+await request('GET', revenuePath + '?period=year', { session: manager, status: 422, code: 'VALIDATION_ERROR' });
+await request('GET', revenuePath + '?date=2026-02-30', { session: manager, status: 422, code: 'VALIDATION_ERROR' });
+await request('GET', revenuePath, { session: cashier, status: 403, code: 'FORBIDDEN' });
+await request('GET', revenuePath, { status: 401, code: 'AUTH_REQUIRED' });
+console.log('Đạt: doanh số và thực thu theo ngày giao dịch, ranh giới kỳ và quyền xem.');
+
 const { data: seededShift } = await request('GET', '/shifts/current', { session: cashier });
 assert.equal(seededShift?.id, 1, 'Hãy chạy trên database mới được nạp seed SmartCoffee.');
 const { data: openingSummary } = await request('GET', '/shifts/1/summary', { session: cashier });

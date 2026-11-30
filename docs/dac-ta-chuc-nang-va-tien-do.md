@@ -27,6 +27,7 @@ SmartCoffee là phần mềm quản trị và POS cho **một quán cà phê**. 
 | Hủy món, đổi món, hủy đơn (có lý do) | | | | Có | |
 | Tạo voucher | | | | Có | |
 | Quản lý món, bàn, xem báo cáo | | | | Có **(chờ PM)** | |
+| Xem danh sách và sửa họ tên nhân viên vận hành | | | | Có (D-81, D-82) | Có |
 | Quản lý tài khoản, cài đặt | | | | | Có |
 
 - Manager **không** bán hàng, không thu tiền (D-44). Admin **không** tham gia bán hàng (D-04).
@@ -113,9 +114,10 @@ Cột "Bản": **1** = làm trong bản 1; **Sau** = phát triển sau. Cột "T
 |---|---|---|---|
 | CN-25 | Manager tạo và quản lý voucher (phần trăm, số tiền, hạn, số lần) | 1 | Đã chốt (D-43, D-48) |
 | CN-26 | Manager quản lý danh mục, món, bàn | 1 | Chờ PM (P-01) |
-| CN-27 | Báo cáo doanh thu | 1 | Chờ PM (P-01, P-13) |
+| CN-27 | Manager xem doanh số và doanh thu thực thu theo ngày, tuần, tháng | 1 | Đã chốt (D-80): tính theo thời điểm ghi nhận từng giao dịch |
 | CN-28 | Nhân sự, xếp lịch làm, chấm công | Sau | Đã chốt là làm sau (D-37) |
 | CN-29 | Thanh toán thẻ | Sau | Đã chốt là làm sau (D-39) |
+| CN-30 | Manager xem, tìm, lọc và sửa họ tên thu ngân, phục vụ, pha chế | 1 | Đã chốt (D-81, D-82): đọc danh sách ở Nhân viên, sửa họ tên ở Cài đặt |
 
 ### 4.7 Không làm
 Chuỗi chi nhánh, VAT, sổ quỹ hoặc kế toán, đặt bàn và phòng VIP, giảm giá thành viên VIP, tích hợp GrabFood, trả nhiều phương thức trong một đơn, giảm giá nhập tay (D-08, D-40, D-43).
