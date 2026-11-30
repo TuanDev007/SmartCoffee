@@ -1,0 +1,47 @@
+.revenue-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+
+.revenue-filters label {
+  gap: 6px;
+}
+
+.revenue-filters :is(select, input) {
+  width: 100%;
+}
+
+.revenue-range,
+[data-revenue-result] p,
+#revenue-date-hint {
+  margin: 0;
+}
+
+.revenue-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.revenue-totals .card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.revenue-totals .revenue-net {
+  border-color: var(--primary);
+}
+
+.revenue-totals dt {
+  color: var(--muted);
+}
+
+.revenue-totals dd {
+  margin: 6px 0 0;
+  font-size: clamp(1.05rem, 2.3vw, 1.55rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

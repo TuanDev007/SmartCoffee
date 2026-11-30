@@ -1,0 +1,160 @@
+.order-detail {
+  background: var(--surface);
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+
+.order-detail .summary-line {
+  flex-wrap: wrap;
+}
+
+.order-invoice-button {
+  align-self: flex-start;
+}
+
+.order-transactions h4,
+.order-transactions ul {
+  margin: 0;
+}
+
+.order-transactions ul {
+  padding: 0;
+  list-style: none;
+}
+
+.order-transactions li {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+
+#mgrPanel label {
+  min-width: 0;
+}
+
+#mgrPanel :is(input, select) {
+  max-width: 100%;
+}
+
+#modalBody [role="alert"]:empty {
+  display: none;
+}
+
+.settings-title {
+  margin: 0;
+}
+
+.account-identity {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.account-identity > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.account-identity dt {
+  color: var(--muted);
+}
+
+.account-identity dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.staff-filters {
+  align-items: end;
+}
+
+.staff-filters label {
+  gap: 6px;
+}
+
+.staff-filters .staff-search {
+  flex: 1 1 220px;
+}
+
+.staff-filters :is(input, select) {
+  width: 100%;
+}
+
+.staff-count {
+  margin: 0;
+}
+
+.staff-count:empty {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  table.management-table {
+    display: block;
+  }
+
+  .management-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .management-table tbody {
+    display: grid;
+  }
+
+  .management-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 4px 10px;
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+    overflow-wrap: anywhere;
+  }
+
+  .management-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  table.management-table td {
+    grid-column: 1 / -1;
+    display: block;
+    padding: 2px 0;
+    border: 0;
+  }
+
+  table.management-table td[data-label] {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 8px;
+  }
+
+  .management-table td[data-label]::before {
+    content: attr(data-label) / "";
+    color: var(--muted);
+  }
+
+  table.management-table .management-primary {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+  }
+
+  table.management-table .management-action {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .management-action .row {
+    justify-content: end;
+  }
+
+  #mgrPanel .table-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  }
+}

@@ -27,9 +27,35 @@ try {
     }
     require $root . '/backend/app/Core/Config.php';
     $db = App\Core\Config::load($root . '/backend/config')['db'];
-    $connect = static fn(string $dsn): PDO => new PDO($dsn, $db['username'], $db['password'], [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-    ]);
+    $connect = static function (string $dsn) use ($db): PDO {
+        $max_attempts = 8;
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                return new PDO($dsn, $db['username'], $db['password'], [
+                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                    PDO::ATTR_TIMEOUT => 2,
+                ]);
+            } catch (PDOException $error) {
+                if (!in_array((int) ($error->errorInfo[1] ?? 0), [2002, 2003], true)) {
+                    throw $error;
+                }
+                if ($attempt === $max_attempts) {
+                    $endpoint = '';
+                    if (preg_match('/(?:^mysql:|;)host=([a-zA-Z0-9._:\[\]-]+)(?:;|$)/', $dsn, $host)) {
+                        $port = preg_match('/(?:^mysql:|;)port=([0-9]+)(?:;|$)/', $dsn, $match) ? $match[1] : '3306';
+                        $endpoint = " tại {$host[1]}:{$port}";
+                    }
+                    throw new RuntimeException(
+                        "Không kết nối được MySQL/MariaDB$endpoint. Bật dịch vụ và kiểm tra địa chỉ, cổng trong backend/config/config.php."
+                    );
+                }
+                if ($attempt === 1) {
+                    echo "Đang chờ MySQL/MariaDB sẵn sàng...\n";
+                }
+                sleep(1);
+            }
+        }
+    };
     $seed = file_get_contents($root . '/database/smartcoffee_v2.sql');
     preg_match_all('/^CREATE TABLE (\w+) /m', $seed, $tables);
     try {

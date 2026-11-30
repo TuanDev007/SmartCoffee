@@ -1,6 +1,8 @@
-import { api, requireAuth } from '../shared/api.js';
+import { api, requireAuth, roleHomePath } from '../shared/api.js';
 import { mountSlidingTabs } from '../shared/lucian.js';
-import { mountOrderList, mountVoucherList } from './management.js';
+import { mountRevenueReport } from './revenue.js';
+import { mountStaffDirectory } from './staff.js';
+import { mountOrderDetail, mountOrderList, mountVoucherList } from './management.js';
 import {
   closeModal,
   customizationText,
@@ -24,8 +26,51 @@ let productFilterCat = '';
 let productFilterStatus = '';
 
 function refreshTopbar() {
-  const title = currentUser.role === 'admin' ? 'Quản trị tài khoản' : 'Quản lý quán';
+  const title = currentUser.role === 'admin' ? 'Quản lý hệ thống' : 'Quản lý quán';
   renderTopbar(topbarEl, currentUser, { title });
+}
+
+function bindStatusChange(button, { deactivate, action, name, message, save, reload }) {
+  async function update(trigger, close, errorBox) {
+    trigger.disabled = true;
+    button.disabled = true;
+    if (errorBox) errorBox.textContent = '';
+    try {
+      await save();
+      if (trigger.isConnected) close?.();
+      showToast(message);
+      reload();
+    } catch (error) {
+      if (errorBox?.isConnected) errorBox.textContent = error.message;
+      else showToast(error.message, 'error');
+    } finally {
+      trigger.disabled = false;
+      button.disabled = false;
+    }
+  }
+
+  button.addEventListener('click', () => {
+    if (!deactivate) {
+      update(button);
+      return;
+    }
+    openModal({
+      title: action + ' ' + name + '?',
+      bodyHtml: `<div class="stack">
+        <p class="field-error" role="alert"></p>
+        <div class="row">
+          <button type="button" data-abort class="btn-primary">Quay lại</button>
+          <button type="button" data-confirm class="btn-danger">${escapeHtml(action)}</button>
+        </div>
+      </div>`,
+      onMount(body, close) {
+        body.querySelector('[data-abort]').addEventListener('click', close);
+        const confirm = body.querySelector('[data-confirm]');
+        const errorBox = body.querySelector('[role="alert"]');
+        confirm.addEventListener('click', () => update(confirm, close, errorBox));
+      },
+    });
+  });
 }
 
 /* ==================== ADMIN: QUẢN LÝ TÀI KHOẢN (D-04, D-64, D-69) ==================== */
@@ -35,12 +80,10 @@ async function renderAdminUsers() {
   try {
     const users = await api.get('/users');
     appEl.innerHTML = `
-      <div class="stack">
+      <section class="stack" aria-labelledby="admin-settings-title">
+        <h1 id="admin-settings-title" class="settings-title">Cài đặt</h1>
         <div class="row-between">
-          <div>
-            <h1 class="card-title" style="margin: 0;">Quản lý tài khoản nhân viên</h1>
-            <div class="muted">Admin chỉ quản lý hệ thống, không tham gia bán hàng (D-04).</div>
-          </div>
+          <h2 class="card-title settings-title">Tài khoản</h2>
           <button type="button" class="btn-primary" id="newUserBtn">+ Tạo tài khoản</button>
         </div>
 
@@ -48,28 +91,28 @@ async function renderAdminUsers() {
           users.length === 0
             ? '<div class="state-box"><p>Chưa có tài khoản nào.</p></div>'
             : `<div class="table-wrap">
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th>Mã NV</th>
-                      <th>Tên đăng nhập</th>
-                      <th>Họ tên</th>
-                      <th>Vai trò</th>
-                      <th>Trạng thái</th>
-                      <th>Thao tác</th>
+                <table class="data-table management-table" role="table">
+                  <thead role="rowgroup">
+                    <tr role="row">
+                      <th scope="col" role="columnheader">Mã NV</th>
+                      <th scope="col" role="columnheader">Tên đăng nhập</th>
+                      <th scope="col" role="columnheader">Họ tên</th>
+                      <th scope="col" role="columnheader">Vai trò</th>
+                      <th scope="col" role="columnheader">Trạng thái</th>
+                      <th scope="col" role="columnheader">Thao tác</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody role="rowgroup">
                     ${users
                       .map(
                         (u) => `
-                      <tr>
-                        <td><strong>${escapeHtml(u.staff_code)}</strong></td>
-                        <td>${escapeHtml(u.username)}</td>
-                        <td>${escapeHtml(u.full_name)}</td>
-                        <td>${escapeHtml(roleLabel(u.role))}</td>
-                        <td><span class="badge ${u.is_active ? 'badge-ok' : 'badge-danger'}">${u.is_active ? 'Hoạt động' : 'Đã khóa'}</span></td>
-                        <td>
+                      <tr role="row">
+                        <td role="cell" class="management-primary"><strong>${escapeHtml(u.staff_code)}</strong></td>
+                        <td role="cell" data-label="Tên đăng nhập">${escapeHtml(u.username)}</td>
+                        <td role="cell" data-label="Họ tên">${escapeHtml(u.full_name)}</td>
+                        <td role="cell" data-label="Vai trò">${escapeHtml(roleLabel(u.role))}</td>
+                        <td role="cell" data-label="Trạng thái"><span class="badge ${u.is_active ? 'badge-ok' : 'badge-danger'}">${u.is_active ? 'Hoạt động' : 'Đã khóa'}</span></td>
+                        <td role="cell" class="management-action">
                           <div class="row">
                             <button type="button" class="btn-sm edit-user-btn" data-id="${u.id}">Sửa</button>
                             <button type="button" class="btn-sm ${u.is_active ? 'btn-danger' : ''} toggle-user-btn" data-id="${u.id}" ${u.id === currentUser.id ? 'disabled' : ''}>
@@ -84,7 +127,7 @@ async function renderAdminUsers() {
                 </table>
               </div>`
         }
-      </div>
+      </section>
     `;
 
     const userMap = new Map(users.map((u) => [u.id, u]));
@@ -93,15 +136,15 @@ async function renderAdminUsers() {
       btn.addEventListener('click', () => openUserModal(userMap.get(Number(btn.dataset.id))));
     });
     appEl.querySelectorAll('.toggle-user-btn').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const u = userMap.get(Number(btn.dataset.id));
-        try {
-          await api.patch(`/users/${u.id}`, { is_active: !u.is_active });
-          showToast(`Đã ${u.is_active ? 'khóa' : 'mở khóa'} tài khoản ${u.username}`);
-          renderAdminUsers();
-        } catch (err) {
-          showToast(err.message, 'error');
-        }
+      if (btn.disabled) return;
+      const u = userMap.get(Number(btn.dataset.id));
+      bindStatusChange(btn, {
+        deactivate: u.is_active,
+        action: 'Khóa tài khoản',
+        name: u.username,
+        message: `Đã ${u.is_active ? 'khóa' : 'mở khóa'} tài khoản ${u.username}.`,
+        save: () => api.patch(`/users/${u.id}`, { is_active: !u.is_active }),
+        reload: renderAdminUsers,
       });
     });
   } catch (err) {
@@ -117,25 +160,28 @@ async function renderAdminUsers() {
 function openUserModal(user) {
   const isEdit = user !== null;
   openModal({
-    title: isEdit ? `Cập nhật tài khoản · ${user.username}` : 'Tạo tài khoản nhân viên',
+    title: isEdit ? 'Chỉnh sửa tài khoản' : 'Tạo tài khoản nhân viên',
     bodyHtml: `
-      <form id="userForm" class="stack" novalidate>
+      <form id="userForm" class="stack">
         ${
-          !isEdit
-            ? `
+          isEdit
+            ? `<dl class="account-identity">
+                <div><dt>Tên đăng nhập</dt><dd>${escapeHtml(user.username)}</dd></div>
+                <div><dt>Mã nhân viên</dt><dd>${escapeHtml(user.staff_code)}</dd></div>
+              </dl>`
+            : `
           <div class="field" style="margin-bottom: 0;">
             <label for="uUsername">Tên đăng nhập (chữ thường, số, ., _)</label>
-            <input id="uUsername" type="text" required placeholder="ví dụ: phucvu.02">
+            <input id="uUsername" type="text" required maxlength="50" autocomplete="off" placeholder="ví dụ: phucvu.02">
           </div>
           <div class="field" style="margin-bottom: 0;">
             <label for="uStaffCode">Mã nhân viên</label>
-            <input id="uStaffCode" type="text" required placeholder="ví dụ: PV02">
+            <input id="uStaffCode" type="text" required maxlength="20" placeholder="ví dụ: PV02">
           </div>`
-            : ''
         }
         <div class="field" style="margin-bottom: 0;">
           <label for="uFullName">Họ và tên</label>
-          <input id="uFullName" type="text" required value="${escapeHtml(user?.full_name || '')}">
+          <input id="uFullName" type="text" required maxlength="100" value="${escapeHtml(user?.full_name || '')}">
         </div>
         <div class="field" style="margin-bottom: 0;">
           <label for="uRole">Vai trò</label>
@@ -147,42 +193,74 @@ function openUserModal(user) {
         </div>
         <div class="field" style="margin-bottom: 0;">
           <label for="uPassword">${isEdit ? 'Mật khẩu mới (để trống nếu giữ nguyên)' : 'Mật khẩu (tối thiểu 6 ký tự)'}</label>
-          <input id="uPassword" type="password" ${isEdit ? '' : 'required'}>
+          <input id="uPassword" type="password" autocomplete="new-password" minlength="6" maxlength="255" ${isEdit ? '' : 'required'}>
         </div>
-        <div id="userFormErr" class="field-error"></div>
+        ${user?.id === currentUser.id ? '<p class="muted" data-role-change-note hidden>SmartCoffee sẽ mở màn hình theo vai trò mới của bạn sau khi lưu.</p>' : ''}
+        <div id="userFormErr" class="field-error" role="alert"></div>
         <button type="submit" class="btn-primary">${isEdit ? 'Lưu thay đổi' : 'Tạo tài khoản'}</button>
       </form>
     `,
-    onMount(body) {
-      body.querySelector('#userForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const errEl = body.querySelector('#userFormErr');
-        errEl.textContent = '';
+    onMount(body, close) {
+      const form = body.querySelector('#userForm');
+      const fullName = form.querySelector('#uFullName');
+      const role = form.querySelector('#uRole');
+      const roleNote = form.querySelector('[data-role-change-note]');
+      const submit = form.querySelector('[type="submit"]');
+      const errorBox = form.querySelector('#userFormErr');
+
+      role.addEventListener('change', () => {
+        if (roleNote) roleNote.hidden = role.value === currentUser.role;
+      });
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (submit.disabled) return;
+        errorBox.textContent = '';
+        const name = fullName.value.trim();
+        if (!name) {
+          errorBox.textContent = 'Vui lòng nhập họ và tên.';
+          fullName.focus();
+          return;
+        }
+
+        submit.disabled = true;
+        const password = form.querySelector('#uPassword').value;
         try {
           if (isEdit) {
-            const payload = {
-              full_name: body.querySelector('#uFullName').value.trim(),
-              role: body.querySelector('#uRole').value,
-            };
-            const pw = body.querySelector('#uPassword').value;
-            if (pw !== '') payload.password = pw;
-            await api.patch(`/users/${user.id}`, payload);
+            const changes = {};
+            if (name !== user.full_name) changes.full_name = name;
+            if (role.value !== user.role) changes.role = role.value;
+            if (password !== '') changes.password = password;
+            if (!Object.keys(changes).length) {
+              close();
+              return;
+            }
+            const updated = await api.patch(`/users/${user.id}`, changes);
+            if (updated.id === currentUser.id) {
+              if (updated.role !== 'admin') {
+                location.replace(roleHomePath(updated.role));
+                return;
+              }
+              currentUser = updated;
+              refreshTopbar();
+            }
             showToast('Đã cập nhật tài khoản.');
           } else {
             await api.post('/users', {
-              username: body.querySelector('#uUsername').value.trim(),
-              staff_code: body.querySelector('#uStaffCode').value.trim(),
-              full_name: body.querySelector('#uFullName').value.trim(),
-              role: body.querySelector('#uRole').value,
-              password: body.querySelector('#uPassword').value,
+              username: form.querySelector('#uUsername').value.trim(),
+              staff_code: form.querySelector('#uStaffCode').value.trim(),
+              full_name: name,
+              role: role.value,
+              password,
             });
             showToast('Đã tạo tài khoản mới.');
           }
-          closeModal();
+          if (body.isConnected) close();
           renderAdminUsers();
-        } catch (err) {
-          const detail = err.fields && Object.keys(err.fields).length ? Object.values(err.fields).join(' ') : '';
-          errEl.textContent = detail ? `${err.message} (${detail})` : err.message;
+        } catch (error) {
+          errorBox.textContent = Object.values(error.fields ?? {}).join(' ') || error.message;
+        } finally {
+          submit.disabled = false;
         }
       });
     },
@@ -206,6 +284,9 @@ function renderManagerShell() {
       { id: 'tables', label: 'Khu vực & Bàn' },
       { id: 'orders', label: 'Đơn hàng' },
       { id: 'vouchers', label: 'Voucher' },
+      { id: 'revenue', label: 'Doanh thu' },
+      { id: 'staff', label: 'Nhân viên' },
+      { id: 'settings', label: 'Cài đặt' },
     ],
     activeId: activeTab,
     ariaLabel: 'Chức năng quản lý',
@@ -226,6 +307,9 @@ function renderManagerPanel() {
   else if (activeTab === 'products') loadProducts(panel);
   else if (activeTab === 'tables') loadTablesAdmin(panel);
   else if (activeTab === 'vouchers') mountVoucherList(panel);
+  else if (activeTab === 'revenue') mountRevenueReport(panel);
+  else if (activeTab === 'staff') mountStaffDirectory(panel);
+  else if (activeTab === 'settings') mountStaffDirectory(panel, { editable: true });
   else {
     const list = document.createElement('div');
     const lookup = document.createElement('div');
@@ -249,17 +333,17 @@ async function loadCategories(panel) {
           categories.length === 0
             ? '<div class="state-box"><p>Chưa có danh mục nào.</p></div>'
             : `<div class="table-wrap">
-                <table class="data-table">
-                  <thead><tr><th>Tên danh mục</th><th>Thứ tự</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
-                  <tbody>
+                <table class="data-table management-table" role="table">
+                  <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Tên danh mục</th><th scope="col" role="columnheader">Thứ tự</th><th scope="col" role="columnheader">Trạng thái</th><th scope="col" role="columnheader">Thao tác</th></tr></thead>
+                  <tbody role="rowgroup">
                     ${categories
                       .map(
                         (c) => `
-                      <tr>
-                        <td><strong>${escapeHtml(c.name)}</strong></td>
-                        <td>${c.sort_order}</td>
-                        <td><span class="badge ${c.is_active ? 'badge-ok' : 'badge-muted'}">${c.is_active ? 'Đang bật' : 'Đã tắt'}</span></td>
-                        <td>
+                      <tr role="row">
+                        <td role="cell" class="management-primary"><strong>${escapeHtml(c.name)}</strong></td>
+                        <td role="cell" data-label="Thứ tự">${c.sort_order}</td>
+                        <td role="cell" data-label="Trạng thái"><span class="badge ${c.is_active ? 'badge-ok' : 'badge-muted'}">${c.is_active ? 'Đang bật' : 'Đã tắt'}</span></td>
+                        <td role="cell" class="management-action">
                           <div class="row">
                             <button type="button" class="btn-sm edit-cat-btn" data-id="${c.id}">Sửa</button>
                             <button type="button" class="btn-sm toggle-cat-btn" data-id="${c.id}">${c.is_active ? 'Tắt' : 'Bật lại'}</button>
@@ -279,18 +363,17 @@ async function loadCategories(panel) {
     panel.querySelectorAll('.edit-cat-btn').forEach((b) =>
       b.addEventListener('click', () => openCategoryModal(map.get(Number(b.dataset.id)), panel))
     );
-    panel.querySelectorAll('.toggle-cat-btn').forEach((b) =>
-      b.addEventListener('click', async () => {
-        const c = map.get(Number(b.dataset.id));
-        try {
-          await api.patch(`/categories/${c.id}`, { is_active: !c.is_active });
-          showToast(`Đã cập nhật danh mục ${c.name}`);
-          loadCategories(panel);
-        } catch (err) {
-          showToast(err.message, 'error');
-        }
-      })
-    );
+    panel.querySelectorAll('.toggle-cat-btn').forEach((button) => {
+      const category = map.get(Number(button.dataset.id));
+      bindStatusChange(button, {
+        deactivate: category.is_active,
+        action: 'Tắt danh mục',
+        name: category.name,
+        message: `Đã ${category.is_active ? 'tắt' : 'bật lại'} danh mục ${category.name}.`,
+        save: () => api.patch(`/categories/${category.id}`, { is_active: !category.is_active }),
+        reload: () => loadCategories(panel),
+      });
+    });
   } catch (err) {
     renderState(panel, { type: 'error', message: err.message, actionLabel: 'Thử lại', onAction: () => loadCategories(panel) });
   }
@@ -347,7 +430,7 @@ async function loadProducts(panel) {
       api.get('/categories'),
       api.get(`/products${qs.toString() ? '?' + qs.toString() : ''}`),
     ]);
-    const catName = new Map(categories.map((c) => [c.id, c.name]));
+    const categoryById = new Map(categories.map((category) => [category.id, category]));
     const statusMap = {
       available: ['Đang bán', 'badge-ok'],
       sold_out: ['Tạm hết', 'badge-warn'],
@@ -358,16 +441,19 @@ async function loadProducts(panel) {
       <section class="card stack">
         <div class="row-between">
           <h2 class="card-title" style="margin: 0;">Quản lý món</h2>
-          <button type="button" class="btn-primary" id="newProdBtn">+ Thêm món mới</button>
+          ${categories.length
+            ? '<button type="button" class="btn-primary" id="newProdBtn">+ Thêm món mới</button>'
+            : '<button type="button" class="btn-primary" id="goToCategories">Đến danh mục</button>'}
         </div>
+        ${categories.length ? '' : '<p class="muted">Tạo danh mục trước khi thêm món.</p>'}
         <div class="row">
-          <select id="filterCat" style="max-width: 220px;">
+          <select aria-label="Lọc theo danh mục" id="filterCat" style="max-width: 220px;">
             <option value="">Tất cả danh mục</option>
             ${categories
               .map((c) => `<option value="${c.id}" ${String(productFilterCat) === String(c.id) ? 'selected' : ''}>${escapeHtml(c.name)}</option>`)
               .join('')}
           </select>
-          <select id="filterStatus" style="max-width: 220px;">
+          <select aria-label="Lọc theo trạng thái món" id="filterStatus" style="max-width: 220px;">
             <option value="">Tất cả trạng thái</option>
             <option value="available" ${productFilterStatus === 'available' ? 'selected' : ''}>Đang bán</option>
             <option value="sold_out" ${productFilterStatus === 'sold_out' ? 'selected' : ''}>Tạm hết</option>
@@ -378,14 +464,15 @@ async function loadProducts(panel) {
           products.length === 0
             ? '<div class="state-box"><p>Không có món nào khớp bộ lọc.</p></div>'
             : `<div class="table-wrap">
-                <table class="data-table">
-                  <thead>
-                    <tr><th>Tên món</th><th>Danh mục</th><th>Giá</th><th>Tùy chỉnh</th><th>Trạng thái</th><th>Thao tác</th></tr>
+                <table class="data-table management-table" role="table">
+                  <thead role="rowgroup">
+                    <tr role="row"><th scope="col" role="columnheader">Tên món</th><th scope="col" role="columnheader">Danh mục</th><th scope="col" role="columnheader">Giá</th><th scope="col" role="columnheader">Tùy chỉnh</th><th scope="col" role="columnheader">Trạng thái</th><th scope="col" role="columnheader">Thao tác</th></tr>
                   </thead>
-                  <tbody>
+                  <tbody role="rowgroup">
                     ${products
                       .map((p) => {
                         const [label, cls] = statusMap[p.status] || [p.status, 'badge-muted'];
+                        const category = categoryById.get(p.category_id);
                         const flags = [
                           p.has_sweetness ? 'Ngọt' : null,
                           p.has_bitterness ? 'Đắng' : null,
@@ -394,13 +481,16 @@ async function loadProducts(panel) {
                           .filter(Boolean)
                           .join(', ');
                         return `
-                          <tr>
-                            <td><strong>${escapeHtml(p.name)}</strong></td>
-                            <td>${escapeHtml(catName.get(p.category_id) || '')}</td>
-                            <td>${formatVnd(p.price)}</td>
-                            <td>${escapeHtml(flags || 'Không')}</td>
-                            <td><span class="badge ${cls}">${label}</span></td>
-                            <td><button type="button" class="btn-sm edit-prod-btn" data-id="${p.id}">Sửa</button></td>
+                          <tr role="row">
+                            <td role="cell" class="management-primary"><strong>${escapeHtml(p.name)}</strong></td>
+                            <td role="cell" data-label="Danh mục">${escapeHtml(category?.name || '—')}</td>
+                            <td role="cell" data-label="Giá">${formatVnd(p.price)}</td>
+                            <td role="cell" data-label="Tùy chỉnh">${escapeHtml(flags || 'Không')}</td>
+                            <td role="cell" data-label="Trạng thái"><div class="row">
+                              <span class="badge ${cls}">${escapeHtml(label)}</span>
+                              ${category?.is_active === false ? '<span class="badge badge-warn">Danh mục đang tắt</span>' : ''}
+                            </div></td>
+                            <td role="cell" class="management-action"><button type="button" class="btn-sm edit-prod-btn" data-id="${p.id}">Sửa</button></td>
                           </tr>`;
                       })
                       .join('')}
@@ -420,7 +510,12 @@ async function loadProducts(panel) {
       loadProducts(panel);
     });
     const prodMap = new Map(products.map((p) => [p.id, p]));
-    panel.querySelector('#newProdBtn').addEventListener('click', () => openProductModal(null, categories, panel));
+    panel.querySelector('#goToCategories')?.addEventListener('click', () => {
+      const tab = appEl.querySelector('[data-tab-id="categories"]');
+      tab.focus();
+      tab.click();
+    });
+    panel.querySelector('#newProdBtn')?.addEventListener('click', () => openProductModal(null, categories, panel));
     panel.querySelectorAll('.edit-prod-btn').forEach((b) =>
       b.addEventListener('click', () => openProductModal(prodMap.get(Number(b.dataset.id)), categories, panel))
     );
@@ -434,7 +529,7 @@ function openProductModal(product, categories, panel) {
   openModal({
     title: isEdit ? `Sửa món · ${product.name}` : 'Thêm món mới',
     bodyHtml: `
-      <form id="prodForm" class="stack" novalidate>
+      <form id="prodForm" class="stack">
         <div class="field" style="margin-bottom: 0;">
           <label for="pCat">Danh mục</label>
           <select id="pCat">
@@ -445,11 +540,12 @@ function openProductModal(product, categories, panel) {
         </div>
         <div class="field" style="margin-bottom: 0;">
           <label for="pName">Tên món</label>
-          <input id="pName" type="text" required value="${escapeHtml(product?.name || '')}">
+          <input id="pName" type="text" required maxlength="100" value="${escapeHtml(product?.name || '')}">
         </div>
         <div class="field" style="margin-bottom: 0;">
           <label for="pPrice">Giá bán (VND)</label>
-          <input id="pPrice" type="number" min="1" step="1000" required value="${product?.price ?? 35000}">
+          <input id="pPrice" type="number" min="1" max="100000000" step="1" required aria-describedby="pPriceHint prodErr" value="${product?.price ?? 35000}">
+          <small class="muted" id="pPriceHint">Nhập số nguyên từ 1 đến 100.000.000 đồng.</small>
         </div>
         <div class="field" style="margin-bottom: 0;">
           <label for="pDesc">Mô tả (tùy chọn)</label>
@@ -473,19 +569,32 @@ function openProductModal(product, categories, panel) {
           <label class="checkbox-row"><input type="checkbox" id="pBitter" ${product ? (product.has_bitterness ? 'checked' : '') : 'checked'}> Cho tùy chỉnh độ đắng</label>
           <label class="checkbox-row"><input type="checkbox" id="pIce" ${product ? (product.has_ice ? 'checked' : '') : 'checked'}> Cho tùy chỉnh mức đá</label>
         </div>
-        <div id="prodErr" class="field-error"></div>
+        <div id="prodErr" class="field-error" role="alert"></div>
         <button type="submit" class="btn-primary">${isEdit ? 'Lưu thay đổi' : 'Thêm món'}</button>
       </form>
     `,
     onMount(body) {
-      body.querySelector('#prodForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const errEl = body.querySelector('#prodErr');
+      const form = body.querySelector('#prodForm');
+      const priceInput = form.querySelector('#pPrice');
+      const submit = form.querySelector('[type="submit"]');
+      const errEl = body.querySelector('#prodErr');
+      priceInput.addEventListener('invalid', () => {
+        errEl.textContent = 'Giá bán phải là số nguyên từ 1 đến 100.000.000 đồng.';
+        priceInput.setAttribute('aria-invalid', 'true');
+      });
+      priceInput.addEventListener('input', () => {
         errEl.textContent = '';
+        priceInput.removeAttribute('aria-invalid');
+      });
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (submit.disabled || !form.reportValidity()) return;
+        errEl.textContent = '';
+        submit.disabled = true;
         const payload = {
           category_id: Number.parseInt(body.querySelector('#pCat').value, 10),
           name: body.querySelector('#pName').value.trim(),
-          price: Number.parseInt(body.querySelector('#pPrice').value || '0', 10),
+          price: priceInput.valueAsNumber,
           description: body.querySelector('#pDesc').value.trim() || null,
           has_sweetness: body.querySelector('#pSweet').checked,
           has_bitterness: body.querySelector('#pBitter').checked,
@@ -497,12 +606,14 @@ function openProductModal(product, categories, panel) {
         try {
           if (isEdit) await api.patch(`/products/${product.id}`, payload);
           else await api.post('/products', payload);
-          closeModal();
+          if (body.isConnected) closeModal();
           showToast(isEdit ? 'Đã cập nhật món.' : 'Đã thêm món mới.');
           loadProducts(panel);
         } catch (err) {
           const detail = err.fields && Object.keys(err.fields).length ? Object.values(err.fields).join(' ') : '';
           errEl.textContent = detail ? `${err.message} (${detail})` : err.message;
+        } finally {
+          submit.disabled = false;
         }
       });
     },
@@ -516,15 +627,15 @@ async function loadTablesAdmin(panel) {
     panel.innerHTML = `
       <div class="stack">
         <div class="row-between">
-          <h2 class="card-title" style="margin: 0;">Khu vực & Bàn (gồm cả bàn đã tắt · D-67)</h2>
+          <h2 class="card-title" style="margin: 0;">Khu vực và bàn</h2>
           <div class="row">
             <button type="button" id="newAreaBtn">+ Thêm khu vực</button>
-            <button type="button" class="btn-primary" id="newTableBtn">+ Thêm bàn</button>
+            <button type="button" class="btn-primary" id="newTableBtn" ${areas.length ? '' : 'disabled'}>+ Thêm bàn</button>
           </div>
         </div>
         ${
           areas.length === 0
-            ? '<div class="state-box"><p>Chưa có khu vực bàn nào.</p></div>'
+            ? '<div class="state-box"><p>Thêm khu vực trước khi tạo bàn.</p></div>'
             : areas
                 .map(
                   (area) => `
@@ -553,10 +664,11 @@ async function loadTablesAdmin(panel) {
                                   <div class="row">
                                     <button type="button" class="btn-sm edit-table-btn" data-aid="${area.id}" data-tid="${t.id}">Sửa</button>
                                     ${occupied ? `<button type="button" class="btn-sm table-orders-btn" data-tid="${t.id}">Xem đơn của bàn</button>` : ''}
-                                    <button type="button" class="btn-sm ${t.is_active ? 'btn-danger' : 'btn-primary'} toggle-table-btn" data-tid="${t.id}">
+                                    <button type="button" class="btn-sm ${t.is_active ? 'btn-danger' : 'btn-primary'} toggle-table-btn" data-tid="${t.id}" ${occupied && t.is_active ? 'disabled' : ''}>
                                       ${t.is_active ? 'Tắt' : 'Bật lại'}
                                     </button>
                                   </div>
+                                  ${occupied && t.is_active ? '<p class="muted">Đang có khách, chưa thể tắt bàn.</p>' : ''}
                                 </div>`;
                             })
                             .join('')}
@@ -586,18 +698,17 @@ async function loadTablesAdmin(panel) {
     panel.querySelectorAll('.table-orders-btn').forEach((button) =>
       button.addEventListener('click', () => openTableOrders(tableMap.get(Number(button.dataset.tid))))
     );
-    panel.querySelectorAll('.toggle-table-btn').forEach((b) =>
-      b.addEventListener('click', async () => {
-        const t = tableMap.get(Number(b.dataset.tid));
-        try {
-          await api.patch(`/tables/${t.id}`, { is_active: !t.is_active });
-          showToast(`Đã ${t.is_active ? 'tắt' : 'bật lại'} bàn ${t.code}`);
-          loadTablesAdmin(panel);
-        } catch (err) {
-          showToast(err.message, 'error');
-        }
-      })
-    );
+    panel.querySelectorAll('.toggle-table-btn:not(:disabled)').forEach((button) => {
+      const table = tableMap.get(Number(button.dataset.tid));
+      bindStatusChange(button, {
+        deactivate: table.is_active,
+        action: 'Tắt bàn',
+        name: table.code,
+        message: `Đã ${table.is_active ? 'tắt' : 'bật lại'} bàn ${table.code}.`,
+        save: () => api.patch(`/tables/${table.id}`, { is_active: !table.is_active }),
+        reload: () => loadTablesAdmin(panel),
+      });
+    });
   } catch (err) {
     renderState(panel, { type: 'error', message: err.message, actionLabel: 'Thử lại', onAction: () => loadTablesAdmin(panel) });
   }
@@ -717,33 +828,41 @@ function openTableOrders(table) {
 function renderOrderLookup(panel) {
   panel.innerHTML = `
     <section class="card stack">
-      <h2 class="card-title" style="margin: 0;">Tra cứu chi tiết đơn hàng (theo ID)</h2>
+      <h2 class="card-title" style="margin: 0;">Tra cứu theo ID đơn</h2>
       <form id="lookupForm" class="row">
-        <input id="orderIdInput" type="number" min="1" placeholder="Nhập ID đơn (ví dụ: 1, 2, 3)" style="max-width: 280px;" required>
+        <input id="orderIdInput" aria-label="ID đơn" type="number" min="1" placeholder="Nhập ID đơn (ví dụ: 1, 2, 3)" style="max-width: 280px;" required>
         <button type="submit" class="btn-primary">Xem đơn</button>
       </form>
       <div id="orderResult"></div>
     </section>
   `;
 
+  let requestVersion = 0;
   panel.querySelector('#lookupForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const id = panel.querySelector('#orderIdInput').value.trim();
     const out = panel.querySelector('#orderResult');
     if (!id) return;
+    const version = ++requestVersion;
     renderState(out, { type: 'loading', message: 'Đang tải thông tin đơn...' });
     try {
       const order = await api.get(`/orders/${id}`);
-      out.innerHTML = orderDetailsHtml(order);
+      if (version === requestVersion) mountOrderDetail(out, order, orderDetailsHtml);
     } catch (err) {
-      renderState(out, { type: 'error', message: err.message });
+      if (version === requestVersion) renderState(out, { type: 'error', message: err.message });
     }
   });
 }
 
 function orderDetailsHtml(order) {
+  const refunds = order.transactions.filter((transaction) => transaction.type === 'refund')
+    .reduce((sum, transaction) => sum + transaction.amount, 0);
+  const extraCharges = order.transactions.filter((transaction) => transaction.type === 'extra_charge')
+    .reduce((sum, transaction) => sum + transaction.amount, 0);
+  const transactionLabels = { payment: 'Thanh toán', refund: 'Hoàn tiền', extra_charge: 'Thu thêm' };
+
   return `
-        <div class="card stack" style="background: var(--surface); box-shadow: none;">
+        <div class="card stack order-detail">
           <div class="row-between">
             <strong>${escapeHtml(order.code)} · ${order.table ? `Bàn ${escapeHtml(order.table.code)}` : 'Mang đi'}</strong>
             <span class="badge ${order.status === 'paid' ? 'badge-ok' : 'badge-danger'}">${order.status === 'paid' ? 'Đã thanh toán' : 'Đã hủy'}</span>
@@ -754,18 +873,18 @@ function orderDetailsHtml(order) {
             <div>${escapeHtml(order.cancelled_by)} · ${escapeHtml(formatDateTime(order.cancelled_at))}</div>
           </div>` : ''}
           <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>Món</th><th>SL</th><th>Đơn giá</th><th>Trạng thái</th><th>Ghi chú / Lý do</th></tr></thead>
-              <tbody>
+            <table class="data-table management-table" role="table">
+              <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Món</th><th scope="col" role="columnheader">SL</th><th scope="col" role="columnheader">Đơn giá</th><th scope="col" role="columnheader">Trạng thái</th><th scope="col" role="columnheader">Ghi chú / Lý do</th></tr></thead>
+              <tbody role="rowgroup">
                 ${order.items
                   .map(
                     (it) => `
-                  <tr>
-                    <td><strong>${escapeHtml(it.product_name)}</strong><div class="muted">${escapeHtml(customizationText(it) || 'Mặc định')}</div></td>
-                    <td>${it.quantity}</td>
-                    <td>${formatVnd(it.unit_price)}</td>
-                    <td>${escapeHtml(orderItemStatusLabel(it.status))}</td>
-                    <td>${escapeHtml(it.cancel_reason || it.note || '—')}</td>
+                  <tr role="row">
+                    <td role="cell" class="management-primary"><strong>${escapeHtml(it.product_name)}</strong><div class="muted">${escapeHtml(customizationText(it) || 'Mặc định')}</div></td>
+                    <td role="cell" data-label="SL">${it.quantity}</td>
+                    <td role="cell" data-label="Đơn giá">${formatVnd(it.unit_price)}</td>
+                    <td role="cell" data-label="Trạng thái">${escapeHtml(orderItemStatusLabel(it.status))}</td>
+                    <td role="cell" data-label="Ghi chú / Lý do">${escapeHtml(it.cancel_reason || it.note || '—')}</td>
                   </tr>`
                   )
                   .join('')}
@@ -774,7 +893,26 @@ function orderDetailsHtml(order) {
           </div>
           <div class="summary-line"><span>Tạm tính</span><span>${formatVnd(order.subtotal)}</span></div>
           <div class="summary-line"><span>Giảm giá</span><span>-${formatVnd(order.discount)}</span></div>
-          <div class="summary-line summary-total"><span>Tổng đơn</span><span>${formatVnd(order.total)}</span></div>
+          <div class="summary-line"><span>Tổng lúc thanh toán</span><span>${formatVnd(order.total)}</span></div>
+          <div class="summary-line"><span>Đã hoàn</span><span>${formatVnd(refunds)}</span></div>
+          <div class="summary-line"><span>Thu thêm</span><span>${formatVnd(extraCharges)}</span></div>
+          <div class="summary-line summary-total"><span>Thực thu</span><span>${formatVnd(order.total + extraCharges - refunds)}</span></div>
+          ${order.transactions.length ? `
+            <section class="stack order-transactions">
+              <h4>Lịch sử giao dịch</h4>
+              <ul class="stack">
+                ${order.transactions.map((transaction) => `
+                  <li>
+                    <div class="summary-line">
+                      <strong>${transactionLabels[transaction.type]} · ${transaction.method === 'cash' ? 'Tiền mặt' : 'Chuyển khoản'}</strong>
+                      <strong>${formatVnd(transaction.amount)}</strong>
+                    </div>
+                    <div class="muted">${escapeHtml(formatDateTime(transaction.created_at))} · ${escapeHtml(transaction.handled_by.full_name)} (${escapeHtml(transaction.handled_by.staff_code)})</div>
+                    ${transaction.reason ? `<div>Lý do: ${escapeHtml(transaction.reason)}</div>` : ''}
+                  </li>
+                `).join('')}
+              </ul>
+            </section>` : ''}
         </div>
   `;
 }

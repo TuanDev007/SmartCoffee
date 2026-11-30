@@ -14,11 +14,53 @@ final class User
     public const ROLES = ['admin', 'manager', 'cashier', 'waiter', 'barista'];
 
     private const PUBLIC_COLUMNS = 'id, username, full_name, staff_code, role, is_active, created_at';
+    private const STAFF_COLUMNS = 'id, staff_code, full_name, role, is_active';
+    private const STAFF_ROLES = ['cashier', 'waiter', 'barista'];
 
     public static function all(): array
     {
         $rows = Database::fetchAll('SELECT ' . self::PUBLIC_COLUMNS . ' FROM users ORDER BY id');
         return array_map([self::class, 'present'], $rows);
+    }
+
+    public static function operationalStaff(): array
+    {
+        $rows = Database::fetchAll(
+            'SELECT ' . self::STAFF_COLUMNS . ' FROM users
+             WHERE role IN (?, ?, ?) ORDER BY role, full_name, staff_code',
+            self::STAFF_ROLES
+        );
+
+        return array_map([self::class, 'presentStaff'], $rows);
+    }
+
+    public static function renameOperationalStaff(int $id, string $full_name): ?array
+    {
+        return Database::transaction(static function () use ($id, $full_name): ?array {
+            $row = Database::fetch(
+                'SELECT ' . self::STAFF_COLUMNS . ' FROM users
+                 WHERE id = ? AND role IN (?, ?, ?) FOR UPDATE',
+                [$id, ...self::STAFF_ROLES]
+            );
+            if ($row === null) {
+                return null;
+            }
+
+            Database::query('UPDATE users SET full_name = ? WHERE id = ?', [$full_name, $id]);
+            $row['full_name'] = $full_name;
+            return self::presentStaff($row);
+        });
+    }
+
+    private static function presentStaff(array $row): array
+    {
+        return [
+            'id'         => (int) $row['id'],
+            'staff_code' => $row['staff_code'],
+            'full_name'  => $row['full_name'],
+            'role'       => $row['role'],
+            'is_active'  => (bool) $row['is_active'],
+        ];
     }
 
     public static function find(int $id): ?array

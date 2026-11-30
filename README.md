@@ -9,9 +9,9 @@ Quy tắc nghiệp vụ gốc nằm tại [docs/business-rules.md](docs/business
 | Phần | Trạng thái |
 |---|---|
 | Cơ sở dữ liệu (`database/smartcoffee_v2.sql`) | Đã có script 13 bảng theo luồng thanh toán trước, pha sau; đã import và kiểm thử trên MariaDB |
-| Backend (`backend/`) | API đợt 1–8, gồm điều chỉnh món, thu thêm hoặc hoàn tiền và hóa đơn |
+| Backend (`backend/`) | API đợt 1–10, gồm điều chỉnh món, hóa đơn, báo cáo doanh thu và cài đặt họ tên nhân viên |
 | Frontend (`frontend/`) | Đăng nhập, POS, sơ đồ bàn, hàng chờ pha chế và quản lý. `pos-v2-mvc` là prototype tĩnh tham khảo |
-| Tài liệu (`docs/`) | Hợp đồng API đợt 1–8 đã duyệt. Nhật ký quyết định có quy tắc phân bổ voucher và tổng kết hóa đơn |
+| Tài liệu (`docs/`) | Hợp đồng API đợt 1–10 đã duyệt. Nhật ký quyết định ghi quyền xem doanh thu, danh sách nhân viên và cài đặt tài khoản |
 
 Bản website giới thiệu và intro 3D cũ nằm trong `old-version/`, không thuộc hệ thống POS.
 
@@ -31,7 +31,7 @@ frontend/
   phuc-vu/           Sơ đồ bàn, chọn món và thanh toán tại bàn
   thu-ngan/          Mở ca, POS bán mang đi, tổng kết ca và kết ca
   pha-che/           Hàng chờ và cập nhật trạng thái món
-  quan-ly/           Quản lý thực đơn/bàn (manager) và tài khoản (admin)
+  quan-ly/           Quản lý quán, doanh thu, nhân viên và cài đặt tài khoản theo vai trò
   shared/            API client, CSS và UI component dùng chung
   pos-v2-mvc/        Prototype tĩnh tham khảo
 database/            Script MySQL (smartcoffee_v2.sql)
@@ -50,6 +50,12 @@ old-version/         Phiên bản cũ, giữ nguyên để tham khảo
 1. Bật MySQL/MariaDB. Nếu dùng XAMPP, bật MySQL trong XAMPP Control Panel.
 2. Nếu kết nối khác mặc định XAMPP, chép `backend/config/config.example.php` thành `backend/config/config.php` và chỉnh thông tin kết nối.
 3. Bấm đúp `setup.bat` ở thư mục gốc. Setup tìm PHP 8.1+ trong PATH hoặc tại `C:\xampp\php\php.exe`, khởi động POS cục bộ và mở trang đăng nhập. Giữ cửa sổ setup mở trong lúc sử dụng.
+
+Để vào thẳng màn đăng nhập nhân viên, mở terminal tại thư mục dự án và chạy `.\setup.bat -Pos`. Thêm `-Port 8080` để chọn cổng hoặc `-NoBrowser` để chỉ khởi động máy chủ. Dùng `.\setup.bat -Help` để xem các tùy chọn.
+
+Setup phục vụ trực tiếp mã nguồn trong thư mục hiện tại. Sau khi cập nhật giao diện hoặc API, tải lại trang để dùng bản mới. Tài khoản manager vào **Quản lý** để mở **Doanh thu**, **Nhân viên** hoặc **Cài đặt**.
+
+Nếu dùng MySQL/MariaDB dưới dạng dịch vụ Windows, đặt **Startup type** thành **Automatic** trong **Services** để dịch vụ chạy cùng máy. Setup thử kết nối lại trong lúc dịch vụ đang khởi động và báo địa chỉ, cổng đã dùng nếu vẫn chưa kết nối được.
 
 Nếu database chưa tồn tại, tài khoản kết nối cần quyền tạo database để setup nạp dữ liệu mẫu. Khi database đã có đủ bảng, setup dùng lại dữ liệu hiện có. Tài khoản mẫu được liệt kê ở mục Cơ sở dữ liệu.
 

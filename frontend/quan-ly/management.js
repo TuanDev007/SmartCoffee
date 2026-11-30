@@ -3,12 +3,24 @@ import { openInvoice } from '../shared/invoice.js';
 import { escapeHtml, formatDateTime, formatVnd, openModal, renderState, showToast } from '../shared/ui.js';
 import { mountOrderAdjustments } from './adjustments.js';
 
+export function mountOrderDetail(out, order, orderDetailsHtml) {
+  out.innerHTML = orderDetailsHtml(order);
+  if (!order.invoice_no) return;
+
+  const invoice = document.createElement('button');
+  invoice.type = 'button';
+  invoice.textContent = 'Xem hóa đơn';
+  invoice.className = 'order-invoice-button';
+  invoice.addEventListener('click', () => openInvoice(order.id));
+  out.querySelector('.order-detail').append(invoice);
+}
+
 export function mountOrderList(panel, orderDetailsHtml) {
   panel.innerHTML = `
     <section class="card stack">
       <h2 class="card-title">Đơn hàng theo ca</h2>
       <form class="row">
-        <label>Ca <input name="shift_id" type="number" min="1" placeholder="Ca đang mở"></label>
+        <label>Mã ca <input name="shift_id" type="number" min="1" placeholder="Ca đang mở"></label>
         <label>Mã đơn <input name="code" maxlength="20" placeholder="Tìm theo mã đơn"></label>
         <label>Trạng thái
           <select name="status">
@@ -17,10 +29,12 @@ export function mountOrderList(panel, orderDetailsHtml) {
         </label>
         <button type="submit" class="btn-primary">Lọc đơn</button>
       </form>
+      <p class="muted" data-order-scope aria-live="polite">Để trống mã ca để tìm trong ca đang mở.</p>
       <div data-orders></div>
     </section>`;
   const form = panel.querySelector('form');
   const out = panel.querySelector('[data-orders]');
+  const scope = panel.querySelector('[data-order-scope]');
   let version = 0;
   async function load() {
     const requestVersion = ++version;
@@ -28,23 +42,34 @@ export function mountOrderList(panel, orderDetailsHtml) {
     for (const [key, value] of new FormData(form)) {
       if (value.trim()) params.set(key, value.trim());
     }
+    scope.textContent = 'Để trống mã ca để tìm trong ca đang mở.';
     renderState(out, { type: 'loading', message: 'Đang tải đơn hàng...' });
     try {
-      const orders = await api.get('/orders?' + params);
+      const shiftId = params.get('shift_id');
+      const [orders, currentShift] = await Promise.all([
+        api.get('/orders?' + params),
+        shiftId ? null : api.get('/shifts/current'),
+      ]);
       if (version !== requestVersion) return;
+      scope.textContent = shiftId ? 'Đang tìm trong ca #' + shiftId
+        : currentShift ? 'Đang tìm trong ca đang mở #' + currentShift.id
+          : 'Để trống mã ca để tìm trong ca đang mở.';
       if (orders.length === 0) {
-        renderState(out, { type: 'empty', message: 'Không tìm thấy đơn hàng cho bộ lọc này.' });
+        const message = !shiftId && !currentShift
+          ? 'Chưa có ca mở. Nhập mã ca để tìm đơn của ca đã kết.'
+          : 'Không tìm thấy đơn hàng cho bộ lọc này.';
+        renderState(out, { type: 'empty', message });
         return;
       }
-      out.innerHTML = `<div class="table-wrap"><table class="data-table">
-        <thead><tr><th>Mã đơn</th><th>Ca / bàn</th><th>Trạng thái</th><th>Thực thu</th><th>Thời gian</th><th>Chi tiết</th></tr></thead>
-        <tbody>${orders.map((order) => `<tr>
-          <td><strong>${escapeHtml(order.code)}</strong></td>
-          <td>#${order.shift_id} · ${order.table ? escapeHtml(order.table.code) : 'Mang đi'}</td>
-          <td>${order.status === 'paid' ? 'Đã thanh toán' : 'Đã hủy'}</td>
-          <td>${formatVnd(order.net_amount)}</td>
-          <td>${escapeHtml(formatDateTime(order.paid_at))}</td>
-          <td><button type="button" data-order-id="${order.id}">Xem</button></td>
+      out.innerHTML = `<div class="table-wrap"><table class="data-table management-table" role="table">
+        <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Mã đơn</th><th scope="col" role="columnheader">Ca / bàn</th><th scope="col" role="columnheader">Trạng thái</th><th scope="col" role="columnheader">Thực thu</th><th scope="col" role="columnheader">Thời gian</th><th scope="col" role="columnheader">Chi tiết</th></tr></thead>
+        <tbody role="rowgroup">${orders.map((order) => `<tr role="row">
+          <td role="cell" class="management-primary"><strong>${escapeHtml(order.code)}</strong></td>
+          <td role="cell" data-label="Ca / bàn">#${order.shift_id} · ${order.table ? escapeHtml(order.table.code) : 'Mang đi'}</td>
+          <td role="cell" data-label="Trạng thái">${order.status === 'paid' ? 'Đã thanh toán' : 'Đã hủy'}</td>
+          <td role="cell" data-label="Thực thu">${formatVnd(order.net_amount)}</td>
+          <td role="cell" data-label="Thời gian">${escapeHtml(formatDateTime(order.paid_at))}</td>
+          <td role="cell" class="management-action"><button type="button" aria-label="Xem đơn ${escapeHtml(order.code)}" data-order-id="${order.id}">Xem</button></td>
         </tr>`).join('')}</tbody>
       </table></div>`;
     } catch (error) {
@@ -68,14 +93,10 @@ export function mountOrderList(panel, orderDetailsHtml) {
             api.get('/orders/' + button.dataset.orderId),
             api.get('/shifts/current'),
           ]);
-          body.innerHTML = orderDetailsHtml(order);
-          const invoice = document.createElement('button');
-          invoice.type = 'button';
-          invoice.textContent = 'Xem hóa đơn';
-          invoice.addEventListener('click', () => openInvoice(order.id));
-          if (order.invoice_no) body.append(invoice);
+          if (!body.isConnected) return;
+          mountOrderDetail(body, order, orderDetailsHtml);
           if (order.status === 'paid' && order.shift_id === shift?.id) {
-            mountOrderAdjustments(body, order, orderDetailsHtml, load);
+            mountOrderAdjustments(body, order, (out, updated) => mountOrderDetail(out, updated, orderDetailsHtml), load);
             const action = document.createElement('button');
             action.type = 'button';
             action.className = 'btn-danger';
@@ -123,7 +144,7 @@ function openCancelOrder(order, orderDetailsHtml, reload) {
             reason: form.elements.reason.value.trim(),
             refund_method: form.elements.refund_method.value,
           });
-          body.innerHTML = orderDetailsHtml(result);
+          mountOrderDetail(body, result, orderDetailsHtml);
           showToast('Đã hủy đơn ' + result.code + '.');
           reload();
         } catch (error) {
@@ -161,19 +182,26 @@ export function mountVoucherList(panel) {
       const result = await api.get(filter.value === '' ? '/vouchers' : '/vouchers?is_active=' + filter.value);
       if (current !== version) return;
       vouchers = result;
+      const now = Date.now();
       if (vouchers.length === 0) {
         renderState(out, { type: 'empty', message: 'Chưa có voucher phù hợp.' });
         return;
       }
-      out.innerHTML = `<div class="table-wrap"><table class="data-table">
-        <thead><tr><th>Mã</th><th>Giảm</th><th>Hạn dùng</th><th>Lượt đã dùng / tối đa</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
-        <tbody>${vouchers.map((voucher) => `<tr>
-          <td><strong>${escapeHtml(voucher.code)}</strong></td>
-          <td>${voucher.discount_type === 'percent' ? voucher.discount_value + '%' : formatVnd(voucher.discount_value)}</td>
-          <td>${escapeHtml(formatDateTime(voucher.expires_at))}</td>
-          <td>${voucher.used_count} / ${voucher.usage_limit}</td>
-          <td>${voucher.is_active ? 'Đang bật' : 'Đã tắt'}</td>
-          <td><button type="button" data-voucher-id="${voucher.id}">Sửa</button></td>
+      out.innerHTML = `<div class="table-wrap"><table class="data-table management-table" role="table">
+        <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Mã</th><th scope="col" role="columnheader">Giảm</th><th scope="col" role="columnheader">Hạn dùng</th><th scope="col" role="columnheader">Lượt đã dùng / tối đa</th><th scope="col" role="columnheader">Trạng thái</th><th scope="col" role="columnheader">Thao tác</th></tr></thead>
+        <tbody role="rowgroup">${vouchers.map((voucher) => `<tr role="row">
+          <td role="cell" class="management-primary"><strong>${escapeHtml(voucher.code)}</strong></td>
+          <td role="cell" data-label="Giảm">${voucher.discount_type === 'percent' ? voucher.discount_value + '%' : formatVnd(voucher.discount_value)}</td>
+          <td role="cell" data-label="Hạn dùng">${escapeHtml(formatDateTime(voucher.expires_at))}</td>
+          <td role="cell" data-label="Lượt đã dùng / tối đa">${voucher.used_count} / ${voucher.usage_limit}</td>
+          <td role="cell" data-label="Trạng thái">
+            <div class="row">
+              <span class="badge ${voucher.is_active ? 'badge-ok' : 'badge-muted'}">${voucher.is_active ? 'Đang bật' : 'Đã tắt'}</span>
+              ${Date.parse(voucher.expires_at) < now ? '<span class="badge badge-warn">Hết hạn</span>' : ''}
+              ${voucher.used_count >= voucher.usage_limit ? '<span class="badge badge-warn">Hết lượt</span>' : ''}
+            </div>
+          </td>
+          <td role="cell" class="management-action"><button type="button" aria-label="Sửa voucher ${escapeHtml(voucher.code)}" data-voucher-id="${voucher.id}">Sửa</button></td>
         </tr>`).join('')}</tbody>
       </table></div>`;
     } catch (error) {

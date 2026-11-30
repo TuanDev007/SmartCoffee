@@ -150,7 +150,7 @@ function mountForm(body, order, item, action, oldAmount, products, renderOrder, 
     errorBox.textContent = '';
     try {
       const result = await api.post(`/orders/${order.id}/items/${item.id}/${action}`, payload);
-      body.innerHTML = renderOrder(result);
+      renderOrder(body, result);
       const settlement = result.settlement;
       const cashChange = settlement?.change > 0 ? ' · Tiền thối ' + formatVnd(settlement.change) : '';
       const summary = settlement?.type === 'extra_charge' ? 'Thu thêm ' + formatVnd(settlement.amount) + cashChange
