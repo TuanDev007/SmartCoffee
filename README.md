@@ -13,7 +13,7 @@ Quy tắc nghiệp vụ gốc nằm tại [docs/business-rules.md](docs/business
 | Frontend (`frontend/`) | Đăng nhập, POS, sơ đồ bàn, hàng chờ pha chế và quản lý. `pos-v2-mvc` là prototype tĩnh tham khảo |
 | Tài liệu (`docs/`) | Hợp đồng API đợt 1–10 đã duyệt. Nhật ký quyết định ghi quyền xem doanh thu, danh sách nhân viên và cài đặt tài khoản |
 
-Bản website giới thiệu và intro 3D cũ nằm trong `old-version/`, không thuộc hệ thống POS.
+Setup dùng intro và landing page có sẵn trong `old-version/` làm lối vào POS.
 
 ## Cấu trúc & Phân công (đã chốt theo D-69)
 
@@ -49,7 +49,8 @@ old-version/         Phiên bản cũ, giữ nguyên để tham khảo
 
 1. Bật MySQL/MariaDB. Nếu dùng XAMPP, bật MySQL trong XAMPP Control Panel.
 2. Nếu kết nối khác mặc định XAMPP, chép `backend/config/config.example.php` thành `backend/config/config.php` và chỉnh thông tin kết nối.
-3. Bấm đúp `setup.bat` ở thư mục gốc. Setup tìm PHP 8.1+ trong PATH hoặc tại `C:\xampp\php\php.exe`, khởi động POS cục bộ và mở trang đăng nhập. Giữ cửa sổ setup mở trong lúc sử dụng.
+3. Bấm đúp `setup.bat` ở thư mục gốc. Setup tìm PHP 8.1+ trong PATH hoặc tại `C:\xampp\php\php.exe`, khởi động máy chủ cục bộ và mở intro SmartCoffee. Giữ cửa sổ setup mở trong lúc sử dụng.
+4. Trong intro, chọn **Vào trang chủ SmartCoffee** hoặc **Khám phá 3D** để xem trải nghiệm 3D. Trên landing page, chọn **Đăng nhập nhân viên** ở thanh điều hướng hoặc trong menu điện thoại để vào hệ thống.
 
 Để vào thẳng màn đăng nhập nhân viên, mở terminal tại thư mục dự án và chạy `.\setup.bat -Pos`. Thêm `-Port 8080` để chọn cổng hoặc `-NoBrowser` để chỉ khởi động máy chủ. Dùng `.\setup.bat -Help` để xem các tùy chọn.
 

@@ -1,0 +1,44 @@
+.staff-entry a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 4px 16px;
+  border: 1px solid #dac6a7;
+  border-radius: 100px;
+  background: #30251e;
+  color: #fff2de;
+  font: 600 14px/1.35 system-ui, sans-serif;
+  text-decoration: none;
+}
+
+.staff-entry a:hover,
+.staff-entry a:focus-visible {
+  background: #f2dfbd;
+  color: #30251e;
+}
+
+.staff-entry a:focus-visible {
+  outline: 3px solid #edac5a;
+  outline-offset: 3px;
+}
+
+.staff-mobile { display: none; }
+
+@media (max-width: 991px) {
+  .staff-desktop { display: none; }
+  .staff-mobile { display: block; margin-block: 4px 16px; }
+}
+
+#loader-overlay .intro-home {
+  margin-top: 16px;
+}
+
+.intro-splash > :not(#loader-overlay),
+.intro-splash #loader-bar-container {
+  display: none;
+}
+
+.intro-explore {
+  margin-top: 8px;
+}

@@ -4,10 +4,6 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 if (PHP_SAPI === 'cli-server') {
     $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-    if ($path === '/') {
-        header('Location: /frontend/login/');
-        return;
-    }
     if (str_starts_with($path, '/api/')) {
         $_SERVER['SCRIPT_NAME'] = '/index.php';
         require $root . '/backend/public/index.php';
@@ -15,6 +11,9 @@ if (PHP_SAPI === 'cli-server') {
     }
     if (preg_match('~^/frontend/(?:[\w-]+/)*(?:[\w-]+\.(?:html|css|js|svg|png|jpg|webp|woff2))?$~D', $path)) {
         return false;
+    }
+    if (require __DIR__ . '/public-site.php') {
+        return;
     }
     http_response_code(404);
     return;

@@ -7,7 +7,7 @@ param(
 
 if ($Help) {
     Write-Host 'SmartCoffee setup'
-    Write-Host '  setup.bat                 Mo trang dang nhap SmartCoffee'
+    Write-Host '  setup.bat                 Mo intro SmartCoffee'
     Write-Host '  setup.bat -Pos            Mo thang trang dang nhap nhan vien'
     Write-Host '  setup.bat -Port 8080      Dung cong 8080'
     Write-Host '  setup.bat -NoBrowser      Khoi dong ma khong mo trinh duyet'
