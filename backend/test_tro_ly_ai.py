@@ -13,7 +13,7 @@ import cong_cu_ai
 from cong_cu_ai import LoiTool, chay_tool
 from db import SCHEMA
 from lich import VN_TZ
-from tro_ly_ai import CAU_CHUA_LAM_DUOC, SO_VONG_TOOL, SO_TIN_GUI, _so_la, tra_loi
+from tro_ly_ai import CAU_CHUA_LAM_DUOC, SO_VONG_TOOL, SO_TIN_GUI, TU_MO_HO, _so_la, tra_loi
 
 DB_TAM = os.path.join(tempfile.mkdtemp(), "thu_moki.db")
 LUC = datetime(2026, 12, 1, 9, 0, tzinfo=VN_TZ)
@@ -34,6 +34,8 @@ def tao_du_lieu():
             VALUES (1, 'Yến', 'pha_che', 'a', 'dang_lam', '2026-01-01'),
                    (2, 'Cũ', 'phuc_vu', 'b', 'nghi', '2026-01-01');
         INSERT INTO don_gia (nhan_vien_id, gia_gio, ap_dung_tu) VALUES (1, 20000, '2026-01-01'), (2, 30000, '2026-01-01');
+        INSERT INTO ho_so_file (nhan_vien_id, loai, ten_goc, ten_luu, ngay_tai_len)
+            VALUES (1, 'hop_dong', 'hd.pdf', 'nv01_hd.pdf', '2026-11-01');
         INSERT INTO ca_mau (id, ten, gio_bat_dau, gio_ket_thuc) VALUES (1, 'Sáng', '06:00', '12:00');
         INSERT INTO lich_ca (ngay, ca_mau_id, nhan_vien_id) VALUES ('2026-11-03', 1, 1), ('2026-11-10', 1, 1);
         INSERT INTO ca_lam (nhan_vien_id, gio_vao, gio_ra, nguon, trang_thai) VALUES
@@ -88,8 +90,17 @@ def test_ca_chua_ra_va_danh_sach_nhan_vien():
     tt = chay_tool("danh_sach_nhan_vien", {"trang_thai": "tat_ca"}, 1)["cho_ai"]["tom_tat"]
     assert tt["so_nguoi_theo_vi_tri"] == {"Pha chế": 1, "Phục vụ": 1}
     assert tt["don_gia_cao_nhat"] == {"gia_gio": 30000, "ai": ["Cũ"]}
+    # Nhiều người cùng ngày vào sớm nhất thì phải nêu đủ cả hai
+    assert tt["lam_lau_nhat_vao_som_nhat"] == {"ngay_vao": "2026-01-01", "ai": ["Yến", "Cũ"]}
     # Hồ sơ: chỉ tên mục còn thiếu, không có SĐT / CCCD / số tài khoản trong dữ liệu gửi AI
-    assert tt["ho_so_chua_du"][0]["thieu"] and "so_cccd" not in json.dumps(tt)
+    assert tt["ho_so_chua_du"][0]["thieu"] and '"so_cccd"' not in json.dumps(tt)
+    # File hồ sơ: đếm theo loại, tách riêng với mục chữ còn thiếu; không đưa tên file cho AI
+    assert tt["chua_nhap_so_cccd"] == ["Yến", "Cũ"] and tt["da_nhap_so_cccd"] == []  # ô Số CCCD còn trống (chỉ tên người, không có số)
+    f = tt["file_ho_so_pdf_anh"]
+    assert f["chua_co_file_hop_dong_lao_dong"] == ["Cũ"] and f["chua_co_file_cccd_cong_chung"] == ["Yến", "Cũ"]
+    assert f["tong_so_file_theo_loai"] == {"CCCD công chứng": 0, "Hợp đồng lao động": 1, "Khác": 0}
+    nv = chay_tool("danh_sach_nhan_vien", {"nhan_vien": "Yến"}, 1)["cho_ai"]["nhan_vien"][0]
+    assert nv["file_ho_so"] == {"CCCD công chứng": 0, "Hợp đồng lao động": 1, "Khác": 0} and "hd.pdf" not in json.dumps(nv)
 
 
 def test_tham_so_sai_va_tool_la_bi_chan():
@@ -260,6 +271,98 @@ def test_noi_da_them_thi_bi_thay_ca_cau():
     assert su_kien[-1]["noi_dung"] == CAU_CHUA_LAM_DUOC
     model = ModelGia([goi_tool("ca_chua_ra"), {"content": "Có 1 ca đã hủy và 1 ca chưa Ra ca."}])
     assert not any(s["loai"] == "thay_chu" for s in chay(model))
+
+
+def test_cccd_khong_ro_thi_hoi_lai_roi_ghep_cau_dap():
+    hoi_lai = TU_MO_HO[0]["hoi_lai"]
+    # Lần chạy thật: "không có ai nộp cccd à" -> Moki hiểu là số CCCD. Giờ code hỏi lại, không gọi model
+    model = ModelGia([])
+    su_kien = chay(model, "Vậy là không có ai nộp cccd à")
+    assert su_kien[-1]["noi_dung"] == hoi_lai and model.da_gui == []
+    # Nói rõ "số CCCD" hoặc "file / công chứng" thì không hỏi lại
+    for cau in ["Ai chưa nhập số CCCD?", "Lan có file CCCD chưa?", "Ai có CCCD công chứng?"]:
+        model = ModelGia([goi_tool("danh_sach_nhan_vien"), {"content": "Dạ."}])
+        chay(model, cau)
+        assert model.da_gui, cau
+    # Đáp "file" -> model nhận câu hỏi gốc ghép với câu đáp
+    model = ModelGia([goi_tool("danh_sach_nhan_vien"), {"content": "Chưa ai có file CCCD công chứng."}])
+    lich_su = [{"role": "user", "content": "ai nộp cccd"}, {"role": "assistant", "content": hoi_lai},
+               {"role": "user", "content": "file"}]
+    list(tra_loi(lich_su, 1, LUC, goi_llm=model))
+    assert model.da_gui[0][0][1]["content"] == "Ai đã có, ai chưa có file CCCD công chứng trong hồ sơ?"
+    # Đáp "số" (không có chữ "cccd" đi kèm) cũng không bị hỏi lại lần nữa (lần chạy thật bị hỏi lại)
+    model = ModelGia([goi_tool("danh_sach_nhan_vien"), {"content": "Dạ."}])
+    lich_su[-1] = {"role": "user", "content": "số"}
+    list(tra_loi(lich_su, 1, LUC, goi_llm=model))
+    assert model.da_gui[0][0][1]["content"] == "Ai đã nhập, ai chưa nhập số CCCD trong hồ sơ?"
+    # Đáp khác thì ghép câu gốc + câu đáp
+    model = ModelGia([goi_tool("danh_sach_nhan_vien"), {"content": "Dạ."}])
+    lich_su[-1] = {"role": "user", "content": "cái gì cũng được"}
+    list(tra_loi(lich_su, 1, LUC, goi_llm=model))
+    gui = model.da_gui[0][0][1]["content"]
+    assert gui.startswith("ai nộp cccd") and 'Anh/chị đáp: "cái gì cũng được"' in gui
+
+
+def test_luat_hoi_lai_luong_nghi_giay_to():
+    def gui_moki(lich_su):  # câu gửi cho model; None nếu code hỏi lại luôn (không gọi model)
+        model = ModelGia([goi_tool("danh_sach_nhan_vien"), {"content": "Dạ."}])
+        su_kien = list(tra_loi(lich_su, 1, LUC, goi_llm=model))
+        return model.da_gui[0][0][1]["content"] if model.da_gui else su_kien[-1]
+    hoi = lambda cau: [{"role": "user", "content": cau}]
+    # Câu mơ hồ -> hỏi lại, có cờ hoi_lai để lưu vào database
+    for cau, luat in [("Lương của Lan bao nhiêu?", 1), ("Ai nghỉ?", 2), ("Lan có đủ giấy tờ chưa?", 3)]:
+        assert gui_moki(hoi(cau)) == {"loai": "xong", "noi_dung": TU_MO_HO[luat]["hoi_lai"],
+                                      "workspace": None, "hoi_lai": True}, cau
+    # Câu đã rõ -> không hỏi lại (đo thật: các câu này trả lời đúng)
+    for cau in ["Tổng lương tháng 11 bao nhiêu?", "Bảng lương tháng này", "Đơn giá giờ cao nhất là ai?",
+                "Ai đã nghỉ việc?", "Tuần này ai vắng ca?", "Lan có file hợp đồng chưa?", "Ai chưa hoàn thành hồ sơ?"]:
+        assert isinstance(gui_moki(hoi(cau)), str), cau
+    # Câu đáp -> câu rõ, giữ tên người trong câu gốc
+    dap = lambda goc, luat, tra_loi_: gui_moki([*hoi(goc), {"role": "assistant", "content": TU_MO_HO[luat]["hoi_lai"]},
+                                                *hoi(tra_loi_)])
+    assert dap("Lương của Lan bao nhiêu?", 1, "đơn giá") == "Lương của Lan bao nhiêu? (ý anh/chị là: đơn giá theo giờ hiện tại)"
+    assert dap("Lương của Lan bao nhiêu?", 1, "tháng 11") == "Lương của Lan bao nhiêu? (ý anh/chị là: tổng lương tháng 11)"
+    assert dap("Ai nghỉ?", 2, "nghỉ việc") == "Những nhân viên nào đã nghỉ việc?"
+    assert dap("Ai nghỉ?", 2, "vắng") == "Lịch tuần này có ai vắng mặt không (có lịch ca mà không chấm công)?"
+    assert dap("Lan có đủ giấy tờ chưa?", 3, "file").endswith("(ý anh/chị là: file giấy tờ: CCCD công chứng, hợp đồng lao động)")
+
+
+def test_bo_loc_vi_tri_nhan_vien_ma_cau_hoi_khong_nhac():
+    # Lần chạy thật: "Đơn giá giờ cao nhất là ai?" -> model tự thêm vi_tri=thu_ngan nên "cao nhất" thành Nam
+    def tham_so_da_dung(cau, **tham_so):
+        da_chay = []
+        def chay_gia(ten, ts, tk):
+            da_chay.append(ts)
+            return chay_tool(ten, ts, tk)
+        model = ModelGia([goi_tool("danh_sach_nhan_vien", **tham_so), {"content": "Dạ."}])
+        list(tra_loi([{"role": "user", "content": cau}], 1, LUC, goi_llm=model, chay=chay_gia))
+        return da_chay[0]
+    assert tham_so_da_dung("Đơn giá giờ cao nhất là ai?", trang_thai="dang_lam", vi_tri="thu_ngan") == {"trang_thai": "dang_lam"}
+    assert tham_so_da_dung("Ai có đơn giá cao nhất?", nhan_vien="Yến") == {}
+    # Câu hỏi có nhắc (có dấu hay không dấu) thì giữ
+    assert tham_so_da_dung("Thu ngân đơn giá bao nhiêu?", vi_tri="thu_ngan") == {"vi_tri": "thu_ngan"}
+    assert tham_so_da_dung("hồ sơ của yen", nhan_vien="Yến") == {"nhan_vien": "Yến"}
+
+
+def test_cau_hua_suong_bi_bo():
+    # Lần chạy thật: "... Em xin kiểm tra danh sách nhân viên để báo rõ hơn." rồi dừng, không làm gì thêm
+    model = ModelGia([goi_tool("danh_sach_nhan_vien"),
+                      {"content": "Chưa ai có file CCCD công chứng. Em xin kiểm tra danh sách nhân viên để báo rõ hơn."}])
+    su_kien = chay(model, "Ai có file CCCD công chứng?")
+    assert su_kien[-1]["noi_dung"] == "Chưa ai có file CCCD công chứng."
+    assert {"loai": "thay_chu", "noi_dung": "Chưa ai có file CCCD công chứng."} in su_kien
+
+
+def test_cau_dap_cho_cau_hoi_lai_co_co_hoi_lai():
+    # Tin trước có cờ hoi_lai mà chữ không khớp luật nào (vd luật đã đổi chữ) -> ghép câu gốc + câu hỏi lại + câu đáp
+    model = ModelGia([goi_tool("danh_sach_nhan_vien"), {"content": "Dạ."}])
+    lich_su = [{"role": "user", "content": "Hồ sơ ai còn thiếu?"},
+               {"role": "assistant", "content": "Mục chữ hay file ạ?", "hoi_lai": True},
+               {"role": "user", "content": "file"}]
+    su_kien = list(tra_loi(lich_su, 1, LUC, goi_llm=model))
+    gui = model.da_gui[0][0][1]["content"]
+    assert "Hồ sơ ai còn thiếu?" in gui and 'Em đã hỏi lại: "Mục chữ hay file ạ?"' in gui and 'đáp: "file"' in gui
+    assert su_kien[-1]["noi_dung"] == "Dạ."
 
 
 def test_model_khong_noi_gi_thi_co_cau_mac_dinh():

@@ -209,7 +209,8 @@ CREATE TABLE IF NOT EXISTS tin_nhan_ai (
     vai_tro TEXT NOT NULL CHECK (vai_tro IN ('user', 'assistant')),
     noi_dung TEXT NOT NULL,
     workspace TEXT,
-    tao_luc TEXT NOT NULL
+    tao_luc TEXT NOT NULL,
+    hoi_lai INTEGER NOT NULL DEFAULT 0  -- 1 = tin này là câu Moki hỏi lại (câu sau của chủ quán là câu đáp)
 );
 """
 
@@ -224,6 +225,7 @@ COT_THEM_SAU = [
     ("tai_khoan", "khoa_den", "INTEGER NOT NULL DEFAULT 0"),
     ("thong_bao", "loai", "TEXT"),
     ("don_off", "ca_da_go_id", "TEXT"),
+    ("tin_nhan_ai", "hoi_lai", "INTEGER NOT NULL DEFAULT 0"),
 ]
 
 

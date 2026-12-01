@@ -1382,11 +1382,12 @@ def hoi_moki(data: CauHoiInput, tai_khoan_id: int = Depends(yeu_cau_dang_nhap)):
                      (cau_hoi, bay_gio.isoformat()))
         conn.commit()
         gan_day = conn.execute(
-            "SELECT vai_tro, noi_dung FROM tin_nhan_ai ORDER BY id DESC LIMIT ?", (tro_ly_ai.SO_TIN_GUI,)
+            "SELECT vai_tro, noi_dung, hoi_lai FROM tin_nhan_ai ORDER BY id DESC LIMIT ?", (tro_ly_ai.SO_TIN_GUI,)
         ).fetchall()
     finally:
         conn.close()
-    lich_su = [{"role": r["vai_tro"], "content": r["noi_dung"]} for r in reversed(gan_day)]
+    lich_su = [{"role": r["vai_tro"], "content": r["noi_dung"], "hoi_lai": bool(r["hoi_lai"])}
+               for r in reversed(gan_day)]
 
     def gui_dan():
         # Generator chạy ở luồng khác: mỗi lần cần DB thì mở kết nối riêng rồi đóng ngay
@@ -1396,10 +1397,10 @@ def hoi_moki(data: CauHoiInput, tai_khoan_id: int = Depends(yeu_cau_dang_nhap)):
                     ws = su_kien["workspace"]
                     c = get_connection()
                     try:
-                        c.execute("INSERT INTO tin_nhan_ai (vai_tro, noi_dung, workspace, tao_luc) "
-                                  "VALUES ('assistant', ?, ?, ?)",
+                        c.execute("INSERT INTO tin_nhan_ai (vai_tro, noi_dung, workspace, tao_luc, hoi_lai) "
+                                  "VALUES ('assistant', ?, ?, ?, ?)",
                                   (su_kien["noi_dung"], json.dumps(ws, ensure_ascii=False) if ws else None,
-                                   _bay_gio().isoformat()))
+                                   _bay_gio().isoformat(), int(su_kien.get("hoi_lai", False))))
                         c.commit()
                     finally:
                         c.close()

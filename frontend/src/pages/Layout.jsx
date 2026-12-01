@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { goiApi } from "../api.js";
 
 // Icon vẽ bằng SVG ngay trong code, không cần cài thêm thư viện icon.
@@ -70,18 +70,50 @@ const MUC_MENU = [
 
 // Khung chung cho các trang sau khi đăng nhập: sidebar bên trái + nội dung bên phải.
 // Sidebar thu gọn được: khi thu gọn chỉ hiện icon, rê chuột vào icon thấy tên mục.
-export default function Layout() {
-  // Lưu trạng thái thu gọn vào localStorage của trình duyệt để F5 vẫn nhớ
-  const [thuGon, setThuGon] = useState(
-    () => localStorage.getItem("sidebarThuGon") === "1",
-  );
+// Màn hình hẹp (điện thoại): sidebar là ngăn kéo trượt ra đè lên nội dung
+const MAN_HEP = "(max-width: 700px)";
 
-  function doiThuGon() {
-    const moi = !thuGon;
-    setThuGon(moi);
-    localStorage.setItem("sidebarThuGon", moi ? "1" : "0");
-  }
+export default function Layout() {
+  const [hep, setHep] = useState(() => window.matchMedia(MAN_HEP).matches);
+  // Máy tính: nhớ đóng/mở trong localStorage để F5 vẫn giữ. Điện thoại: luôn bắt đầu đóng.
+  const [moMayTinh, setMoMayTinh] = useState(
+    () => localStorage.getItem("sidebarMo") !== "0",
+  );
+  const [moDienThoai, setMoDienThoai] = useState(false);
+  const mo = hep ? moDienThoai : moMayTinh;
   const navigate = useNavigate();
+  const viTri = useLocation();
+  const tenTrang =
+    MUC_MENU.find((muc) => viTri.pathname.startsWith(muc.den))?.ten ??
+    "Smart Cafe mini";
+
+  // Theo dõi khi xoay máy / kéo cửa sổ qua mốc 700px
+  useEffect(() => {
+    const mq = window.matchMedia(MAN_HEP);
+    const doi = () => setHep(mq.matches);
+    mq.addEventListener("change", doi);
+    return () => mq.removeEventListener("change", doi);
+  }, []);
+
+  // Điện thoại: chọn trang xong thì tự đóng ngăn kéo
+  useEffect(() => setMoDienThoai(false), [viTri.pathname]);
+
+  // Esc để đóng ngăn kéo trên điện thoại
+  useEffect(() => {
+    if (!(hep && moDienThoai)) return;
+    const phim = (e) => e.key === "Escape" && setMoDienThoai(false);
+    window.addEventListener("keydown", phim);
+    return () => window.removeEventListener("keydown", phim);
+  }, [hep, moDienThoai]);
+
+  function datMo(giaTri) {
+    if (hep) {
+      setMoDienThoai(giaTri);
+    } else {
+      setMoMayTinh(giaTri);
+      localStorage.setItem("sidebarMo", giaTri ? "1" : "0");
+    }
+  }
 
   async function dangXuat() {
     await goiApi("/api/dang-xuat", { method: "POST" });
@@ -89,15 +121,47 @@ export default function Layout() {
   }
 
   return (
-    <div className="khung">
-      <nav className={thuGon ? "sidebar thu-gon" : "sidebar"}>
-        <div className="sidebar-dau">
-          {!thuGon && <span className="sidebar-ten">Smart Cafe mini</span>}
+    <div className={mo ? "khung" : "khung menu-dong"}>
+      {hep ? (
+        // Điện thoại: thanh trên cùng có nền (nút ☰ + tên trang), nội dung cuộn bên dưới nên không bị che
+        <header className="thanh-tren">
           <button
             className="nut-icon"
-            onClick={doiThuGon}
-            aria-label={thuGon ? "Mở rộng menu" : "Thu gọn menu"}
-            title={thuGon ? "Mở rộng menu" : "Thu gọn menu"}
+            onClick={() => datMo(true)}
+            aria-label="Mở menu"
+            aria-expanded={mo}
+          >
+            <Icon duongVe={ICON_MENU} />
+          </button>
+          <span>{tenTrang}</span>
+        </header>
+      ) : (
+        !mo && (
+          <button
+            className="nut-mo-menu"
+            onClick={() => datMo(true)}
+            aria-label="Mở menu"
+            aria-expanded="false"
+            title="Mở menu"
+          >
+            <Icon duongVe={ICON_MENU} />
+          </button>
+        )
+      )}
+      {hep && mo && (
+        <div className="nen-ngan-keo" onClick={() => datMo(false)} />
+      )}
+
+      <nav className={mo ? "sidebar" : "sidebar dong"} aria-hidden={!mo}>
+        <div className="sidebar-dau">
+          <span className="sidebar-ten">Smart Cafe mini</span>
+          <button
+            className="nut-icon"
+            onClick={() => datMo(false)}
+            aria-label="Đóng menu"
+            aria-expanded="true"
+            title="Đóng menu"
+            tabIndex={mo ? 0 : -1}
           >
             <Icon duongVe={ICON_MENU} />
           </button>
@@ -108,22 +172,20 @@ export default function Layout() {
             key={muc.den}
             to={muc.den}
             className="muc-menu"
-            title={thuGon ? muc.ten : undefined}
-            aria-label={muc.ten}
+            tabIndex={mo ? 0 : -1}
           >
             <Icon duongVe={muc.icon} />
-            {!thuGon && muc.ten}
+            {muc.ten}
           </NavLink>
         ))}
 
         <button
           className="muc-menu cuoi"
           onClick={dangXuat}
-          title={thuGon ? "Đăng xuất" : undefined}
-          aria-label="Đăng xuất"
+          tabIndex={mo ? 0 : -1}
         >
           <Icon duongVe={ICON_DANG_XUAT} />
-          {!thuGon && "Đăng xuất"}
+          Đăng xuất
         </button>
       </nav>
       <main className="noi-dung">

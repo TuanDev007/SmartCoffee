@@ -17,7 +17,7 @@ from datetime import date, datetime, timedelta
 
 import sua_cong
 from db import VI_TRI, get_connection
-from ho_so import ds_nhan_vien
+from ho_so import LOAI_FILE, ds_nhan_vien
 from lich import VN_TZ, di_tre_khoang, doc_nguong, gio_cong_nhan_vien_dang_lam, kiem_tra_tuan
 from luong import bang_luong_thang
 
@@ -48,7 +48,7 @@ THANG = {"type": "string", "description": "Tháng dạng YYYY-MM, vd 2026-11"}
 
 KHAI_BAO_TOOL = [
     _tool("danh_sach_nhan_vien", "Danh sách nhân viên của quán: họ tên, vị trí, trạng thái, ngày vào làm, "
-                                 "đơn giá giờ, hồ sơ còn thiếu mục nào. Hỏi về MỘT người thì truyền nhan_vien. "
+                                 "đơn giá giờ, hồ sơ còn thiếu mục nào, số file hồ sơ (CCCD công chứng, hợp đồng lao động). Hỏi về MỘT người thì truyền nhan_vien. "
                                  "Chỉ truyền vi_tri khi câu hỏi nhắc tới vị trí (pha chế / phục vụ / thu ngân).",
           {"trang_thai": {"type": "string", "enum": ["dang_lam", "nghi", "tat_ca"],
                           "description": "dang_lam = đang làm (mặc định), nghi = đã nghỉ việc, tat_ca = tất cả"},
@@ -56,7 +56,7 @@ KHAI_BAO_TOOL = [
                       "description": "Chỉ lấy một vị trí. Câu hỏi không nhắc vị trí thì KHÔNG truyền"},
            "nhan_vien": {"type": "string", "description": "Tên một nhân viên, vd Lan. Bỏ trống = mọi người"}}),
     _tool("cham_cong", "Các ca chấm công (giờ vào, giờ ra, số giờ) trong một khoảng ngày, "
-                       "lọc theo một nhân viên nếu cần.",
+                       "lọc theo một nhân viên nếu cần. Dùng cho câu hỏi ai làm ca nào, ngày nào, mấy ca.",
           {"nhan_vien": {"type": "string", "description": "Tên nhân viên, bỏ trống = mọi người"},
            "tu_ngay": {"type": "string", "description": "Ngày bắt đầu YYYY-MM-DD"},
            "den_ngay": {"type": "string", "description": "Ngày kết thúc YYYY-MM-DD"}},
@@ -71,8 +71,9 @@ KHAI_BAO_TOOL = [
            "den_ngay": {"type": "string", "description": "Ngày vào ca đến YYYY-MM-DD (tuỳ chọn)"}}),
     _tool("bang_luong", "Bảng lương một tháng: giờ công, phụ cấp đêm, số tiền từng người và tổng tiền.",
           {"thang": THANG}, ["thang"]),
-    _tool("kiem_tra_lich", "Kiểm tra lịch ca một tuần: lệch giờ, trùng giờ, quá giờ, thiếu vị trí, "
-                           "đi trễ, về sớm, vắng mặt, lương ước tính.",
+    _tool("kiem_tra_lich", "Tìm LỖI của lịch ca một tuần: lệch giờ, trùng giờ, quá giờ, thiếu vị trí, "
+                           "đi trễ, về sớm, vắng mặt, lương ước tính. Không dùng để xem ai làm ca nào "
+                           "(việc đó dùng cham_cong).",
           {"tuan": {"type": "string", "description": "tuan_nay, tuan_truoc, hoặc một ngày YYYY-MM-DD "
                                                      "nằm trong tuần cần kiểm tra"}},
           ["tuan"]),
@@ -162,7 +163,9 @@ def _danh_sach_nhan_vien(conn, trang_thai="dang_lam", vi_tri=None, nhan_vien=Non
     # Hồ sơ: chỉ đưa TÊN mục còn thiếu (vd "Số CCCD"), không đưa SĐT, CCCD, địa chỉ, số tài khoản cho AI
     data = [{"ho_ten": nv["ho_ten"], "vi_tri": VI_TRI.get(nv["vi_tri"], nv["vi_tri"]),
              "trang_thai": "Đang làm" if nv["trang_thai"] == "dang_lam" else "Đã nghỉ",
-             "ngay_vao": nv["ngay_vao"], "gia_gio": nv["gia_gio"], "ho_so_thieu": nv["truong_thieu"]} for nv in ds]
+             "ngay_vao": nv["ngay_vao"], "gia_gio": nv["gia_gio"], "ho_so_thieu": nv["truong_thieu"],
+             # File hồ sơ: chỉ đưa SỐ file từng loại, không đưa tên hay nội dung file
+             "file_ho_so": {LOAI_FILE[k]: n for k, n in nv["so_file"].items()}} for nv in ds]
     theo_vi_tri = {}
     for x in data:
         theo_vi_tri.setdefault(x["vi_tri"], []).append(x["ho_ten"])
@@ -170,15 +173,27 @@ def _danh_sach_nhan_vien(conn, trang_thai="dang_lam", vi_tri=None, nhan_vien=Non
     cao = max((x["gia_gio"] for x in co_gia), default=None)
     thap = min((x["gia_gio"] for x in co_gia), default=None)
     moi_nhat = max((x["ngay_vao"] for x in data), default=None)
+    som_nhat = min((x["ngay_vao"] for x in data), default=None)
     tom_tat = {
         "so_nguoi": len(data),
         "so_nguoi_theo_vi_tri": {k: len(v) for k, v in theo_vi_tri.items()},
         "ten_theo_vi_tri": theo_vi_tri,
         "don_gia_cao_nhat": {"gia_gio": cao, "ai": [x["ho_ten"] for x in co_gia if x["gia_gio"] == cao]},
         "don_gia_thap_nhat": {"gia_gio": thap, "ai": [x["ho_ten"] for x in co_gia if x["gia_gio"] == thap]},
+        # "Ai làm lâu nhất" = vào làm sớm nhất; code tìm sẵn (lần chạy thật: Moki tự so 7 ngày, bỏ sót 4 người)
+        "lam_lau_nhat_vao_som_nhat": {"ngay_vao": som_nhat, "ai": [x["ho_ten"] for x in data if x["ngay_vao"] == som_nhat]},
         "vao_lam_moi_nhat": {"ngay": moi_nhat, "ai": [x["ho_ten"] for x in data if x["ngay_vao"] == moi_nhat]},
         "ho_so_du": [x["ho_ten"] for x in data if not x["ho_so_thieu"]],
         "ho_so_chua_du": [{"ho_ten": x["ho_ten"], "thieu": x["ho_so_thieu"]} for x in data if x["ho_so_thieu"]],
+        # Ô Số CCCD: chỉ tên người đã nhập / chưa nhập, không có số (lần chạy thật: Moki tự suy thì bỏ sót người)
+        "da_nhap_so_cccd": [x["ho_ten"] for x in data if "Số CCCD" not in x["ho_so_thieu"]],
+        "chua_nhap_so_cccd": [x["ho_ten"] for x in data if "Số CCCD" in x["ho_so_thieu"]],
+        # File hồ sơ (không bắt buộc) gom riêng một nhóm, để Moki không lẫn với các mục chữ còn thiếu ở trên
+        "file_ho_so_pdf_anh": {
+            "tong_so_file_theo_loai": {loai: sum(x["file_ho_so"][loai] for x in data) for loai in LOAI_FILE.values()},
+            "chua_co_file_cccd_cong_chung": [x["ho_ten"] for x in data if not x["file_ho_so"]["CCCD công chứng"]],
+            "chua_co_file_hop_dong_lao_dong": [x["ho_ten"] for x in data if not x["file_ho_so"]["Hợp đồng lao động"]],
+        },
     }
     cho_ai = {"tom_tat": tom_tat, "nhan_vien": data}
     return "EmployeeTable", data, ({"luu_y": luu_y, **cho_ai} if luu_y else cho_ai)

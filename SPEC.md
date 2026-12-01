@@ -137,7 +137,7 @@ Trợ lý AI tên **Moki**, xưng "em", gọi chủ quán là "anh/chị". Chủ
 
 | Tool | Tham số | Workspace hiện | Ví dụ câu hỏi |
 | --- | --- | --- | --- |
-| `danh_sach_nhan_vien` | trạng thái (đang làm / nghỉ), vị trí, tên nhân viên (đều tuỳ chọn) | Bảng nhân viên + cột Hồ sơ (đủ / thiếu mục nào) | Quán đang có mấy nhân viên? Ai chưa hoàn thành hồ sơ? |
+| `danh_sach_nhan_vien` | trạng thái (đang làm / nghỉ), vị trí, tên nhân viên (đều tuỳ chọn) | Bảng nhân viên + cột Hồ sơ (đủ / thiếu mục nào) | Quán đang có mấy nhân viên? Ai chưa hoàn thành hồ sơ? Ai làm lâu nhất? (code tìm sẵn người vào làm sớm nhất) |
 | `cham_cong` | nhân viên (tuỳ chọn), từ ngày, đến ngày | Bảng ca làm | Tuần này Lan làm những ca nào? |
 | `tong_gio_cong` | tháng | Biểu đồ cột giờ theo nhân viên | Tháng này ai làm nhiều giờ nhất? |
 | `ca_chua_ra` | từ ngày, đến ngày (tuỳ chọn, lọc theo ngày vào ca) | Bảng ca thiếu Ra ca | Có ai quên bấm ra ca không? |
@@ -156,7 +156,12 @@ Trợ lý AI tên **Moki**, xưng "em", gọi chủ quán là "anh/chị". Chủ
 - Tool `bang_luong` kiểm tra quyền chủ quán trong code backend, không dựa vào lời dặn.
 - Moki chỉ xem dữ liệu, không thêm, sửa, xóa được. Được nhờ thêm/sửa/xóa thì nói chưa làm được và chỉ trang để chủ quán tự làm. Câu trả lời có "em đã thêm / đã sửa / đã xóa / đã cập nhật..." thì code backend thay bằng câu báo chưa làm được.
 - Model gửi tham số mà tool không nhận thì code bỏ qua tham số đó và báo lại cho model "kết quả KHÔNG lọc theo ..."; workspace chỉ ghi các tham số thật sự đã dùng.
+- Bộ lọc vị trí / tên nhân viên mà câu hỏi (kể cả các câu hỏi trước trong ngữ cảnh) không hề nhắc tới thì code bỏ đi trước khi chạy tool (vd hỏi "đơn giá cao nhất" mà model tự lọc thu ngân).
 - Moki chỉ biết hồ sơ còn thiếu mục nào (vd "Số CCCD"), không được xem số điện thoại, CCCD, địa chỉ, số tài khoản; hỏi thì chỉ sang trang Nhân viên.
+- File hồ sơ: Moki chỉ biết SỐ file từng loại của mỗi người (CCCD công chứng, hợp đồng lao động, khác) và danh sách ai chưa có file CCCD công chứng / hợp đồng (code tính sẵn), không biết tên hay nội dung file. File tách riêng với "hồ sơ còn thiếu mục nào" và không ảnh hưởng tag Hoàn thành.
+- Từ 2 nghĩa thì code hỏi lại, không nhờ model đoán: câu hỏi có "CCCD" mà không nói rõ "số CCCD" hay "file / công chứng / ảnh / PDF" thì Moki hỏi lại "Anh/chị hỏi số CCCD (ô nhập trong hồ sơ) hay file CCCD công chứng (ảnh/PDF tải lên)?". Chủ quán đáp "số" / "file" / "cả hai" thì code đổi thành câu hỏi rõ rồi mới gửi Moki. Danh sách từ 2 nghĩa nằm trong code (`TU_MO_HO`), hiện có 4 từ: "CCCD" (số hay file công chứng), "lương" khi không nói tháng / giờ (đơn giá theo giờ hay tổng lương tháng), "nghỉ" khi không nói rõ (đã nghỉ việc hay vắng ca), "giấy tờ" (các mục thông tin hay file). Câu hỏi lại được đánh dấu (cột `hoi_lai`); câu chủ quán đáp ngay sau đó được ghép với câu hỏi gốc rồi mới gửi Moki. Không dùng bước để model tự xét câu hỏi rõ chưa: thử với qwen3:8b thì hỏi thừa khoảng 1/3 câu đã rõ hoặc bỏ sót câu mơ hồ. Gặp từ 2 nghĩa mới thì thêm vào danh sách.
+- Câu hứa suông kiểu "em xin kiểm tra... / em sẽ xem..." (Moki không làm thêm gì sau khi trả lời) thì code bỏ câu đó khỏi câu trả lời.
+- Moki không nói "em nhận được / em chưa nhận" giấy tờ; nói theo dữ liệu, vd "chưa ai có file CCCD công chứng trong hồ sơ".
 
 ## Mô hình dữ liệu
 
@@ -180,7 +185,7 @@ Các bảng dưới đây đủ cho v1; bảng lương được tính từ ca l�
 | `lich_ca` | id, ngay, ca_mau_id, nhan_vien_id | Một dòng = một người được xếp vào một ca của một ngày |
 | `cai_dat` | khoa, gia_tri | Lưu ngưỡng kiểm tra lịch (X, Y, Z), mức phụ cấp đêm (`phu_cap_dem`, %), ngưỡng chấm công (`phut_vao_som`, `gio_qua_han_ra_ca`), trạng thái khóa màn hình quầy (`pin_sai_lien_tiep`, `pin_khoa_den`), số ngày báo máy quầy sắp hết hạn (`ngay_bao_het_han_may`), luật xin off (`so_ngay_off_thang`, `ngay_bao_truoc_off`) và email nhận cảnh báo (`email_canh_bao`) |
 | `xac_nhan_phu_cap_dem` | id, muc, nguoi_xac_nhan, thoi_diem | Ghi lại mỗi lần đặt phụ cấp đêm dưới 30% |
-| `tin_nhan_ai` | id, vai_tro (user / assistant), noi_dung, workspace (JSON: tool + tham số + component), tao_luc | Hội thoại chung với Moki; F5 thì gọi lại tool đã lưu để lấy số mới |
+| `tin_nhan_ai` | id, vai_tro (user / assistant), noi_dung, workspace (JSON: tool + tham số + component), tao_luc, hoi_lai (1 = câu Moki hỏi lại) | Hội thoại chung với Moki; F5 thì gọi lại tool đã lưu để lấy số mới |
 
 Thời gian lưu theo múi giờ Việt Nam (UTC+7). Tiền lưu số nguyên VNĐ, làm tròn đến đồng khi tính thành tiền.
 

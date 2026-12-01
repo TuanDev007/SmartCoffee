@@ -72,7 +72,10 @@ h3 {
 
 .sidebar {
   width: 220px;
-  transition: width 0.2s;
+  transition:
+    width 0.2s,
+    padding 0.2s,
+    transform 0.2s;
   overflow: hidden;
   /* Kính mờ: navy trong suốt một phần + làm mờ nền phía sau (nhìn xuyên qua nhưng hơi đục) */
   background: var(--nen-sidebar-kinh);
@@ -86,8 +89,48 @@ h3 {
   flex-shrink: 0;
 }
 
-.sidebar.thu-gon {
-  width: 68px;
+/* Máy tính: đóng = ẩn hẳn, nội dung giãn ra (kiểu ngăn kéo như Claude) */
+.sidebar.dong {
+  width: 0;
+  padding-left: 0;
+  padding-right: 0;
+  border-right: none;
+}
+
+/* Nút tròn ☰ ở góc trái trên khi menu đang đóng */
+.nut-mo-menu {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  z-index: 30;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: var(--nen-sidebar-kinh);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+.nut-mo-menu:hover {
+  background: var(--nen-sidebar);
+}
+/* Chừa chỗ bên trái cho nút ☰ để không đè lên tiêu đề */
+.khung.menu-dong .noi-dung {
+  padding-left: 70px;
+}
+
+/* Nền tối mờ phía sau ngăn kéo (chỉ trên điện thoại) */
+.nen-ngan-keo {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(0, 0, 0, 0.4);
 }
 
 .sidebar-dau {
@@ -96,10 +139,6 @@ h3 {
   justify-content: space-between;
   margin-bottom: 16px;
   padding: 0 4px;
-}
-
-.sidebar.thu-gon .sidebar-dau {
-  justify-content: center;
 }
 
 .sidebar-ten {
@@ -123,10 +162,6 @@ h3 {
   font: inherit;
   cursor: pointer;
   width: 100%;
-}
-
-.sidebar.thu-gon .muc-menu {
-  justify-content: center;
 }
 
 .muc-menu:hover {
@@ -1044,36 +1079,51 @@ a.nut {
 }
 
 /* ---------- Trang quản lý trên điện thoại ---------- */
-/* Màn hình hẹp: sidebar thành thanh menu ngang trên đầu, chỉ hiện icon + tên ngắn */
+/* Màn hình hẹp: sidebar thành ngăn kéo trượt từ trái, đè lên nội dung */
 @media (max-width: 700px) {
-  .khung {
-    flex-direction: column;
-  }
   .sidebar,
-  .sidebar.thu-gon {
-    width: auto;
-    flex-direction: row;
-    align-items: center;
-    padding: 8px;
-    position: sticky;
+  .sidebar.dong {
+    position: fixed;
     top: 0;
-    z-index: 10;
-    overflow-x: auto;
+    bottom: 0;
+    left: 0;
+    z-index: 50;
+    width: 260px;
+    padding: 16px 12px;
+    border-right: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(
+      58,
+      80,
+      107,
+      0.92
+    ); /* đè lên nội dung nên đục hơn cho dễ đọc */
   }
-  .sidebar-dau {
-    display: none; /* nút thu gọn không cần trên điện thoại */
+  .sidebar.dong {
+    transform: translateX(-100%);
   }
-  .muc-menu {
-    padding: 8px 10px;
-    gap: 6px;
-    font-size: 14px;
+  /* Chừa 56px phía trên cho thanh trên cùng */
+  .noi-dung,
+  .khung.menu-dong .noi-dung {
+    padding: 68px 12px 12px;
   }
-  .muc-menu.cuoi {
-    margin-top: 0;
-    margin-left: auto;
-  }
-  .noi-dung {
-    padding: 12px;
+  /* Thanh trên cùng: nút ☰ + tên trang, nền navy kính giống sidebar */
+  .thanh-tren {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 30;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+    background: var(--nen-sidebar-kinh);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    color: var(--chu-tren-nen-toi);
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
   }
   .card {
     padding: 16px;

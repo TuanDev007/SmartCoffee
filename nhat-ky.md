@@ -892,3 +892,157 @@ Câu hỏi gợi ý để tự trả lời:
 
 ### Còn chưa hiểu
 - ...
+
+## 01/12/2026 (giao diện: sidebar kiểu ngăn kéo như Claude)
+### Đã làm
+- Hùng muốn sidebar đóng/mở giống app Claude, chọn kiểu ngăn kéo cho cả máy tính lẫn điện thoại.
+- `frontend/src/pages/Layout.jsx`:
+  - Bỏ kiểu thu gọn thành cột icon.
+  - Đóng thì sidebar ẩn hẳn, chỉ còn nút tròn ☰ ở góc trái trên.
+  - Máy tính: nhớ đóng/mở qua F5 (localStorage).
+  - Điện thoại: luôn bắt đầu đóng; chọn trang, bấm ra nền tối hoặc nhấn Esc thì tự đóng.
+- `frontend/src/index.css`:
+  - Máy tính: sidebar co về 0px, nội dung giãn ra.
+  - Điện thoại (≤700px): bỏ thanh menu ngang cũ, sidebar trượt từ trái ra đè lên nội dung, nền phía sau tối mờ.
+  - Thêm style `.nut-mo-menu`, `.nen-ngan-keo`.
+- Thử trên trình duyệt:
+  - Khổ 1280px: đóng/mở đúng, F5 vẫn nhớ.
+  - Khổ 375px: mở ngăn kéo, bấm nền, chọn trang, Esc đều đóng đúng; không tràn ngang.
+  - Popup vẫn nằm trên nút ☰.
+- Chưa thử trên điện thoại thật. Chưa commit.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. `window.matchMedia("(max-width: 700px)")` dùng để làm gì, khác gì `@media` trong CSS?
+2. Vì sao trên điện thoại sidebar dùng `transform: translateX(-100%)` để ẩn, còn trên máy tính dùng `width: 0`?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (sửa lỗi thấy khi dùng trên điện thoại)
+### Đã làm
+- Hùng mở trang trên điện thoại qua WiFi (`http://192.168.1.229:5173`) và thấy 2 lỗi.
+- Lỗi 1: hỏi "Nhân viên nào làm lâu nhất", Moki lúc thì chỉ nêu Huy và Lan, lúc lại tính cả Việt (vào 01/12).
+  - Nguyên nhân: Moki đã có đủ ngày vào làm của 7 người nhưng phải tự so sánh, và model 8B so sánh kém.
+  - `backend/cong_cu_ai.py`: phần `tom_tat` của `danh_sach_nhan_vien` thêm `lam_lau_nhat_vao_som_nhat` (ngày vào sớm nhất + mọi người cùng ngày đó), do code tính.
+  - Lần đầu đặt tên `vao_lam_som_nhat` thì câu "ai làm lâu nhất" vẫn sai; đổi tên có chữ "lam_lau_nhat" thì 5/5 câu thử với qwen thật đều đúng.
+  - `backend/test_tro_ly_ai.py`: thêm kiểm tra 2 người cùng ngày vào sớm nhất đều được nêu. Toàn bộ 96 test đạt.
+  - `SPEC.md`: thêm câu hỏi mẫu "Ai làm lâu nhất?" vào dòng `danh_sach_nhan_vien`.
+- Lỗi 2: nút ☰ nổi che chữ khi cuộn trang trên điện thoại.
+  - `frontend/src/pages/Layout.jsx`: điện thoại có thanh trên cùng (nút ☰ + tên trang đang mở); máy tính giữ nút tròn như cũ.
+  - `frontend/src/index.css`: style `.thanh-tren`, nội dung chừa 68px phía trên.
+  - Thử khổ 375px: cuộn thì nội dung chạy dưới thanh, không bị che; ngăn kéo mở đè lên thanh. Khổ 1024px không có thanh.
+- Chưa thử lại trên điện thoại thật. Chưa commit.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao chỉ đổi TÊN một mục dữ liệu (`vao_lam_som_nhat` → `lam_lau_nhat_vao_som_nhat`) mà Moki trả lời đúng hơn?
+2. `position: fixed` khác `position: sticky` thế nào, và vì sao nội dung phải chừa `padding-top` khi có thanh fixed?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (Moki trả lời câu hỏi về file hồ sơ)
+### Đã làm
+- Hùng hỏi "Còn hồ sơ hợp đồng lao động và cccd công chứng thì sao", Moki trả lời bằng các mục chữ còn thiếu (Địa chỉ, Ngân hàng...), lạc câu hỏi.
+  - Nguyên nhân: tool `danh_sach_nhan_vien` không đọc bảng file hồ sơ (`ho_so_file`), Moki không có dữ liệu về file.
+  - Thực tế database: chưa nhân viên nào có file hồ sơ.
+- `backend/ho_so.py`: `ds_nhan_vien` thêm `so_file` (số file theo loại cccd / hop_dong / khac). File không bắt buộc nên không tính vào hồ sơ còn thiếu.
+- `backend/cong_cu_ai.py`:
+  - Mỗi nhân viên có `file_ho_so` (chỉ số file từng loại, không có tên file).
+  - Tóm tắt thêm nhóm `file_ho_so_pdf_anh`: tổng số file từng loại, ai chưa có file CCCD công chứng, ai chưa có hợp đồng lao động.
+  - Lần đầu để 2 danh sách nằm rời trong tóm tắt thì Moki vẫn lẫn với mục chữ còn thiếu; gom thành một nhóm riêng thì đỡ hơn.
+- `backend/tro_ly_ai.py`: lời dặn thêm: file hồ sơ khác với mục còn thiếu; hồ sơ có 3 loại file (JPG/PNG/PDF, tối đa 10MB); quy tắc riêng tư sửa thành "NỘI DUNG số CCCD..." vì chữ "CCCD" làm Moki từ chối luôn câu hỏi về file CCCD công chứng.
+- `backend/test_tro_ly_ai.py`: thêm kiểm tra đếm file, danh sách chưa có file, không lộ tên file. Toàn bộ 96 test đạt.
+- Thử qwen thật 8 câu × 3 lần (gọi thẳng hàm, không ghi vào hội thoại): các câu về file đều đúng ý; còn lỗi nhỏ: 1 lần nói "7 người, 6 người chưa có" rồi liệt kê 7, 1 lần nhắc tên khoá "file_ho_so_pdf_anh". Câu hồ sơ cũ và câu xin số CCCD vẫn đúng.
+- Chưa thử Moki thật khi có người đã tải file lên (database chưa có file nào; chỉ test tự động có). Chưa commit.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao gom các mục file vào một nhóm riêng (`file_ho_so_pdf_anh`) lại giúp model nhỏ đỡ nhầm với `ho_so_chua_du`?
+2. Câu SQL `SELECT loai, COUNT(*) ... GROUP BY loai` trả về gì, và vì sao phải dùng `dem.get(loai, 0)`?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (Moki hỏi lại khi "CCCD" không rõ nghĩa)
+### Đã làm
+- Hùng hỏi "Vậy là không có ai nộp cccd à", Moki trả lời "Có người nộp CCCD, nhưng chưa ai nộp CCCD công chứng. Em xin kiểm tra danh sách để báo rõ hơn".
+  - App có 2 thứ cùng tên CCCD: ô Số CCCD (Lan, Minh, Huy, Trang đã nhập) và file CCCD công chứng (chưa ai có). Moki hiểu là số, Hùng hỏi về file.
+  - Hùng chọn: câu không rõ thì Moki hỏi lại; chặn câu hứa suông; không nói "em nhận được".
+- `backend/tro_ly_ai.py`:
+  - `TU_MO_HO`: câu hỏi có "CCCD" mà không có "số CCCD" / "file" / "công chứng"... thì code trả câu hỏi lại ngay, không gọi model.
+  - Chủ quán đáp "số" / "file" / "cả hai" thì code đổi thành câu hỏi rõ (vd "Ai đã nhập, ai chưa nhập số CCCD trong hồ sơ?"). Thử ghép "câu gốc + ý là: số" thì Moki vẫn trả lời về file (chữ "nộp" làm nó nghiêng về file), nên đổi hẳn thành câu rõ.
+  - `MAU_HUA_SUONG`: bỏ câu "em xin / sẽ / đang kiểm tra, xem, tìm, báo..." khỏi câu trả lời.
+  - Lời dặn: không nói "em nhận được / em chưa nhận" giấy tờ.
+- `backend/cong_cu_ai.py`: tóm tắt thêm `da_nhap_so_cccd`, `chua_nhap_so_cccd` (chỉ tên người). Trước đó Moki tự suy từ mục còn thiếu nên bỏ sót Trang.
+- `backend/test_tro_ly_ai.py`: thêm test hỏi lại, câu đáp "số" / "file" / câu đáp khác, bỏ câu hứa suông. Toàn bộ 98 test đạt.
+- Thử qwen thật 3 lần (gọi thẳng hàm, không ghi vào hội thoại): hỏi lại đúng 6/6; đáp "số", "số cccd", "file", "cả hai" đều đúng 3/3. Câu hỏi thẳng "Ai chưa nhập số CCCD?" còn sai 1/3 (lẫn thêm Trang). Moki vẫn hay gọi "chị".
+- Chưa thử trên điện thoại. Chưa commit.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao việc hỏi lại khi "CCCD" không rõ được làm bằng code (biểu thức chính quy) thay vì dặn model tự hỏi lại?
+2. Moki không được gửi câu trả lời cũ của chính nó; vậy khi chủ quán chỉ đáp "số", code làm thế nào để Moki biết "số" là trả lời cho câu nào?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (Moki hỏi lại khi câu hỏi có 2 nghĩa: luật cứng)
+### Đã làm
+- Hùng muốn Moki đọc câu hỏi so với dữ liệu rồi trả lời hoặc hỏi lại, chọn cách C (luật cứng cho từ đã biết + bước kiểm tra chung).
+- Đã làm thử bước kiểm tra chung: sau khi tool lấy dữ liệu, gọi model thêm một lượt "câu hỏi đã rõ chưa?" trả JSON.
+  - Đo qwen thật với 12 câu rõ + 5 câu mơ hồ: lời dặn ngắn thì hỏi lại 0/10 câu mơ hồ; thêm ví dụ mẫu thì hỏi thừa 8/24 câu rõ (vd "Lịch tuần này có vấn đề gì?"), có câu hỏi lại vô lý ("lương tháng hay số lần đi trễ?"), chậm thêm ~2 giây.
+  - Hùng chọn bỏ bước này, thêm luật cứng.
+- `backend/db.py`, `backend/main.py`: bảng `tin_nhan_ai` thêm cột `hoi_lai` (1 = câu Moki hỏi lại); đã chạy `python db.py` để thêm cột vào database đang dùng (sao lưu trước ở scratchpad).
+- `backend/tro_ly_ai.py`:
+  - `TU_MO_HO` có 4 luật: CCCD, "lương" (đơn giá giờ hay tổng lương tháng), "nghỉ" (nghỉ việc hay vắng ca), "giấy tờ" (mục thông tin hay file).
+  - Câu đáp đổi thành câu hỏi rõ; `{goc}` giữ câu gốc để không mất tên người (vd "Lương của Lan bao nhiêu? (ý anh/chị là: đơn giá theo giờ hiện tại)").
+  - Đáp "vắng ca" lần đầu thì Moki dùng nhầm dữ liệu "chưa bấm Ra ca"; đổi thành câu "Lịch tuần này có ai vắng mặt không..." thì đúng.
+  - Bỏ hẳn code bước kiểm tra chung.
+- `backend/test_tro_ly_ai.py`: test 3 luật mới (hỏi lại, câu rõ không bị hỏi, câu đáp), câu đáp cho câu hỏi lại có cờ. Toàn bộ 98 test đạt.
+- Đo qwen thật: 12 câu rõ × 2 lần không bị hỏi lại lần nào; các câu đáp (đơn giá, tháng 11, nghỉ việc, vắng ca, file, thông tin) đều đúng.
+- Thử qua API thật: "Ai nghỉ?" → hỏi lại, lưu cờ `hoi_lai = 1`; đáp "nghỉ việc" → trả lời đúng (4 tin này nằm trong hội thoại của chủ quán).
+- Lỗi khác thấy khi đo, chưa sửa: "Đơn giá giờ cao nhất là ai?" Moki nói Nam 24.000 đ (đúng là Huy 26.000 đ); "Tuần trước Lan làm ca nào?" trả ca ngày 01/12 (tuần này).
+- Chưa thử trên điện thoại. Chưa commit.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao bước "model tự xét câu hỏi rõ chưa" lại kém với qwen3:8b, còn luật cứng bằng code thì luôn đúng? Đổi lại luật cứng thiếu gì?
+2. Cột `hoi_lai` trong bảng `tin_nhan_ai` dùng để làm gì ở lượt hỏi tiếp theo?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (sửa lỗi đơn giá cao nhất và "tuần trước")
+### Đã làm
+- Lỗi 1: "Đơn giá giờ cao nhất là ai?" -> Moki nói Nam 24.000 đ, đúng là Huy 26.000 đ.
+  - Soi từng bước: model tự gửi `vi_tri = thu_ngan` dù câu hỏi không nhắc vị trí; tool chỉ xét mỗi Nam nên "cao nhất" trong nhóm 1 người là Nam. Code tính đúng, chỉ sai bộ lọc model tự thêm.
+  - `backend/tro_ly_ai.py`: hàm `_bo_loc_doan` bỏ `vi_tri` / `nhan_vien` mà câu hỏi (kể cả câu hỏi trước) không nhắc tới, so không phân biệt dấu.
+- Lỗi 2: "Tuần trước Lan làm những ca nào?" -> Moki gọi `kiem_tra_lich` (chỉ tìm lỗi lịch) rồi bịa "Sáng, Chiều, Tối".
+  - `backend/tro_ly_ai.py`: lời dặn thêm: hỏi ai làm ca nào, ngày nào, mấy ca thì dùng `cham_cong`; `kiem_tra_lich` chỉ để tìm lỗi.
+  - `backend/cong_cu_ai.py`: mô tả tool `cham_cong` và `kiem_tra_lich` ghi rõ việc nào dùng tool nào.
+- `backend/test_tro_ly_ai.py`: test bỏ bộ lọc không được hỏi, giữ bộ lọc có nhắc (có dấu / không dấu). Toàn bộ 99 test đạt.
+- Thử qwen thật 3 lần: đơn giá cao nhất ra Huy 26.000 đ (3/3); tuần trước Lan ra đủ 7 ca 23/11–29/11, khớp dữ liệu (3/3). Bộ 12 câu cũ vẫn đúng.
+- Còn lỗi khác thấy khi đo, chưa sửa: "Thu ngân đơn giá bao nhiêu?" -> model gửi tên nhân viên là "Thu ngân" nên tool báo không có người này.
+- `SPEC.md`: thêm luật bỏ bộ lọc model tự thêm. Chưa commit.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao code "tính sẵn" vẫn cho ra câu trả lời sai, dù phép tính không sai? Lỗi nằm ở bước nào?
+2. Khi model chọn nhầm tool (`kiem_tra_lich` thay vì `cham_cong`), mình sửa bằng những cách nào?
+
+- ...
+
+### Còn chưa hiểu
+- ...

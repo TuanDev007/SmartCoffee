@@ -91,5 +91,9 @@ def ds_nhan_vien(conn) -> list:
         co_cong = conn.execute("SELECT COUNT(*) FROM ca_lam WHERE nhan_vien_id = ?", (row["id"],)).fetchone()[0]
         nv["co_the_xoa"] = co_cong == 0
         nv["truong_thieu"] = truong_thieu(nv)
+        # Số file hồ sơ theo loại (cccd / hop_dong / khac); file không bắt buộc nên không tính vào truong_thieu
+        dem = dict(conn.execute("SELECT loai, COUNT(*) FROM ho_so_file WHERE nhan_vien_id = ? GROUP BY loai",
+                                (row["id"],)).fetchall())
+        nv["so_file"] = {loai: dem.get(loai, 0) for loai in LOAI_FILE}
         ket_qua.append(nv)
     return ket_qua
