@@ -201,6 +201,16 @@ CREATE TABLE IF NOT EXISTS xac_nhan_phu_cap_dem (
     nguoi_xac_nhan TEXT NOT NULL,
     thoi_diem TEXT NOT NULL
 );
+
+-- Hội thoại chung giữa chủ quán và trợ lý Moki. workspace (chỉ ở tin assistant) là JSON
+-- {"tool", "tham_so", "component"}: không lưu số liệu, F5 thì gọi lại tool để lấy số mới.
+CREATE TABLE IF NOT EXISTS tin_nhan_ai (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    vai_tro TEXT NOT NULL CHECK (vai_tro IN ('user', 'assistant')),
+    noi_dung TEXT NOT NULL,
+    workspace TEXT,
+    tao_luc TEXT NOT NULL
+);
 """
 
 # Vị trí cố định: mã lưu trong DB -> tên hiện trên giao diện

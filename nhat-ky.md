@@ -729,3 +729,166 @@ Câu hỏi gợi ý để tự trả lời:
 
 ### Còn chưa hiểu
 - ...
+
+## 01/12/2026 (bước 7: chuẩn bị — đặt tên trợ lý Moki)
+### Đã làm
+- `SPEC.md`, `AGENTS.md`: bỏ mọi chỗ nhắc Cloudy / butler; trợ lý AI tên **Moki**, lõi AI viết mới trong project này.
+- `SPEC.md` (mục AI Dashboard): ghi các lựa chọn đã chốt: xưng "em" – "anh/chị", chữ hiện dần, mục Dashboard AI ở đầu menu, lịch sử chat lưu database, F5 thì workspace tự gọi lại tool lấy số mới.
+- Chưa viết code bước 7, chưa commit.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao chỉ gửi cho AI một số tin nhắn gần nhất thay vì toàn bộ lịch sử?
+2. "Workspace là bản chụp" khác "workspace gọi lại tool" ở chỗ nào?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (bước 7: AI Dashboard — trợ lý Moki)
+### Đã làm
+- Backend mới:
+  - `ket_noi_llm.py`: gọi Ollama `qwen3:8b`, nhận chữ chạy dần.
+  - `cong_cu_ai.py`: 6 tool chỉ đọc (danh sách nhân viên, chấm công, tổng giờ công, ca chưa ra, bảng lương, kiểm tra lịch).
+  - `tro_ly_ai.py`: lời dặn cho Moki, vòng lặp gọi tool (tối đa 3 vòng), chống bịa số bằng code.
+- Backend sửa:
+  - `main.py`: thêm 4 API `/api/ai/...` (lịch sử, xóa lịch sử, chat dạng stream, gọi lại workspace), đều cần đăng nhập.
+  - `db.py`: thêm bảng `tin_nhan_ai`.
+  - `ho_so.py`, `lich.py`: nhận 2 hàm chung chuyển từ `main.py` để tool dùng lại.
+- Frontend:
+  - `Dashboard.jsx` mới: chat bên trái, workspace bên phải với 5 component.
+  - `App.jsx`, `Layout.jsx`: mục Dashboard AI ở đầu menu.
+  - `index.css`: style cho Dashboard.
+- `test_tro_ly_ai.py`: 13 test dùng model giả, không cần Ollama.
+- Chạy thật với qwen3:8b: 8 câu hỏi × 3 lần, đúng 24/24.
+- Thử trên trình duyệt: chữ chạy dần, bảng lương hiện ở workspace, F5 tự gọi lại tool, khổ 375px không tràn ngang.
+- Chưa commit.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. "Tool calling" là gì? Vì sao Moki phải gọi tool chứ không tự nhớ số liệu?
+2. Vì sao code phải "giữ lại" câu trả lời khi Moki chưa gọi tool, thay vì chỉ dặn trong lời dặn (prompt)?
+3. Stream (NDJSON) khác trả về một lần ở chỗ nào, và vì sao làm chữ hiện dần được?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (bước 7: sửa Moki đếm sai đi trễ và nói "đã thêm" không có thật)
+### Đã làm
+- Lỗi 1: hỏi đi trễ theo tháng thì Moki dùng `kiem_tra_lich`, mà tool này chỉ xem được 1 tuần, nên ra sai số.
+  - Thêm tool thứ 7 `di_tre(tu_ngay, den_ngay)` trong `cong_cu_ai.py`. Workspace hiện bằng ShiftTable, cột Trạng thái ghi "Trễ N phút".
+  - `lich.py`: thêm `ds_di_tre`, `cham_cong_gan_nhat`, `di_tre_khoang`. `dem_di_tre` giờ đếm từ `ds_di_tre`.
+- Lỗi 2: nhờ thêm nhân viên Tuấn thì Moki trả lời "Em đã thêm", nhưng thật ra không thêm gì (Moki chỉ có tool đọc).
+  - Lời dặn: thêm luật "chỉ xem, không thêm/sửa/xóa được".
+  - Code: câu trả lời có "em đã thêm / đã được sửa..." thì thay bằng câu báo chưa làm được. Chữ sai đã hiện dần thì gửi sự kiện `thay_chu` để giao diện thay cả câu.
+- Lời dặn ghi rõ ngày đầu và ngày cuối của tháng này, tháng trước. Trước đó "tháng trước" bị hiểu thành tuần trước.
+- `Dashboard.jsx`: xử lý sự kiện `thay_chu`.
+- `SPEC.md`: thêm tool `di_tre` vào bảng tool (thành 7 tool) và thêm luật chặn nói "đã làm".
+- `test_tro_ly_ai.py`: thêm 2 test (đi trễ theo khoảng ngày, chặn câu "đã thêm"). Tổng 94 test đều đạt.
+- Chạy thật qwen3:8b: 15 câu hỏi × 3 lần, đúng 45/45. Tháng 11 có 6 nhân viên đi trễ, tổng 15 lần.
+- Chưa commit.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao AI có thể nói "đã thêm" dù không có tool nào để thêm? Chặn bằng code khác chặn bằng lời dặn ở chỗ nào?
+2. Vì sao ghi rõ "từ 2026-11-01 đến 2026-11-30" giúp model đúng hơn chỉ ghi "tháng trước là 2026-11"?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (bước 7: sửa Moki đếm sai ca quên Ra ca theo tháng)
+### Đã làm
+- Lỗi: hỏi "tháng 12 có ai quên bấm ra ca" thì Moki trả lời 4 người, đúng ra chỉ có Lan.
+  - Tool `ca_chua_ra` không có tham số ngày, nên code bỏ qua khoảng ngày Moki gửi mà không báo gì.
+  - Moki tưởng kết quả đã lọc theo tháng 12; workspace cũng ghi khoảng ngày Moki gửi.
+- `cong_cu_ai.py`:
+  - `ca_chua_ra` nhận thêm `tu_ngay`, `den_ngay` (tùy chọn), lọc theo ngày vào ca.
+  - Mô tả tool dặn: câu hỏi không nêu thời gian thì không truyền ngày.
+  - `chay_tool` báo cho Moki khi có tham số bị bỏ qua ("kết quả KHÔNG lọc theo ..."), và trả về các tham số thật sự đã dùng.
+- `tro_ly_ai.py`, `main.py`: workspace lưu và trả về tham số thật sự đã dùng.
+- `Dashboard.jsx`: dòng phụ của ShiftTable ghi đúng khoảng ngày đã lọc.
+- `SPEC.md`:
+  - Dòng `ca_chua_ra` thêm "từ ngày, đến ngày (tùy chọn)".
+  - Luật chống bịa thêm ý về tham số bị bỏ qua.
+- `test_tro_ly_ai.py`: thêm test lọc ca chưa Ra ca theo ngày, test báo tham số bị bỏ qua. Tổng 95 test đều đạt.
+- Chạy thật qwen3:8b 3 lần:
+  - Tháng 12 → Lan; tháng 11 → Trang, Minh, Yến; 1/11–3/11 → Trang, Minh; hỏi chung → 4 ca. Đều đúng.
+  - Các câu cũ vẫn đúng.
+- Chưa commit.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao "lặng lẽ bỏ qua tham số lạ" lại làm AI nói sai, dù code không lỗi?
+2. Workspace nên hiện tham số model GỬI hay tham số code thật sự DÙNG? Vì sao?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (bước 7: Moki trả lời dạng báo cáo chi tiết)
+### Đã làm
+- Hùng muốn Moki trả lời chi tiết hơn: số dự kiến theo lịch, ai làm nhiều nhất, ai có ca mà chưa bấm Vào ca / Ra ca. Đã chốt:
+  - áp dụng cho câu hỏi tổng hợp
+  - 3 phần gạch đầu dòng
+  - code tính sẵn số tổng
+- `cong_cu_ai.py`: thêm phần `tom_tat` do code tính sẵn:
+  - giờ công: top 3 đã làm, top 3 dự kiến, ai không bấm Vào ca, ai chưa bấm Ra ca, các con số tổng
+  - lương: top 3 số tiền, tổng số lần trễ
+  - lịch tuần: tổng lỗi, số lỗi từng loại, số lần theo người
+  - đi trễ / ca chưa ra: số lần theo người
+- `tro_ly_ai.py`:
+  - Lời dặn mới: câu đơn giản trả lời 1–2 câu; câu tổng hợp trả lời theo 3 phần (kết luận → Số liệu chính → Cần chú ý).
+  - Ghi rõ lương CÓ dữ liệu (có lần model gộp lương vào nhóm "chưa có dữ liệu").
+  - Chặn thêm kiểu nói "em xin / em sẽ thêm...".
+  - So số bỏ dấu chấm ngăn cách ("25.000" = "25000").
+- `SPEC.md`: thêm mục "Cách trả lời".
+- `test_tro_ly_ai.py`: thêm test tóm tắt tính sẵn và test so số có dấu chấm. Tổng 96 test đều đạt.
+- Chạy thật qwen3:8b: 19 câu × 3 lần, đúng số liệu 57/57 (1 lần câu "Tuần trước Lan" không ghi tổng giờ nhưng liệt kê đủ 7 ca).
+- Chưa commit.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao để code tính sẵn top 3 và tổng số, thay vì để AI tự cộng từ bảng?
+2. Lời dặn dài hơn làm model 8B dễ hiểu sai luật khác (vd tưởng lương "chưa có dữ liệu"). Vì sao lại như vậy?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (bước 7: Moki trả lời câu hỏi hồ sơ nhân viên)
+### Đã làm
+- Hỏi thử Moki 12 câu về hồ sơ nhân viên × 3 lần. Lúc đầu đúng 27/33:
+  - "bao nhiêu nhân viên phục vụ" → 7 (đúng là 4)
+  - "ai làm thu ngân" → Việt (đúng là Nam)
+  - Nguyên nhân: Moki phải tự lọc bảng 7 người và lọc sai.
+- Hùng chọn: thêm lọc vị trí + tóm tắt tính sẵn; cho Moki biết hồ sơ còn thiếu mục nào (không cho xem SĐT, CCCD, địa chỉ, số tài khoản).
+- `cong_cu_ai.py`: tool `danh_sach_nhan_vien`:
+  - Nhận thêm `vi_tri` và `nhan_vien` (tùy chọn). Vị trí lạ thì lấy mọi vị trí và báo lại cho Moki, không báo lỗi.
+  - Có `tom_tat` tính sẵn: số người theo vị trí, đơn giá cao/thấp nhất, người vào làm mới nhất, ai hồ sơ chưa đủ.
+  - Dữ liệu gửi Moki chỉ có TÊN mục hồ sơ còn thiếu.
+- `tro_ly_ai.py`: lời dặn thêm "SĐT, CCCD, địa chỉ, số tài khoản: em không được xem, chỉ sang trang Nhân viên".
+- `Dashboard.jsx`: bảng nhân viên ở workspace thêm cột "Hồ sơ" (Đủ / Thiếu: ...).
+- `SPEC.md`: sửa dòng tool `danh_sach_nhan_vien` và thêm luật về thông tin nhạy cảm.
+- `test_tro_ly_ai.py`: thêm kiểm tra lọc vị trí, lọc tên, tóm tắt, không lộ CCCD. Tổng 96 test đều đạt.
+- Chạy thật qwen3:8b:
+  - Câu hồ sơ: 35/36 (1 lần Moki chỉ nói "xem bảng bên phải", không sai số).
+  - Bộ câu cũ: 57/57.
+- Lỗi gặp lúc sửa: thêm tham số `vi_tri` thì Moki điền bừa cả khi câu hỏi không nhắc vị trí. Tool báo lỗi khiến Moki bỏ cuộc ("quán có mấy nhân viên" cũng hỏng). Sửa: vị trí lạ thì bỏ qua và báo lại; thêm ô `nhan_vien` để hỏi một người.
+- Chưa commit.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao thêm một tham số mới cho tool lại làm hỏng cả câu hỏi cũ ("quán có mấy nhân viên")?
+2. Vì sao chỉ gửi cho AI tên mục hồ sơ còn thiếu, mà không gửi số CCCD hay số tài khoản?
+
+- ...
+
+### Còn chưa hiểu
+- ...

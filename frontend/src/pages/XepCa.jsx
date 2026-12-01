@@ -363,7 +363,7 @@ function DonXinOff({ onDoiLich }) {
 }
 
 // Card kết quả: 5 mục kiểm tra, mỗi lỗi một dòng
-function KetQuaKiemTra({ kq }) {
+export function KetQuaKiemTra({ kq }) {
   // Mỗi lần có kết quả mới thì cuộn trang tới card này
   const theCard = useRef(null);
   useEffect(() => {

@@ -123,33 +123,44 @@ Có bốn màn hình nghiệp vụ, đều do chủ quán dùng, trừ màn hìn
 
 ## AI Dashboard
 
-Chủ quán hỏi bằng lời; AI chỉ được lấy số liệu qua tool đọc, rồi trả lời ngắn trong chat và hiện bảng hay biểu đồ ở workspace.
+Trợ lý AI tên **Moki**, xưng "em", gọi chủ quán là "anh/chị". Chủ quán hỏi bằng lời; Moki chỉ được lấy số liệu qua tool đọc, rồi trả lời ngắn trong chat (chữ hiện dần) và hiện bảng hay biểu đồ ở workspace.
 
-**Bố cục:** chat bên trái, workspace bên phải. Workspace giữ kết quả mới nhất; câu hỏi sau thay kết quả trước.
+**Bố cục:** chat bên trái, workspace bên phải; mục "Dashboard AI" nằm đầu menu. Workspace giữ kết quả mới nhất; câu hỏi sau thay kết quả trước. Lịch sử chat lưu trong database (bảng `tin_nhan_ai`), chỉ một hội thoại chung, có nút Xóa hội thoại; mỗi lần hỏi chỉ lấy 20 tin gần nhất (tin cũ hơn vẫn hiện trên màn hình); trong 20 tin đó chỉ gửi cho Moki các câu hỏi cũ của chủ quán, gộp thành 1 tin ghi rõ "chỉ để hiểu ngữ cảnh, không trả lời lại", kèm câu hỏi hiện tại; không gửi câu trả lời cũ của Moki (thử với qwen3:8b: gửi kèm câu trả lời cũ thì Moki chép số cũ, không gọi tool). Tải lại trang (F5) thì workspace tự gọi lại tool của kết quả cuối để lấy số mới.
+
+**Câu hỏi mẫu:** khung chat còn trống thì hiện vài nút câu hỏi mẫu (vd "Tổng lương tháng trước bao nhiêu?"), bấm vào là gửi luôn.
+
+**Cách trả lời:** câu hỏi đơn giản (mấy nhân viên, ngoài phạm vi) trả lời ngắn 1–2 câu. Câu hỏi tổng hợp (giờ công, lương, lịch tuần, đi trễ, quên ra ca) trả lời dạng báo cáo khoảng 10 dòng, 3 phần: một câu kết luận → **Số liệu chính** (đã làm / dự kiến theo lịch, top 3; lịch tuần thì tổng lỗi và số lỗi từng loại) → **Cần chú ý** (ai có ca mà không bấm Vào ca, chưa bấm Ra ca, đi trễ...). Các con số tổng, top 3 và danh sách cần chú ý do code tính sẵn trong phần `tom_tat` của tool; Moki chỉ đọc lại, không tự cộng hay xếp hạng.
+
+**File:** `backend/ket_noi_llm.py` (gọi Ollama; đổi sang LLM cloud chỉ sửa file này), `backend/cong_cu_ai.py` (7 tool chỉ đọc), `backend/tro_ly_ai.py` (lời dặn + vòng lặp tool, tối đa 3 lượt), `frontend/src/pages/Dashboard.jsx`.
 
 **Tool v1 (chỉ đọc)**
 
 | Tool | Tham số | Workspace hiện | Ví dụ câu hỏi |
 | --- | --- | --- | --- |
-| `danh_sach_nhan_vien` | trạng thái (đang làm / nghỉ) | Bảng nhân viên | Quán đang có mấy nhân viên? |
+| `danh_sach_nhan_vien` | trạng thái (đang làm / nghỉ), vị trí, tên nhân viên (đều tuỳ chọn) | Bảng nhân viên + cột Hồ sơ (đủ / thiếu mục nào) | Quán đang có mấy nhân viên? Ai chưa hoàn thành hồ sơ? |
 | `cham_cong` | nhân viên (tuỳ chọn), từ ngày, đến ngày | Bảng ca làm | Tuần này Lan làm những ca nào? |
 | `tong_gio_cong` | tháng | Biểu đồ cột giờ theo nhân viên | Tháng này ai làm nhiều giờ nhất? |
-| `ca_chua_ra` | không | Bảng ca thiếu Ra ca | Có ai quên bấm ra ca không? |
+| `ca_chua_ra` | từ ngày, đến ngày (tuỳ chọn, lọc theo ngày vào ca) | Bảng ca thiếu Ra ca | Có ai quên bấm ra ca không? |
 | `bang_luong` | tháng | Bảng lương + nút Xuất Excel | Tổng lương tháng 11 bao nhiêu? |
-| `kiem_tra_lich` | tuần | Danh sách lỗi lịch + tổng lương ước tính | Lịch tuần này có vấn đề gì? |
+| `kiem_tra_lich` | tuần (chỉ 1 tuần): `tuan_nay`, `tuan_truoc` hoặc một ngày trong tuần; code tự tính thứ Hai – Chủ nhật | Danh sách lỗi lịch + tổng lương ước tính | Lịch tuần này có vấn đề gì? |
+| `di_tre` | từ ngày, đến ngày | Bảng ca làm (cột Trạng thái ghi số phút trễ) | Tháng 11 có bao nhiêu nhân viên đi trễ? |
 
 **Cách AI trả về workspace:** tool trả JSON dạng `{component, data}`; frontend chỉ vẽ component có trong danh mục (`EmployeeTable`, `ShiftTable`, `HoursChart`, `PayrollTable`, `ScheduleCheck`). Tên lạ thì hiện lỗi, không vẽ gì.
 
 **Luật chống bịa**
 
 - Mọi con số trong câu trả lời phải lấy từ kết quả tool của lượt đó.
+- Code chặn bịa số: Moki trả lời mà chưa gọi tool thì giữ câu đó lại (chủ quán không thấy) và nhắc Moki gọi tool 1 lần; nhắc rồi vẫn không gọi tool mà câu trả lời có con số không nằm trong câu hỏi thì thay bằng câu "em chưa lấy được số liệu, anh/chị hỏi lại rõ hơn".
 - Câu hỏi ngoài phạm vi (doanh thu, kho, thuế) thì nói rõ v1 chưa có dữ liệu này.
 - Không nói "em sẽ kiểm tra" rồi dừng; cần dữ liệu thì gọi tool ngay trong lượt.
 - Tool `bang_luong` kiểm tra quyền chủ quán trong code backend, không dựa vào lời dặn.
+- Moki chỉ xem dữ liệu, không thêm, sửa, xóa được. Được nhờ thêm/sửa/xóa thì nói chưa làm được và chỉ trang để chủ quán tự làm. Câu trả lời có "em đã thêm / đã sửa / đã xóa / đã cập nhật..." thì code backend thay bằng câu báo chưa làm được.
+- Model gửi tham số mà tool không nhận thì code bỏ qua tham số đó và báo lại cho model "kết quả KHÔNG lọc theo ..."; workspace chỉ ghi các tham số thật sự đã dùng.
+- Moki chỉ biết hồ sơ còn thiếu mục nào (vd "Số CCCD"), không được xem số điện thoại, CCCD, địa chỉ, số tài khoản; hỏi thì chỉ sang trang Nhân viên.
 
 ## Mô hình dữ liệu
 
-Mười một bảng đủ cho v1; bảng lương được tính từ ca làm, không lưu riêng.
+Các bảng dưới đây đủ cho v1; bảng lương được tính từ ca làm, không lưu riêng.
 
 | Bảng | Trường chính | Ghi chú |
 | --- | --- | --- |
@@ -169,6 +180,7 @@ Mười một bảng đủ cho v1; bảng lương được tính từ ca làm, k
 | `lich_ca` | id, ngay, ca_mau_id, nhan_vien_id | Một dòng = một người được xếp vào một ca của một ngày |
 | `cai_dat` | khoa, gia_tri | Lưu ngưỡng kiểm tra lịch (X, Y, Z), mức phụ cấp đêm (`phu_cap_dem`, %), ngưỡng chấm công (`phut_vao_som`, `gio_qua_han_ra_ca`), trạng thái khóa màn hình quầy (`pin_sai_lien_tiep`, `pin_khoa_den`), số ngày báo máy quầy sắp hết hạn (`ngay_bao_het_han_may`), luật xin off (`so_ngay_off_thang`, `ngay_bao_truoc_off`) và email nhận cảnh báo (`email_canh_bao`) |
 | `xac_nhan_phu_cap_dem` | id, muc, nguoi_xac_nhan, thoi_diem | Ghi lại mỗi lần đặt phụ cấp đêm dưới 30% |
+| `tin_nhan_ai` | id, vai_tro (user / assistant), noi_dung, workspace (JSON: tool + tham số + component), tao_luc | Hội thoại chung với Moki; F5 thì gọi lại tool đã lưu để lấy số mới |
 
 Thời gian lưu theo múi giờ Việt Nam (UTC+7). Tiền lưu số nguyên VNĐ, làm tròn đến đồng khi tính thành tiền.
 
@@ -183,7 +195,7 @@ Trang **Cài đặt** chia 3 tab, mỗi tab một card (mặc định tab đầu
         |                              |                         |
         v                              v                         v
 +------------------------ Backend Python (FastAPI) ----------------------------+
-| [Nguồn chấm công] ---> [API nghiệp vụ (kiểm tra quyền)] <--- [Lõi AI (từ Cloudy)] |
+| [Nguồn chấm công] ---> [API nghiệp vụ (kiểm tra quyền)] <--- [Lõi AI Moki]           |
 +--------------------------------------------------------------------------------+
         ^                              |                         |
         :                              v                         v
@@ -210,7 +222,7 @@ Tám bước lõi cộng bước 9 nhắc ngày lễ, làm tuần tự; xong ti�
    - Xong khi: ca thiếu Ra ca hiện ra; sửa xong thì lịch sử có đủ giờ cũ, giờ mới, người sửa, lý do.
 6. **Bảng lương + xuất Excel.** Giờ làm trong khoảng 22h–6h được trả thêm phụ cấp đêm (mặc định 30%, Điều 98 BLLĐ 2019). Làm trước bước 4–5 theo yêu cầu của Hùng (01/12/2026); dữ liệu chấm công tạm lấy từ dữ liệu giả.
    - Xong khi: tổng lương của 2 nhân viên khớp với cách tính tay; file .xlsx mở được; có test pytest cho ca đêm (phần giờ 22h–6h cộng 30%).
-7. **AI Dashboard.** Tham khảo `llm.py` và vòng lặp tool của Cloudy ở `D:\Claudeapp\butler` rồi viết lại trong project này (không import trực tiếp), thêm 6 tool và 5 component workspace.
+7. **AI Dashboard (trợ lý Moki).** Viết mới trong project này phần gọi LLM và vòng lặp tool, thêm 7 tool và 5 component workspace.
    - Xong khi: 6 câu ví dụ ở bảng tool trả lời đúng số; hỏi "lịch tuần này có vấn đề gì?" thì AI nêu đúng các lỗi; hỏi doanh thu thì AI nói chưa có dữ liệu.
 8. **Chạy thử + demo.**
    - Xong khi: một người không biết code làm trọn luồng xếp ca → vào ca → ra ca → hỏi AI → xuất lương mà không cần hướng dẫn.
@@ -236,7 +248,7 @@ Rủi ro lớn nhất là mở rộng phạm vi giữa chừng; mọi ý mới g
 | --- | --- |
 | Chấm công hộ bằng PIN của người khác | Chấp nhận ở demo; sau này thêm selfie, giới hạn WiFi quán, hoặc máy vân tay |
 | Qwen 8B gọi sai tool hoặc bịa số | Tool chỉ đọc, số lấy từ kết quả tool, workspace hiện dữ liệu gốc để đối chiếu |
-| AI chạy local chỉ demo được trên laptop | Giữ `llm.py` tách riêng để sau này đổi sang LLM cloud |
+| AI chạy local chỉ demo được trên laptop | Giữ `ket_noi_llm.py` tách riêng để sau này đổi sang LLM cloud |
 | Dữ liệu lương là thông tin nhạy cảm | Chỉ chủ quán xem; API key và mật khẩu để trong `.env`, không commit |
 
 **Để sau v1:** nhập file chấm công từ USB, kết nối máy ZKTeco K20 qua mạng LAN (thư viện pyzk), ca làm cố định và đi trễ, tăng ca, bảo hiểm và thuế, nhiều chi nhánh, đưa lên internet.

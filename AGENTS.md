@@ -63,7 +63,7 @@ smart-cafe-mini/
 
 ## 7. Quy tắc cho phần AI
 - Model chạy qua Ollama (`qwen3:8b`, tắt thinking). Phần gọi LLM tách riêng trong một module để sau này đổi sang LLM cloud.
-- Lõi AI tham khảo `llm.py` và vòng lặp tool của Cloudy ở `D:\Claudeapp\butler`, viết lại trong project này; không import trực tiếp từ đó.
+- Trợ lý AI tên **Moki**. Lõi AI (gọi LLM + vòng lặp tool) viết mới trong project này; không lấy code hay tên từ project khác.
 - Tool của AI chỉ ĐỌC dữ liệu qua các hàm của backend, không truy vấn thẳng database.
 - Mọi con số AI trả lời phải lấy từ kết quả tool; không có dữ liệu thì nói rõ là chưa có.
 - Thao tác ghi (bước 9) chỉ được ĐỀ XUẤT; người dùng bấm xác nhận thì backend mới lưu.

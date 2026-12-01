@@ -1,15 +1,16 @@
 """
-Backend FastAPI cho Smart Cafe mini — bước 2 (đăng nhập + quản lý nhân viên).
+Backend FastAPI cho Smart Cafe mini: đăng nhập, nhân sự, xếp ca, chấm công, sửa công, bảng lương, trợ lý Moki.
 """
 
 import calendar
+import json
 import secrets
 from datetime import datetime, timedelta, timezone
 from datetime import date
 from typing import Literal, Optional
 
 from fastapi import Cookie, Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -24,7 +25,9 @@ from auth import (
 from bao_mat import TaiKhoanBiKhoa, kiem_tra_mat_khau
 from db import get_connection
 from ho_so import (
+    COT_NHAN_VIEN,
     DUNG_LUONG_TOI_DA,
+    ds_nhan_vien,
     LOAI_FILE,
     THU_MUC_FILE,
     kiem_tra_file,
@@ -32,11 +35,14 @@ from ho_so import (
     ten_file_luu,
     truong_thieu,
 )
-from lich import doc_nguong, gio_cong_khoang, kiem_tra_tuan
+from lich import doc_nguong, gio_cong_nhan_vien_dang_lam, kiem_tra_tuan
 from luong import PHU_CAP_DEM_TOI_THIEU, bang_luong_thang, doc_phu_cap_dem, tao_file_excel
 import doi_ca
 import off
 import sua_cong
+import tro_ly_ai
+from cong_cu_ai import LoiTool, chay_tool
+from ket_noi_llm import LoiLLM
 from quay import (
     NGAY_GIU_MAY,
     LoiQuay,
@@ -233,32 +239,12 @@ def _khoang_thang(thang: str):
     return ngay_dau.isoformat(), ngay_cuoi.isoformat()
 
 
-# Các cột trả cho giao diện; KHÔNG gồm pin_hash
-COT_NHAN_VIEN = "id, ho_ten, sdt, vi_tri, trang_thai, ngay_vao, so_cccd, dia_chi, ngan_hang, so_tai_khoan"
-
-
 @app.get("/api/nhan-vien")
 def danh_sach_nhan_vien(_: int = Depends(yeu_cau_dang_nhap)):
     """Trả danh sách nhân viên kèm đơn giá giờ đang áp dụng và tình trạng hồ sơ."""
     conn = get_connection()
     try:
-        rows = conn.execute(f"SELECT {COT_NHAN_VIEN} FROM nhan_vien ORDER BY id").fetchall()
-        ket_qua = []
-        for row in rows:
-            nv = dict(row)
-            gia = conn.execute(
-                "SELECT gia_gio FROM don_gia WHERE nhan_vien_id = ? "
-                "ORDER BY ap_dung_tu DESC LIMIT 1",
-                (row["id"],),
-            ).fetchone()
-            nv["gia_gio"] = gia["gia_gio"] if gia else None
-            co_cong = conn.execute(
-                "SELECT COUNT(*) FROM ca_lam WHERE nhan_vien_id = ?", (row["id"],)
-            ).fetchone()[0]
-            nv["co_the_xoa"] = co_cong == 0
-            nv["truong_thieu"] = truong_thieu(nv)
-            ket_qua.append(nv)
-        return ket_qua
+        return ds_nhan_vien(conn)
     finally:
         conn.close()
 
@@ -812,14 +798,7 @@ def gio_cong_thang(thang: str, _: int = Depends(yeu_cau_dang_nhap)):
     tu, den = _khoang_thang(thang)
     conn = get_connection()
     try:
-        gio_cong = gio_cong_khoang(conn, tu, den)
-        dang_lam = conn.execute(
-            "SELECT id, ho_ten, vi_tri FROM nhan_vien WHERE trang_thai = 'dang_lam'"
-        ).fetchall()
-        ket_qua = [{**dict(nv), **gio_cong[nv["id"]]} for nv in dang_lam]
-        # Người nhiều giờ theo lịch lên trên
-        ket_qua.sort(key=lambda x: (-x["gio_theo_lich"], -x["gio_da_lam"], x["ho_ten"]))
-        return ket_qua
+        return gio_cong_nhan_vien_dang_lam(conn, tu, den)
     finally:
         conn.close()
 
@@ -1350,3 +1329,92 @@ def sua_email_canh_bao(data: EmailInput, _: int = Depends(yeu_cau_dang_nhap)):
         return {"ok": True}
     finally:
         conn.close()
+
+
+# ---------- Trợ lý Moki (AI Dashboard) ----------
+# Một hội thoại chung lưu ở bảng tin_nhan_ai. Câu trả lời gửi dần về trình duyệt dạng NDJSON
+# (mỗi dòng một JSON), xem các loại sự kiện ở đầu tro_ly_ai.py.
+
+
+class CauHoiInput(BaseModel):
+    cau_hoi: str
+
+
+class WorkspaceInput(BaseModel):
+    tool: str
+    tham_so: dict = {}
+
+
+def _dong_tin_nhan(r) -> dict:
+    return {"id": r["id"], "vai_tro": r["vai_tro"], "noi_dung": r["noi_dung"],
+            "workspace": json.loads(r["workspace"]) if r["workspace"] else None, "tao_luc": r["tao_luc"]}
+
+
+@app.get("/api/ai/lich-su")
+def lich_su_ai(_: int = Depends(yeu_cau_dang_nhap)):
+    conn = get_connection()
+    try:
+        return [_dong_tin_nhan(r) for r in conn.execute("SELECT * FROM tin_nhan_ai ORDER BY id")]
+    finally:
+        conn.close()
+
+
+@app.delete("/api/ai/lich-su")
+def xoa_lich_su_ai(_: int = Depends(yeu_cau_dang_nhap)):
+    conn = get_connection()
+    try:
+        conn.execute("DELETE FROM tin_nhan_ai")
+        conn.commit()
+        return {"ok": True}
+    finally:
+        conn.close()
+
+
+@app.post("/api/ai/chat")
+def hoi_moki(data: CauHoiInput, tai_khoan_id: int = Depends(yeu_cau_dang_nhap)):
+    cau_hoi = data.cau_hoi.strip()
+    if not cau_hoi or len(cau_hoi) > 1000:
+        raise HTTPException(status_code=400, detail="Câu hỏi từ 1 đến 1000 ký tự")
+    bay_gio = _bay_gio()
+    conn = get_connection()
+    try:
+        conn.execute("INSERT INTO tin_nhan_ai (vai_tro, noi_dung, tao_luc) VALUES ('user', ?, ?)",
+                     (cau_hoi, bay_gio.isoformat()))
+        conn.commit()
+        gan_day = conn.execute(
+            "SELECT vai_tro, noi_dung FROM tin_nhan_ai ORDER BY id DESC LIMIT ?", (tro_ly_ai.SO_TIN_GUI,)
+        ).fetchall()
+    finally:
+        conn.close()
+    lich_su = [{"role": r["vai_tro"], "content": r["noi_dung"]} for r in reversed(gan_day)]
+
+    def gui_dan():
+        # Generator chạy ở luồng khác: mỗi lần cần DB thì mở kết nối riêng rồi đóng ngay
+        try:
+            for su_kien in tro_ly_ai.tra_loi(lich_su, tai_khoan_id, bay_gio):
+                if su_kien["loai"] == "xong":
+                    ws = su_kien["workspace"]
+                    c = get_connection()
+                    try:
+                        c.execute("INSERT INTO tin_nhan_ai (vai_tro, noi_dung, workspace, tao_luc) "
+                                  "VALUES ('assistant', ?, ?, ?)",
+                                  (su_kien["noi_dung"], json.dumps(ws, ensure_ascii=False) if ws else None,
+                                   _bay_gio().isoformat()))
+                        c.commit()
+                    finally:
+                        c.close()
+                yield json.dumps(su_kien, ensure_ascii=False, default=str) + "\n"
+        except LoiLLM as loi:
+            yield json.dumps({"loai": "loi", "noi_dung": str(loi)}, ensure_ascii=False) + "\n"
+
+    return StreamingResponse(gui_dan(), media_type="application/x-ndjson")
+
+
+@app.post("/api/ai/workspace")
+def chay_lai_workspace(data: WorkspaceInput, tai_khoan_id: int = Depends(yeu_cau_dang_nhap)):
+    """F5 trang Dashboard: gọi lại tool của kết quả cuối để lấy số mới (không dùng số đã lưu)."""
+    try:
+        kq = chay_tool(data.tool, data.tham_so, tai_khoan_id)
+    except LoiTool as loi:
+        raise HTTPException(status_code=400, detail=str(loi))
+    return {"tool": data.tool, "tham_so": kq["tham_so"], "component": kq["component"], "data": kq["data"]}

@@ -114,15 +114,20 @@ def phan_loai_cham_cong(c: dict, lich: list, ca_mau: dict):
     return "tinh_cong", (tu, max(tu, c["gio_ra"]))
 
 
+def cham_cong_gan_nhat(cham_cong: list, muc: dict, bat_dau: datetime, ket_thuc: datetime):
+    """Lần chấm công khớp mục lịch, có giờ vào gần giờ bắt đầu ca nhất; None nếu không có."""
+    khop = cham_cong_khop(cham_cong, muc, bat_dau, ket_thuc)
+    return min(khop, key=lambda x: abs((x["gio_vao"] - bat_dau).total_seconds())) if khop else None
+
+
 def doi_chieu_cham_cong(muc: dict, bat_dau: datetime, ket_thuc: datetime,
                         cham_cong: list, phut_cho_phep: int):
     """So một mục lịch (đã kết thúc) với chấm công.
     Trả None nếu vắng; ngược lại (phút trễ, phút về sớm), 0 nếu không quá ngưỡng.
     Dùng chung cho Kiểm tra lịch (theo tuần) và bảng lương (đếm số lần trễ theo tháng)."""
-    khop = cham_cong_khop(cham_cong, muc, bat_dau, ket_thuc)
-    if not khop:
+    c = cham_cong_gan_nhat(cham_cong, muc, bat_dau, ket_thuc)
+    if c is None:
         return None
-    c = min(khop, key=lambda x: abs((x["gio_vao"] - bat_dau).total_seconds()))
     phut_tre = (c["gio_vao"] - bat_dau).total_seconds() / 60
     phut_som = 0
     if c["gio_ra"] is not None:  # ca thiếu Ra ca thì không xét về sớm
@@ -131,10 +136,11 @@ def doi_chieu_cham_cong(muc: dict, bat_dau: datetime, ket_thuc: datetime,
             round(phut_som) if phut_som > phut_cho_phep else 0)
 
 
-def dem_di_tre(ca_mau: dict, lich: list, cham_cong: list, phut_cho_phep: int,
-               bay_gio: datetime, tu: str, den: str) -> dict:
-    """Số lần đi trễ của từng nhân viên, các ca có ngày bắt đầu trong [tu, den] và đã kết thúc."""
-    dem = {}
+def ds_di_tre(ca_mau: dict, lich: list, cham_cong: list, phut_cho_phep: int,
+              bay_gio: datetime, tu: str, den: str) -> list:
+    """Từng ca đi trễ (quá phut_cho_phep), các ca có ngày bắt đầu trong [tu, den] và đã kết thúc.
+    Mỗi mục: mục lịch + phut_tre + cham_cong (lần chấm công khớp ca đó)."""
+    ds = []
     for muc in lich:
         if not tu <= muc["ngay"] <= den:
             continue
@@ -143,7 +149,17 @@ def dem_di_tre(ca_mau: dict, lich: list, cham_cong: list, phut_cho_phep: int,
             continue
         kq = doi_chieu_cham_cong(muc, bat_dau, ket_thuc, cham_cong, phut_cho_phep)
         if kq and kq[0]:
-            dem[muc["nhan_vien_id"]] = dem.get(muc["nhan_vien_id"], 0) + 1
+            ds.append({**muc, "phut_tre": kq[0],
+                       "cham_cong": cham_cong_gan_nhat(cham_cong, muc, bat_dau, ket_thuc)})
+    return ds
+
+
+def dem_di_tre(ca_mau: dict, lich: list, cham_cong: list, phut_cho_phep: int,
+               bay_gio: datetime, tu: str, den: str) -> dict:
+    """Số lần đi trễ của từng nhân viên (đếm từ ds_di_tre)."""
+    dem = {}
+    for muc in ds_di_tre(ca_mau, lich, cham_cong, phut_cho_phep, bay_gio, tu, den):
+        dem[muc["nhan_vien_id"]] = dem.get(muc["nhan_vien_id"], 0) + 1
     return dem
 
 
@@ -372,3 +388,29 @@ def kiem_tra_tuan(conn, thu_hai: date) -> dict:
 
     return kiem_tra_lich(cac_ngay, ca_mau, lich, nhan_vien, cham_cong, don_gia,
                          doc_nguong(conn), datetime.now(VN_TZ))
+
+
+def di_tre_khoang(conn, tu: str, den: str) -> list:
+    """Đọc DB rồi liệt kê từng ca đi trễ trong [tu, den] (dùng cho tool di_tre của Moki).
+    Mỗi mục thêm ho_ten và ten_ca."""
+    ca_mau, lich, cham_cong = _doc_lich_va_cham_cong(conn, tu, den)
+    ten = {r["id"]: r["ho_ten"] for r in conn.execute("SELECT id, ho_ten FROM nhan_vien")}
+    ds = ds_di_tre(ca_mau, lich, cham_cong, doc_nguong(conn)["phut_tre_cho_phep"],
+                   datetime.now(VN_TZ), tu, den)
+    for muc in ds:
+        muc["ho_ten"] = ten.get(muc["nhan_vien_id"], "?")
+        muc["ten_ca"] = ca_mau[muc["ca_mau_id"]]["ten"]
+    return sorted(ds, key=lambda m: (m["ngay"], m["ho_ten"]))
+
+
+def gio_cong_nhan_vien_dang_lam(conn, tu: str, den: str) -> list:
+    """Giờ đã làm thật + giờ theo lịch của nhân viên đang làm trong [tu, den].
+    Dùng chung cho biểu đồ Giờ làm (trang Xếp ca) và tool tong_gio_cong của Moki."""
+    gio_cong = gio_cong_khoang(conn, tu, den)
+    dang_lam = conn.execute(
+        "SELECT id, ho_ten, vi_tri FROM nhan_vien WHERE trang_thai = 'dang_lam'"
+    ).fetchall()
+    ket_qua = [{**dict(nv), **gio_cong[nv["id"]]} for nv in dang_lam]
+    # Người nhiều giờ theo lịch lên trên
+    ket_qua.sort(key=lambda x: (-x["gio_theo_lich"], -x["gio_da_lam"], x["ho_ten"]))
+    return ket_qua

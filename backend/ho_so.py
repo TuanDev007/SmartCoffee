@@ -1,6 +1,6 @@
 """
 Hồ sơ nhân viên: xét hồ sơ đủ hay thiếu, kiểm tra thông tin nhập và file tải lên.
-Toàn hàm "thuần" (không đọc DB) để dễ test, xem test_ho_so.py.
+Phần đầu là hàm "thuần" (không đọc DB) để dễ test, xem test_ho_so.py; cuối file có ds_nhan_vien đọc DB.
 """
 
 import unicodedata
@@ -70,3 +70,26 @@ def ten_file_luu(nhan_vien_id: int, ho_ten: str, loai: str, duoi: str, luc: date
     """Tên file lưu trên ổ đĩa: mã nhân viên + tên + loại + thời điểm.
     vd nv07_nguyen-van-lan_cccd_20261201-013012.jpg"""
     return f"nv{nhan_vien_id:02d}_{khong_dau(ho_ten)}_{loai}_{luc:%Y%m%d-%H%M%S}{duoi}"
+
+
+# ---------- Đọc DB (dùng chung cho trang Nhân sự và tool danh_sach_nhan_vien của Moki) ----------
+
+# Các cột trả ra ngoài; KHÔNG gồm pin_hash
+COT_NHAN_VIEN = "id, ho_ten, sdt, vi_tri, trang_thai, ngay_vao, so_cccd, dia_chi, ngan_hang, so_tai_khoan"
+
+
+def ds_nhan_vien(conn) -> list:
+    """Danh sách nhân viên kèm đơn giá giờ đang áp dụng và tình trạng hồ sơ."""
+    ket_qua = []
+    for row in conn.execute(f"SELECT {COT_NHAN_VIEN} FROM nhan_vien ORDER BY id").fetchall():
+        nv = dict(row)
+        gia = conn.execute(
+            "SELECT gia_gio FROM don_gia WHERE nhan_vien_id = ? ORDER BY ap_dung_tu DESC LIMIT 1",
+            (row["id"],),
+        ).fetchone()
+        nv["gia_gio"] = gia["gia_gio"] if gia else None
+        co_cong = conn.execute("SELECT COUNT(*) FROM ca_lam WHERE nhan_vien_id = ?", (row["id"],)).fetchone()[0]
+        nv["co_the_xoa"] = co_cong == 0
+        nv["truong_thieu"] = truong_thieu(nv)
+        ket_qua.append(nv)
+    return ket_qua
