@@ -1,14 +1,14 @@
 r"""
 Tự kiểm tra máy quầy (kích hoạt, kiểm tra thẻ, hết hạn, báo sắp hết hạn).
-Chạy: .venv\Scripts\python test_may_quay.py
+Chạy (trong thư mục backend): .venv\Scripts\python -m tests.test_may_quay
 """
 
 import sqlite3
 from datetime import timedelta
 
-from db import SCHEMA
-from lich import thoi_diem
-from quay import bao_may_sap_het_han, kich_hoat_may, kiem_tra_may
+from core.db import SCHEMA
+from models.lich import thoi_diem
+from models.quay import bao_may_sap_het_han, kich_hoat_may, kiem_tra_may
 
 LUC = thoi_diem("2026-12-01", "08:00")
 

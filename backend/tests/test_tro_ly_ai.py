@@ -1,5 +1,5 @@
 r"""
-Tự kiểm tra trợ lý Moki (cong_cu_ai.py, tro_ly_ai.py). Chạy: .venv\Scripts\python test_tro_ly_ai.py
+Tự kiểm tra trợ lý Moki (cong_cu_ai.py, tro_ly_ai.py). Chạy (trong thư mục backend): .venv\Scripts\python -m tests.test_tro_ly_ai
 Không cần Ollama: dùng model giả. Không đụng database thật: dùng file DB tạm.
 """
 
@@ -9,11 +9,11 @@ import sqlite3
 import tempfile
 from datetime import date, datetime
 
-import cong_cu_ai
-from cong_cu_ai import LoiTool, chay_tool
-from db import SCHEMA
-from lich import VN_TZ
-from tro_ly_ai import CAU_CHUA_LAM_DUOC, SO_VONG_TOOL, SO_TIN_GUI, TU_MO_HO, _so_la, tra_loi
+from services.ai import cong_cu_ai
+from services.ai.cong_cu_ai import LoiTool, chay_tool
+from core.db import SCHEMA
+from models.lich import VN_TZ
+from services.ai.tro_ly_ai import CAU_CHUA_LAM_DUOC, SO_VONG_TOOL, SO_TIN_GUI, TU_MO_HO, _so_la, tra_loi
 
 DB_TAM = os.path.join(tempfile.mkdtemp(), "thu_moki.db")
 LUC = datetime(2026, 12, 1, 9, 0, tzinfo=VN_TZ)

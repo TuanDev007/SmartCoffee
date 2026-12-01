@@ -13,7 +13,7 @@ ngày thật (22:00-06:00 thứ Hai = 2 giờ thứ Hai + 6 giờ thứ Ba).
 
 from datetime import date, datetime, timedelta, timezone
 
-from db import VI_TRI
+from core.db import VI_TRI
 
 VN_TZ = timezone(timedelta(hours=7))
 

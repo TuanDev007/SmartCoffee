@@ -1,12 +1,12 @@
 r"""
-Tự kiểm tra xin off (off.py). Chạy: .venv\Scripts\python test_off.py
+Tự kiểm tra xin off (off.py). Chạy (trong thư mục backend): .venv\Scripts\python -m tests.test_off
 """
 
 import sqlite3
 
-from db import SCHEMA
-from lich import thoi_diem
-from off import LoiOff, da_duyet_off, duyet_don, gui_don, huy_don, tu_choi_don
+from core.db import SCHEMA
+from models.lich import thoi_diem
+from models.off import LoiOff, da_duyet_off, duyet_don, gui_don, huy_don, tu_choi_don
 
 LUC = thoi_diem("2026-12-01", "08:00")  # hôm nay 01/12, xin sớm nhất 04/12
 NGUONG = {"so_ngay_off_thang": 2, "ngay_bao_truoc_off": 3}

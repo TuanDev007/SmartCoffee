@@ -1,14 +1,14 @@
 r"""
-Tự kiểm tra chặn đoán mật khẩu chủ quán (bao_mat.py). Chạy: .venv\Scripts\python test_bao_mat.py
+Tự kiểm tra chặn đoán mật khẩu chủ quán (bao_mat.py). Chạy (trong thư mục backend): .venv\Scripts\python -m tests.test_bao_mat
 """
 
 import sqlite3
 from datetime import timedelta
 
-from auth import hash_value, kiem_tra_phien, tao_phien
-from bao_mat import TaiKhoanBiKhoa, kiem_tra_mat_khau
-from db import SCHEMA
-from lich import thoi_diem
+from services.auth import hash_value, kiem_tra_phien, tao_phien
+from services.bao_mat import TaiKhoanBiKhoa, kiem_tra_mat_khau
+from core.db import SCHEMA
+from models.lich import thoi_diem
 
 LUC = thoi_diem("2026-12-01", "08:00")
 

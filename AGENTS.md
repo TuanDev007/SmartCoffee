@@ -42,8 +42,19 @@ smart-cafe-mini/
 ├─ SPEC.md
 ├─ AGENTS.md
 ├─ backend/        # Python + FastAPI + SQLite
-└─ frontend/       # React + Vite
+│  ├─ main.py        # chỉ tạo app, CORS và ghép các controller
+│  ├─ seed.py        # tạo dữ liệu giả (xóa dữ liệu cũ!)
+│  ├─ models/        # Model: dữ liệu + quy tắc nghiệp vụ
+│  │                 #   ho_so, lich, off, doi_ca, quay, sua_cong, luong
+│  ├─ controllers/   # Controller: route API, kiểm tra quyền, gọi model, trả JSON
+│  │                 #   dang_nhap, nhan_vien, lich_ca, tien_luong, cham_cong, ai
+│  ├─ services/      # auth.py, bao_mat.py (đăng nhập, mã hóa, chặn đoán mật khẩu)
+│  │  └─ ai/         # trợ lý Moki: ket_noi_llm.py, cong_cu_ai.py, tro_ly_ai.py
+│  ├─ core/          # db.py (bảng, kết nối cafe.db), phu_thuoc.py (dùng chung cho controller)
+│  └─ tests/         # test_*.py, chạy trong thư mục backend: .venv\Scripts\python -m tests.test_lich
+└─ frontend/         # React + Vite (View của MVC)
 ```
+- Backend chia theo mô hình MVC: logic và SQL để trong `models/`, route để trong `controllers/`; controller không viết logic nghiệp vụ dài, chỉ gọi model.
 - Backend dùng môi trường ảo riêng: `backend/.venv`. Người dùng chạy tay thì dùng `.venv\Scripts\activate`.
 - Agent không dùng `activate` (mỗi lệnh agent chạy là một phiên riêng); gọi thẳng `backend\.venv\Scripts\python`.
 - Claude Code: khi dựng khung, tạo `.claude/launch.json` khai báo lệnh chạy backend và frontend để tự mở trang kiểm tra.

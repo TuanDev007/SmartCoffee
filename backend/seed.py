@@ -16,10 +16,10 @@ import random
 import sys
 from datetime import datetime, timedelta, timezone
 
-from auth import hash_value
-from ho_so import THU_MUC_FILE
-from db import get_connection, init_db
-from lich import kiem_tra_tuan
+from services.auth import hash_value
+from models.ho_so import THU_MUC_FILE
+from core.db import get_connection, init_db
+from models.lich import kiem_tra_tuan
 
 # Console Windows mặc định dùng bảng mã cp1258, không in được hết tiếng Việt có dấu.
 # Ép stdout/stderr sang UTF-8 để in ra không bị lỗi.

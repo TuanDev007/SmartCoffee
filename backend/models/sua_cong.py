@@ -7,12 +7,12 @@ Luật:
 - Ca đã hủy không sửa, không khôi phục.
 - Giờ ra sau giờ vào; một ca không dài quá 24 giờ; giờ vào/ra không ở tương lai.
 - Không trùng giờ với ca chấm công hợp lệ khác của cùng nhân viên.
-Các hàm không tự commit; main.py commit sau khi gọi.
+Các hàm không tự commit; controller commit sau khi gọi.
 """
 
 from datetime import datetime, timedelta
 
-from lich import VN_TZ, khoang_ca
+from models.lich import VN_TZ, khoang_ca
 
 GIO_TOI_DA_MOT_CA = 24
 

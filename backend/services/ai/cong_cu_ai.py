@@ -15,11 +15,11 @@ import inspect
 import unicodedata
 from datetime import date, datetime, timedelta
 
-import sua_cong
-from db import VI_TRI, get_connection
-from ho_so import LOAI_FILE, ds_nhan_vien
-from lich import VN_TZ, di_tre_khoang, doc_nguong, gio_cong_nhan_vien_dang_lam, kiem_tra_tuan
-from luong import bang_luong_thang
+from models import sua_cong
+from core.db import VI_TRI, get_connection
+from models.ho_so import LOAI_FILE, ds_nhan_vien
+from models.lich import VN_TZ, di_tre_khoang, doc_nguong, gio_cong_nhan_vien_dang_lam, kiem_tra_tuan
+from models.luong import bang_luong_thang
 
 DANH_MUC_COMPONENT = {"EmployeeTable", "ShiftTable", "HoursChart", "PayrollTable", "ScheduleCheck"}
 SO_NGAY_CHAM_CONG_TOI_DA = 93  # tránh hỏi cả năm làm model ngập dữ liệu

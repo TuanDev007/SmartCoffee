@@ -13,7 +13,7 @@ Các hàm nhận `bay_gio` từ ngoài (đồng hồ máy chủ) để test đư
 import logging
 from datetime import datetime
 
-from auth import verify_value
+from services.auth import verify_value
 
 SO_LAN_SAI_TOI_DA = 5
 PHUT_KHOA = 15

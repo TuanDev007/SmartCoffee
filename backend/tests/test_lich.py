@@ -1,13 +1,13 @@
 r"""
-Tự kiểm tra logic kiểm tra lịch (lich.py). Chạy: .venv\Scripts\python test_lich.py
+Tự kiểm tra logic kiểm tra lịch (lich.py). Chạy (trong thư mục backend): .venv\Scripts\python -m tests.test_lich
 Không đụng tới database: tự dựng dữ liệu nhỏ trong code.
 """
 
 import sqlite3
 from datetime import datetime
 
-from db import SCHEMA
-from lich import VN_TZ, chia_theo_ngay, dem_di_tre, gio_cong_khoang, khoang_ca, kiem_tra_lich, so_gio_ca, thoi_diem, tinh_gio_cong
+from core.db import SCHEMA
+from models.lich import VN_TZ, chia_theo_ngay, dem_di_tre, gio_cong_khoang, khoang_ca, kiem_tra_lich, so_gio_ca, thoi_diem, tinh_gio_cong
 
 TUAN = ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29"]
 NGUONG = {"lech_gio_tuan": 8, "gio_toi_da_ngay": 8, "phut_tre_cho_phep": 10}

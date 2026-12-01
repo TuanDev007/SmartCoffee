@@ -7,7 +7,7 @@ import unicodedata
 from datetime import datetime
 from pathlib import Path
 
-THU_MUC_FILE = Path(__file__).parent / "uploads"
+THU_MUC_FILE = Path(__file__).parent.parent / "uploads"
 DUNG_LUONG_TOI_DA = 10 * 1024 * 1024  # 10MB
 
 LOAI_FILE = {"cccd": "CCCD công chứng", "hop_dong": "Hợp đồng lao động", "khac": "Khác"}

@@ -18,7 +18,7 @@ from io import BytesIO
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 
-from lich import (
+from models.lich import (
     VN_TZ,
     _doc_lich_va_cham_cong,
     chia_theo_ngay,

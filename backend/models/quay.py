@@ -15,9 +15,9 @@ import hashlib
 import secrets
 from datetime import datetime, timedelta
 
-from auth import verify_value
-from bao_mat import tao_thong_bao
-from lich import ca_khop, khoang_ca
+from services.auth import verify_value
+from services.bao_mat import tao_thong_bao
+from models.lich import ca_khop, khoang_ca
 
 SO_LAN_SAI_TOI_DA = 5
 PHUT_KHOA = 5

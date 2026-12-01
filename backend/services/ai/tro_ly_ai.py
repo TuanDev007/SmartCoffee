@@ -11,7 +11,7 @@ không gửi, nhắc model 1 lần; lần sau vẫn không gọi tool mà có co
 -> thay bằng CAU_AN_TOAN.
 Moki chỉ có tool đọc: câu trả lời có "em đã thêm / đã được sửa..." -> thay bằng CAU_CHUA_LAM_DUOC.
 
-`tra_loi` là generator: yield từng "sự kiện" để main.py gửi dần về trình duyệt:
+`tra_loi` là generator: yield từng "sự kiện" để controllers/ai.py gửi dần về trình duyệt:
   {"loai": "chu", "noi_dung": "..."}                 một đoạn chữ của Moki
   {"loai": "thay_chu", "noi_dung": "..."}            thay cả câu trả lời đã hiện (chặn câu "em đã thêm...")
   {"loai": "dang_goi", "ten": "...", "mo_ta": "..."}  đang chạy tool (hiện "Đang xem ...")
@@ -23,8 +23,8 @@ import json
 import re
 from datetime import datetime, timedelta
 
-from cong_cu_ai import KHAI_BAO_TOOL, LoiTool, _bo_dau, chay_tool
-from ket_noi_llm import chat_dan_dan
+from services.ai.cong_cu_ai import KHAI_BAO_TOOL, LoiTool, _bo_dau, chay_tool
+from services.ai.ket_noi_llm import chat_dan_dan
 
 SO_VONG_TOOL = 3  # số vòng gọi tool tối đa trong một lượt hỏi, tránh lặp vô hạn
 SO_TIN_GUI = 20  # chỉ gửi cho model 20 tin gần nhất

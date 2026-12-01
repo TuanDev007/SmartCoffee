@@ -1,12 +1,12 @@
 r"""
-Tự kiểm tra sửa công (sua_cong.py). Chạy: .venv\Scripts\python test_sua_cong.py
+Tự kiểm tra sửa công (sua_cong.py). Chạy (trong thư mục backend): .venv\Scripts\python -m tests.test_sua_cong
 """
 
 import sqlite3
 
-from db import SCHEMA
-from lich import thoi_diem
-from sua_cong import LoiSuaCong, ca_thieu_ra, ca_trong_thang, huy_ca, lich_su, sua_ca, them_ca
+from core.db import SCHEMA
+from models.lich import thoi_diem
+from models.sua_cong import LoiSuaCong, ca_thieu_ra, ca_trong_thang, huy_ca, lich_su, sua_ca, them_ca
 
 LUC = thoi_diem("2026-12-05", "20:00")  # "bây giờ" khi sửa
 

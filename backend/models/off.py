@@ -10,12 +10,12 @@ Luật (SPEC bước 4):
   (ca đã gỡ còn thiếu người cùng vị trí thì tự xếp lại; báo chủ quán thanh xanh + email).
 - Duyệt thì các ca của người đó trong ngày off bị gỡ khỏi lịch (ghi lại tên ca đã gỡ).
 - Từ chối bắt buộc ghi lý do.
-Các hàm không tự commit; main.py commit sau khi gọi.
+Các hàm không tự commit; controller commit sau khi gọi.
 """
 
 from datetime import date, datetime, timedelta
 
-from bao_mat import tao_thong_bao
+from services.bao_mat import tao_thong_bao
 
 CON_HIEU_LUC = ("cho_duyet", "da_duyet")
 
@@ -63,7 +63,7 @@ def gui_don(conn, nhan_vien_id: int, ho_ten: str, ngay: str, ly_do: str, bay_gio
     cur = conn.execute(
         "INSERT INTO don_off (nhan_vien_id, ngay, ly_do, trang_thai, tao_luc) VALUES (?, ?, ?, 'cho_duyet', ?)",
         (nhan_vien_id, ngay_off.isoformat(), ly_do, bay_gio.isoformat()))
-    # Thanh xanh ở trang quản lý (không gửi email)
+    # Thanh xanh ở trang quản lý (không gửi email
     conn.execute(
         "INSERT INTO thong_bao (noi_dung, gui_cho, tao_luc, da_xem, loai) VALUES (?, 'chu_quan', ?, 0, 'don_off')",
         (f"{ho_ten} xin off ngày {ngay_off:%d/%m/%Y}: {ly_do}. Duyệt ở trang Xếp ca.", bay_gio.isoformat()))

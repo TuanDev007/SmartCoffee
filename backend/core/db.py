@@ -9,7 +9,7 @@ import sqlite3
 from pathlib import Path
 
 # Đường dẫn file database, luôn nằm cạnh file này (không phụ thuộc nơi chạy lệnh)
-DB_PATH = Path(__file__).parent / "cafe.db"
+DB_PATH = Path(__file__).parent.parent / "cafe.db"
 
 
 def get_connection() -> sqlite3.Connection:

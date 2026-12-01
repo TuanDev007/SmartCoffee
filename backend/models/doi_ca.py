@@ -14,8 +14,8 @@ Các hàm không tự commit.
 
 from datetime import date, datetime, timedelta
 
-from bao_mat import tao_thong_bao
-from lich import khoang_ca
+from services.bao_mat import tao_thong_bao
+from models.lich import khoang_ca
 
 THU = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
 SO_NGAY_HIEN = 14  # màn hình quầy chỉ cho chọn ca trong 14 ngày tới

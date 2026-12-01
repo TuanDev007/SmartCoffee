@@ -1,14 +1,14 @@
 r"""
-Tự kiểm tra màn hình quầy (quay.py). Chạy: .venv\Scripts\python test_quay.py
+Tự kiểm tra màn hình quầy (quay.py). Chạy (trong thư mục backend): .venv\Scripts\python -m tests.test_quay
 """
 
 import sqlite3
 from datetime import timedelta
 
-from auth import hash_value
-from db import SCHEMA
-from lich import thoi_diem
-from quay import LoiQuay, ca_dang_mo, ca_vao_duoc, mo_khoa, so_giay_con_khoa, xac_thuc_pin
+from services.auth import hash_value
+from core.db import SCHEMA
+from models.lich import thoi_diem
+from models.quay import LoiQuay, ca_dang_mo, ca_vao_duoc, mo_khoa, so_giay_con_khoa, xac_thuc_pin
 
 NGAY = "2026-12-02"
 CA = {

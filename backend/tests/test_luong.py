@@ -1,13 +1,13 @@
 r"""
-Tự kiểm tra tính lương (luong.py). Chạy: .venv\Scripts\python test_luong.py
+Tự kiểm tra tính lương (luong.py). Chạy (trong thư mục backend): .venv\Scripts\python -m tests.test_luong
 Không đụng tới database thật: dữ liệu nhỏ dựng trong code, phần đọc DB dùng DB tạm trong RAM.
 """
 
 import sqlite3
 
-from db import SCHEMA
-from lich import thoi_diem
-from luong import bang_luong_thang, doc_lai_excel, gio_dem_theo_ngay, tao_file_excel, tinh_bang_luong
+from core.db import SCHEMA
+from models.lich import thoi_diem
+from models.luong import bang_luong_thang, doc_lai_excel, gio_dem_theo_ngay, tao_file_excel, tinh_bang_luong
 
 TU, DEN = "2026-11-01", "2026-11-30"
 NV = {

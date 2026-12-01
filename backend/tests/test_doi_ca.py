@@ -1,12 +1,12 @@
 r"""
-Tự kiểm tra đổi ca (doi_ca.py). Chạy: .venv\Scripts\python test_doi_ca.py
+Tự kiểm tra đổi ca (doi_ca.py). Chạy (trong thư mục backend): .venv\Scripts\python -m tests.test_doi_ca
 """
 
 import sqlite3
 
-from db import SCHEMA
-from doi_ca import LoiDoiCa, gui_de_nghi, huy_de_nghi, tra_loi
-from lich import thoi_diem
+from core.db import SCHEMA
+from models.doi_ca import LoiDoiCa, gui_de_nghi, huy_de_nghi, tra_loi
+from models.lich import thoi_diem
 
 LUC = thoi_diem("2026-12-01", "08:00")  # hôm nay 01/12
 

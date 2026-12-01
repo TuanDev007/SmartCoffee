@@ -131,7 +131,7 @@ Trợ lý AI tên **Moki**, xưng "em", gọi chủ quán là "anh/chị". Chủ
 
 **Cách trả lời:** câu hỏi đơn giản (mấy nhân viên, ngoài phạm vi) trả lời ngắn 1–2 câu. Câu hỏi tổng hợp (giờ công, lương, lịch tuần, đi trễ, quên ra ca) trả lời dạng báo cáo khoảng 10 dòng, 3 phần: một câu kết luận → **Số liệu chính** (đã làm / dự kiến theo lịch, top 3; lịch tuần thì tổng lỗi và số lỗi từng loại) → **Cần chú ý** (ai có ca mà không bấm Vào ca, chưa bấm Ra ca, đi trễ...). Các con số tổng, top 3 và danh sách cần chú ý do code tính sẵn trong phần `tom_tat` của tool; Moki chỉ đọc lại, không tự cộng hay xếp hạng.
 
-**File:** `backend/ket_noi_llm.py` (gọi Ollama; đổi sang LLM cloud chỉ sửa file này), `backend/cong_cu_ai.py` (7 tool chỉ đọc), `backend/tro_ly_ai.py` (lời dặn + vòng lặp tool, tối đa 3 lượt), `frontend/src/pages/Dashboard.jsx`.
+**File:** `backend/services/ai/ket_noi_llm.py` (gọi Ollama; đổi sang LLM cloud chỉ sửa file này), `backend/services/ai/cong_cu_ai.py` (7 tool chỉ đọc), `backend/services/ai/tro_ly_ai.py` (lời dặn + vòng lặp tool, tối đa 3 lượt), `backend/controllers/ai.py` (các API `/api/ai/*`), `frontend/src/pages/Dashboard.jsx`.
 
 **Tool v1 (chỉ đọc)**
 

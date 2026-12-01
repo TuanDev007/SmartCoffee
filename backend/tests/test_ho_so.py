@@ -1,10 +1,10 @@
 r"""
-Tự kiểm tra phần hồ sơ nhân viên (ho_so.py). Chạy: .venv\Scripts\python test_ho_so.py
+Tự kiểm tra phần hồ sơ nhân viên (ho_so.py). Chạy (trong thư mục backend): .venv\Scripts\python -m tests.test_ho_so
 """
 
 from datetime import datetime
 
-from ho_so import DUNG_LUONG_TOI_DA, kiem_tra_file, kiem_tra_thong_tin, khong_dau, ten_file_luu, truong_thieu
+from models.ho_so import DUNG_LUONG_TOI_DA, kiem_tra_file, kiem_tra_thong_tin, khong_dau, ten_file_luu, truong_thieu
 
 DU = {"ho_ten": "Lan", "sdt": "0901", "gia_gio": 25000, "so_cccd": "001234567890",
       "dia_chi": "Q1", "ngan_hang": "VCB", "so_tai_khoan": "0123"}

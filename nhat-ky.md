@@ -1046,3 +1046,46 @@ Câu hỏi gợi ý để tự trả lời:
 
 ### Còn chưa hiểu
 - ...
+
+## 01/12/2026 (gom file backend theo chức năng)
+### Đã làm
+- Chia `backend/` thành thư mục theo chức năng, tên file giữ nguyên, chỉ đổi chỗ và sửa import:
+  - `chung/` (db, auth, bao_mat), `nhan_su/` (ho_so), `lich_ca/` (lich, off, doi_ca), `cham_cong/` (quay, sua_cong), `tien_luong/` (luong), `ai/` (ket_noi_llm, cong_cu_ai, tro_ly_ai).
+  - 11 file test chuyển vào `tests/`, chạy bằng `.venv\Scripts\python -m tests.test_lich` (trong thư mục backend).
+- Tách `main.py` (1421 dòng) thành `api.py` của từng thư mục (dùng `APIRouter`); phần dùng chung ở nhiều chức năng (kiểm tra đăng nhập, kiểm tra máy quầy, giờ hiện tại...) đặt ở `chung/phu_thuoc.py`. `main.py` giờ chỉ tạo app, CORS và ghép các router; lệnh chạy `uvicorn main:app` giữ nguyên.
+- `chung/db.py` và `nhan_su/ho_so.py`: đường dẫn `cafe.db` và `uploads/` lùi lên một thư mục (`.parent.parent`) để vẫn trỏ đúng chỗ cũ.
+- Kiểm tra: so sánh danh sách API trước/sau (49 đường dẫn, cùng tham số và kiểu dữ liệu) giống hệt; không còn tên nào bị thiếu import; 99 test đạt; 19 API đọc trên trình duyệt đều trả 200.
+- `AGENTS.md`: thêm sơ đồ thư mục backend. `SPEC.md`: sửa đường dẫn file AI.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. `APIRouter` khác `app` ở chỗ nào, và `app.include_router(...)` làm gì?
+2. Vì sao chạy test phải dùng `python -m tests.test_lich` trong thư mục backend, mà không chạy thẳng `python tests/test_lich.py`?
+3. Vì sao `Path(__file__).parent` trong `db.py` phải đổi thành `.parent.parent` sau khi chuyển file vào `chung/`?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (đổi cấu trúc backend sang MVC)
+### Đã làm
+- Theo yêu cầu, đổi từ "thư mục theo chức năng" sang chia theo lớp kiểu MVC (View là frontend React):
+  - `models/`: ho_so, lich, off, doi_ca, quay, sua_cong, luong (dữ liệu + quy tắc nghiệp vụ).
+  - `controllers/`: dang_nhap, nhan_vien, lich_ca, tien_luong, cham_cong, ai (các route API, trước là `api.py` của từng thư mục).
+  - `services/`: auth, bao_mat; `services/ai/`: ket_noi_llm, cong_cu_ai, tro_ly_ai.
+  - `core/`: db, phu_thuoc.
+- Tên file logic giữ nguyên, chỉ đổi chỗ và sửa import; `main.py` ghép 6 controller; lệnh chạy `uvicorn main:app` không đổi; `cafe.db` và `uploads/` vẫn ở chỗ cũ.
+- Kiểm tra: danh sách API (49 đường dẫn, tham số, kiểu dữ liệu) giống hệt trước khi đổi; không thiếu import; 99 test đạt; 19 API đọc và workspace Moki trên trình duyệt đều chạy.
+- `AGENTS.md`: sơ đồ thư mục MVC + quy ước controller chỉ gọi model. `SPEC.md`: sửa đường dẫn file AI.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Trong project này, Model, View, Controller lần lượt nằm ở đâu? Vì sao View không có trong backend?
+2. Chia theo lớp (MVC) và chia theo chức năng khác nhau thế nào khi cần sửa phần tính lương?
+3. Vì sao Moki (`services/ai/`) không xếp vào `models/` hay `controllers/`?
+
+- ...
+
+### Còn chưa hiểu
+- ...
