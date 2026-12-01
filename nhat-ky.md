@@ -1,5 +1,25 @@
 # Nhật ký Smart Cafe mini
 
+## Đang làm tới đâu (cập nhật 02/12/2026)
+Agent (Claude Code, Codex...) đọc mục này trước; mỗi lần xong việc thì sửa lại cho đúng.
+
+**Các bước trong SPEC ("Kế hoạch các bước"):**
+- Bước 1–6: đã làm và đã commit (bước 6 làm trước bước 4–5).
+- Bước 7 (AI Dashboard, trợ lý Moki): đã làm và đã commit (`317b2c4`, `73e1481`), đã sửa nhiều lỗi trả lời sai. Nhật ký chưa ghi lần kiểm đủ tiêu chí "Xong khi" của bước 7.
+- Bước 8 (chạy thử + demo): chưa làm.
+- Bước 9 (AI nhắc ngày lễ): chưa làm.
+
+**Đang chờ người dùng duyệt (chưa viết code, chưa sửa SPEC):**
+- "Moki ở mọi trang": nút Moki tròn ở góc dưới bên phải các trang Nhân sự, Xếp ca, Cài đặt. Máy tính mở ngăn chat bên phải (~400px), điện thoại mở toàn màn hình; một hội thoại chung với trang Dashboard AI; bảng kết quả hiện trong khung chat, có nút "Mở to"; giữ trang Dashboard AI để xem to; Moki biết trang đang xem và đang mở gì.
+- Hướng lâu dài người dùng đã chọn cho Moki (làm từng phần, mỗi phần viết SPEC duyệt trước): có mặt ở mọi trang, làm việc thay mình (bước 9 đề xuất + xác nhận), tự nhắc việc, chỉ cách dùng app; thêm dữ liệu đơn off / đổi ca, lịch ca chi tiết, cài đặt + máy quầy.
+
+**Lỗi còn mở:**
+- Moki: hỏi "Thu ngân đơn giá bao nhiêu?" thì model gửi "Thu ngân" làm tên nhân viên, tool báo không có người này.
+
+**Kiểm tra trước khi sửa:**
+- Backend: 99 test, chạy trong thư mục `backend`: `.venv\Scripts\python -m tests.test_x`.
+- Giao diện: Playwright, xem lệnh trong `AGENTS.md` mục 5.
+
 ## 27/11/2026
 ### Đã làm
 - Chốt `SPEC.md`: thêm đăng nhập chủ quán (bảng `tai_khoan`, tài khoản demo `admin01`), quy tắc xóa nhân viên và hủy ca (`trang_thai = da_huy`), nhân viên xem tổng giờ tháng sau khi nhập PIN, qwen3:8b tắt thinking, tham khảo Cloudy ở `D:\Claudeapp\butler`, đổi "Bốn bảng" thành "Tám bảng".

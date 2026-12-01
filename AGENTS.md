@@ -18,6 +18,7 @@ Trả lời người dùng bằng tiếng Việt.
    - "Đã làm": lấy từ git log và các file thay đổi, kèm mã commit nếu có
    - 2–3 câu hỏi gợi ý về kiến thức mới của bước đó
    - KHÔNG tự viết phần "Tôi hiểu được" và "Còn chưa hiểu"; để người dùng tự trả lời
+   - Sửa lại mục "Đang làm tới đâu" ở đầu `nhat-ky.md` (bước nào xong, việc chờ duyệt, lỗi còn mở)
    Sau đó báo cáo khi xong:
    - Đã làm gì, file nào thay đổi
    - Cách chạy và cách tự kiểm tra
