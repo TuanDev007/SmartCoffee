@@ -229,6 +229,11 @@ export function NguongKiemTra() {
           lech_gio_tuan: Number(nguong.lech_gio_tuan),
           gio_toi_da_ngay: Number(nguong.gio_toi_da_ngay),
           phut_tre_cho_phep: Number(nguong.phut_tre_cho_phep),
+          phut_vao_som: Number(nguong.phut_vao_som),
+          gio_qua_han_ra_ca: Number(nguong.gio_qua_han_ra_ca),
+          ngay_bao_het_han_may: Number(nguong.ngay_bao_het_han_may),
+          so_ngay_off_thang: Number(nguong.so_ngay_off_thang),
+          ngay_bao_truoc_off: Number(nguong.ngay_bao_truoc_off),
         }),
       });
       setDaLuu(true);
@@ -239,12 +244,12 @@ export function NguongKiemTra() {
 
   if (!nguong) return loi ? <p className="thong-bao-loi">{loi}</p> : null;
 
-  const o = (truong, nhan) => (
+  const o = (truong, nhan, nhoNhat = "1") => (
     <label className="o-nhap">
       {nhan}
       <input
         type="number"
-        min="1"
+        min={nhoNhat}
         required
         value={nguong[truong]}
         onChange={(e) => setNguong({ ...nguong, [truong]: e.target.value })}
@@ -256,9 +261,10 @@ export function NguongKiemTra() {
     <div className="card" style={{ maxWidth: 440 }}>
       <div className="card-dau">
         <div>
-          <h2>Ngưỡng kiểm tra lịch</h2>
+          <h2>Ngưỡng lịch & chấm công</h2>
           <p className="chu-phu">
-            Dùng khi bấm "Kiểm tra lịch" ở trang Xếp ca.
+            Dùng khi bấm "Kiểm tra lịch" ở trang Xếp ca và ở màn hình chấm công
+            tại quầy.
           </p>
         </div>
       </div>
@@ -269,6 +275,20 @@ export function NguongKiemTra() {
         )}
         {o("gio_toi_da_ngay", "Giờ làm tối đa một ngày")}
         {o("phut_tre_cho_phep", "Đi trễ / về sớm cho phép (phút)")}
+        {o("phut_vao_som", "Được bấm Vào ca sớm tối đa (phút)", "0")}
+        {o(
+          "gio_qua_han_ra_ca",
+          "Hết ca quá bao nhiêu giờ mà chưa Ra ca thì coi là quên Ra ca",
+        )}
+        {o(
+          "ngay_bao_het_han_may",
+          "Báo trước bao nhiêu ngày khi máy quầy sắp hết hạn",
+        )}
+        {o(
+          "so_ngay_off_thang",
+          "Mỗi tháng nhân viên được xin off tối đa (ngày)",
+        )}
+        {o("ngay_bao_truoc_off", "Phải xin off trước ít nhất (ngày)")}
         {loi && <p className="thong-bao-loi">{loi}</p>}
         {daLuu && <p className="thong-bao-ok">Đã lưu ngưỡng.</p>}
         <div className="hang-nut">

@@ -36,8 +36,8 @@ Lương bằng số phút làm thực tế nhân đơn giá giờ. Hùng chốt 
 | Đi trễ, về sớm | Chỉ ghi nhận, không trừ tiền; ít giờ hơn thì tự ít lương hơn |
 | Tăng ca | Chưa có ở v1 |
 | Làm tròn giờ | Không làm tròn, tính theo phút thực tế |
-| Ai xem bảng lương | Chỉ chủ quán; nhân viên chỉ xem giờ công của mình |
-| Đăng nhập | Chủ quán đăng nhập web bằng tài khoản + mật khẩu (lưu hash). Nhân viên không đăng nhập web, chỉ dùng PIN ở màn hình quầy |
+| Ai xem bảng lương | Chỉ chủ quán; nhân viên chỉ xem giờ công và số tiền tạm tính tháng này của mình (ở màn hình quầy) |
+| Đăng nhập | Chủ quán đăng nhập web bằng tài khoản + mật khẩu (lưu hash). Sai mật khẩu 5 lần liên tiếp thì tài khoản khóa 15 phút (cả trang đăng nhập và form kích hoạt máy quầy; máy đang đăng nhập vẫn dùng được), tạo cảnh báo xâm nhập (thanh đỏ + email; email hiện chỉ ghi log server, chưa gửi thật). Tên đăng nhập không tồn tại chỉ báo "Sai tài khoản hoặc mật khẩu". Nhân viên không đăng nhập web, chỉ dùng PIN ở màn hình quầy |
 | Xóa dữ liệu | Nhân viên chưa có công: được xóa hẳn. Nhân viên đã có công: chỉ đánh dấu nghỉ việc. Ca làm: không xóa, chỉ hủy (da_huy), bắt buộc ghi lý do vào `lich_su_sua` |
 | Quên bấm Ra ca | Chủ quán sửa tay; hệ thống ghi lại ai sửa, sửa lúc nào, lý do |
 | Làm ngày lễ | Nhân hệ số lương lễ do chủ quán xác nhận; gợi ý 300% (sàn theo Điều 98 BLLĐ 2019); nhập dưới 300% vẫn lưu được nhưng phải hiện cảnh báo, chủ quán tick xác nhận đã hiểu rủi ro, hệ thống ghi lại; không cho dưới 100% |
@@ -64,14 +64,37 @@ Có bốn màn hình nghiệp vụ, đều do chủ quán dùng, trừ màn hìn
 1. Nhân viên nhập PIN 4 số.
 2. App hiện tên và một nút: **Vào ca** nếu đang ngoài ca, **Ra ca** nếu đang trong ca.
 3. Bấm nút, app ghi giờ theo đồng hồ máy chủ, không theo điện thoại.
-4. Sau khi nhập đúng PIN, nhân viên xem được tổng giờ công tháng này và lịch ca tuần này của mình.
-5. Nhập sai PIN 5 lần liên tiếp thì khóa 1 phút.
+4. Sau khi nhập đúng PIN, nhân viên xem được: ca hôm nay (và giờ đã vào nếu đang trong ca), tổng giờ công tháng này, số tiền tạm tính tháng này, lịch ca tuần này của mình. Không thao tác 30 giây thì tự quay về bàn phím; sau khi Vào/Ra ca, thông báo hiện 5 giây.
+5. Nhập sai PIN 5 lần liên tiếp (bất kỳ ai nhập) thì cả màn hình quầy bị khóa 5 phút. Trạng thái khóa lưu trong database; chủ quán mở khóa sớm được ở Cài đặt.
+   - PIN là mã định danh: chỉ nhập PIN, không chọn tên; PIN không trùng giữa các nhân viên đang làm.
+   - Màn hình quầy là trang riêng `/quay`, không cần đăng nhập chủ quán, không có link qua lại với trang quản lý.
+   - Chỉ **máy quầy đã kích hoạt** mới chấm công được (backend kiểm tra). Máy chưa kích hoạt mở `/quay` chỉ thấy form: tài khoản chủ quán + mật khẩu + tên máy. Kích hoạt đúng thì máy nhận thẻ (cookie, backend chỉ lưu hash).
+   - Máy giữ quyền đến khi chủ quán thu hồi (Cài đặt → Máy quầy → Thu hồi = xóa hẳn). Mỗi lần máy được dùng thì gia hạn 400 ngày (trình duyệt không giữ cookie lâu hơn); không dùng quá 400 ngày thì phải kích hoạt lại.
+   - Máy còn ≤ N ngày là hết hạn (mặc định 30, chỉnh trong Cài đặt) thì báo chủ quán một lần: thanh vàng ở trang quản lý + email.
+   - **Xin off:** nhập PIN xong, nhân viên bấm Xin off, chọn ngày bất kỳ trên lịch tháng, nhập lý do, gửi. Luật:
+     - Phải xin trước ít nhất 3 ngày; mỗi tháng tối đa 2 ngày, tính theo tháng của ngày off (cả hai chỉnh trong Cài đặt).
+     - Đơn Chờ duyệt / Đã duyệt thì tính lượt; Từ chối / Đã hủy thì trả lại lượt. Một người, một ngày chỉ có 1 đơn còn hiệu lực.
+     - Nhân viên tự hủy được đơn đang Chờ duyệt; thấy trạng thái các đơn (kèm lý do từ chối) khi nhập PIN.
+     - Nhân viên hủy được đơn Đã duyệt trước ngày off. Ca đã gỡ lúc duyệt mà còn thiếu người cùng vị trí (ít hơn số cần của ca mẫu; cần 0 người thì coi là đủ) thì tự xếp lại; đã đủ người thì không xếp lại, nhân viên thấy "ca đã có người thay". Báo chủ quán bằng thanh xanh + email.
+     - Chủ quán duyệt ở card "Đơn xin nghỉ" trong trang Xếp ca; có đơn mới thì hiện thanh xanh ở trang quản lý (không gửi email). Từ chối bắt buộc ghi lý do.
+     - Duyệt thì ca của người đó trong ngày off tự gỡ khỏi lịch (ghi lại ca đã gỡ trong đơn); sau đó không xếp được người đó vào ngày này nữa.
+   - **Đổi ca (hoán đổi):** nhập PIN xong, nhân viên A bấm Đổi ca, chọn 1 ca của mình và 1 ca của B (trong 14 ngày tới), gửi đề nghị. B nhập PIN thấy đề nghị, bấm Đồng ý thì lịch đổi luôn (A nhận ca của B, B nhận ca của A); Từ chối thì thôi. Luật (kiểm tra cả lúc gửi và lúc B đồng ý):
+     - Cùng vị trí, đều đang làm; cả 2 ca từ ngày mai trở đi; không nhận ca vào ngày mình đã được duyệt off; sau khi đổi không trùng giờ với ca khác của mỗi người.
+     - Mỗi ca chỉ có 1 đề nghị đang chờ; A tự hủy được khi B chưa trả lời. Lịch thay đổi trước khi B đồng ý thì đề nghị hết hiệu lực.
+     - Đổi thành công thì báo chủ quán bằng thanh xanh + email.
 6. Chỉ bấm **Vào ca** được khi hôm đó nhân viên có ca trong lịch và đã tới giờ bắt đầu ca trừ số phút cho phép đến sớm (mặc định 15 phút, chỉnh trong Cài đặt). Sớm hơn thì báo "Chưa tới giờ ca"; không có ca hôm đó thì báo "Bạn không có ca hôm nay". Phần phút đến sớm không được tính công.
+7. Bấm **Ra ca** trước giờ kết thúc ca thì app hỏi lại "ra sớm, chắc chưa?".
+8. Đang trong ca mà quá giờ kết thúc ca N giờ (mặc định 4, chỉnh trong Cài đặt) vẫn chưa Ra ca thì coi là quên Ra ca: màn hình hiện lại nút **Vào ca**, ca cũ nằm trong danh sách thiếu Ra ca để chủ quán sửa.
 
 **3. Sửa công và bảng lương (chủ quán)**
 
-- Danh sách ca chưa bấm Ra ca được nêu riêng để chủ quán sửa.
-- Mọi lần sửa ghi lại: giờ cũ, giờ mới, ai sửa, lúc nào, lý do.
+- Trang **Sửa công** (menu riêng) gồm:
+  - Card "Ca thiếu check in-out": mọi ca hợp lệ chưa có giờ ra, lọc theo tháng (mặc định Tất cả tháng, tiêu đề ghi tổng số ca thiếu), kèm ca theo lịch nếu khớp; ca còn trong giờ làm (chưa quá N giờ sau khi hết ca) có nhãn "Đang trong ca".
+  - Card "Lịch sử ca": mọi ca có giờ vào trong tháng (kể cả ca đã hủy, hiện mờ), chọn tháng bằng nút tháng trước / tháng này / tháng sau (mặc định tháng này), lọc theo ngày bằng ô chọn ngày trong tháng đó, nút "Tất cả" để xem cả tháng (mặc định Tất cả; đổi tháng thì về Tất cả); nút tháng, ô ngày và nút Tất cả nằm chung một hàng lọc; cột nhân viên + ca theo lịch, giờ vào, giờ ra, nguồn, số giờ.
+  - Mỗi ca trong 2 card có Sửa / Hủy / Lịch sử (Lịch sử chỉ hiện khi ca đã từng được sửa).
+  - Nút "+ Thêm ca tay" nằm trên card "Ca thiếu check in-out": chọn nhân viên đang làm, nhập giờ vào + giờ ra + lý do; lưu với nguồn `sua_tay`.
+- Luật sửa / thêm / hủy (backend kiểm tra): bắt buộc lý do; chỉ nhân viên đang làm (ca của người đã nghỉ không sửa, hủy hay thêm được); ca đã hủy không sửa, không khôi phục; giờ ra sau giờ vào, một ca không quá 24 giờ, không ở tương lai; không trùng giờ với ca hợp lệ khác của cùng nhân viên.
+- Mọi lần sửa ghi lại: giờ cũ, giờ mới, ai sửa (tên đăng nhập chủ quán), lúc nào, lý do. Thêm ca tay ghi giờ cũ "(chưa có)"; hủy ca ghi giờ mới "Đã hủy". Nút Lịch sử mở popup các lần sửa của ca, mới nhất ở trên.
 - Ca làm không xóa, chỉ hủy: chuyển trạng thái sang `da_huy`, bắt buộc nhập lý do, ghi vào `lich_su_sua`. Ca đã hủy không tính vào bảng lương, tổng giờ và danh sách ca thiếu Ra ca.
 - Bảng lương theo tháng: không có trang riêng; mở bằng nút **Bảng lương** ở card "Giờ làm trong tháng" (trang Xếp ca), hiện dạng popup cho đúng tháng đang chọn, có nút **Xuất Excel** (`bang-luong-YYYY-MM.xlsx`, có dòng tổng).
   - Gồm mọi nhân viên có công trong tháng (kể cả đã nghỉ). Mỗi người một dòng: Mã NV (dạng `NV07`), họ tên, số CCCD, ngân hàng, số tài khoản, số ca, đơn giá, giờ công, giờ đêm, phụ cấp đêm, số tiền, số lần đi trễ, số ca thiếu Ra ca.
@@ -130,7 +153,7 @@ Mười một bảng đủ cho v1; bảng lương được tính từ ca làm, k
 
 | Bảng | Trường chính | Ghi chú |
 | --- | --- | --- |
-| `tai_khoan` | id, ten_dang_nhap, mat_khau_hash | Tài khoản chủ quán; mật khẩu lưu hash. Dữ liệu giả tạo sẵn `admin01` / `123456`: chỉ dùng cho demo, dùng thật phải đổi mật khẩu |
+| `tai_khoan` | id, ten_dang_nhap, mat_khau_hash, sai_lien_tiep, khoa_den | Tài khoản chủ quán; mật khẩu lưu hash. Dữ liệu giả tạo sẵn `admin01` / `123456`: chỉ dùng cho demo, dùng thật phải đổi mật khẩu |
 | `nhan_vien` | id, ho_ten, sdt, vi_tri (pha_che / phuc_vu / thu_ngan), pin_hash, trang_thai (dang_lam / nghi), ngay_vao, so_cccd, dia_chi, ngan_hang, so_tai_khoan | PIN lưu dạng hash; 4 trường hồ sơ được để trống |
 | `ho_so_file` | id, nhan_vien_id, loai (cccd / hop_dong / khac), ten_goc, ten_luu, ngay_tai_len | File thật nằm ở `backend/uploads/<ten_luu>` |
 | `don_gia` | id, nhan_vien_id, gia_gio (VNĐ), ap_dung_tu | Giữ lịch sử đổi giá; ca tính theo giá đang áp dụng ngày đó |
@@ -138,10 +161,13 @@ Mười một bảng đủ cho v1; bảng lương được tính từ ca làm, k
 | `lich_su_sua` | id, ca_lam_id, gia_tri_cu, gia_tri_moi, nguoi_sua, thoi_diem, ly_do | Ghi mọi lần sửa công |
 | ngay_le | id, ngay, ten_le, nam | Cập nhật mỗi năm theo lịch Nhà nước công bố; không viết cứng trong code |
 | he_so_le | id, ngay, nhan_vien_id (tuỳ chọn), he_so (%), xac_nhan_rui_ro, nguoi_xac_nhan, thoi_diem | he_so >= 100; dưới 300 bắt buộc xac_nhan_rui_ro = true; chỉ lưu sau khi chủ quán bấm Xác nhận |
-| thong_bao | id, noi_dung, gui_cho (chu_quan / nhan_vien), tao_luc, da_xem | Nhân viên thấy khi nhập PIN ở màn hình quầy |
+| thong_bao | id, noi_dung, gui_cho (chu_quan / nhan_vien), tao_luc, da_xem, loai (xam_nhap / may_het_han / trống) | Nhân viên thấy khi nhập PIN ở màn hình quầy; chủ quán thấy cảnh báo `xam_nhap` (thanh đỏ) và `may_het_han` (thanh vàng) ở trang quản lý |
+| `may_quay` | id, ten_may, ma_the_hash, kich_hoat_luc, lan_dung_cuoi, da_bao_het_han | Máy quầy đã kích hoạt; thẻ chỉ lưu hash |
+| `don_off` | id, nhan_vien_id, ngay, ly_do, trang_thai (cho_duyet / da_duyet / tu_choi / da_huy), ly_do_tu_choi, tao_luc, xu_ly_luc, ca_da_go, ca_da_go_id | Đơn xin off; thanh xanh ở trang quản lý dùng `thong_bao` loại `don_off` |
+| `doi_ca` | id, nguoi_gui_id, lich_ca_gui_id, nguoi_nhan_id, lich_ca_nhan_id, mo_ta, trang_thai (cho_tra_loi / dong_y / tu_choi / da_huy / het_hieu_luc), tao_luc, xu_ly_luc | Đề nghị đổi ca; đổi xong báo chủ quán bằng `thong_bao` loại `doi_ca` |
 | `ca_mau` | id, ten, gio_bat_dau, gio_ket_thuc, can_pha_che, can_phuc_vu, can_thu_ngan | Ca mẫu chủ quán khai trong Cài đặt |
 | `lich_ca` | id, ngay, ca_mau_id, nhan_vien_id | Một dòng = một người được xếp vào một ca của một ngày |
-| `cai_dat` | khoa, gia_tri | Lưu ngưỡng kiểm tra lịch (X, Y, Z) và mức phụ cấp đêm (`phu_cap_dem`, %) |
+| `cai_dat` | khoa, gia_tri | Lưu ngưỡng kiểm tra lịch (X, Y, Z), mức phụ cấp đêm (`phu_cap_dem`, %), ngưỡng chấm công (`phut_vao_som`, `gio_qua_han_ra_ca`), trạng thái khóa màn hình quầy (`pin_sai_lien_tiep`, `pin_khoa_den`), số ngày báo máy quầy sắp hết hạn (`ngay_bao_het_han_may`), luật xin off (`so_ngay_off_thang`, `ngay_bao_truoc_off`) và email nhận cảnh báo (`email_canh_bao`) |
 | `xac_nhan_phu_cap_dem` | id, muc, nguoi_xac_nhan, thoi_diem | Ghi lại mỗi lần đặt phụ cấp đêm dưới 30% |
 
 Thời gian lưu theo múi giờ Việt Nam (UTC+7). Tiền lưu số nguyên VNĐ, làm tròn đến đồng khi tính thành tiền.
@@ -177,7 +203,7 @@ Tám bước lõi cộng bước 9 nhắc ngày lễ, làm tuần tự; xong ti�
 3. **Xếp ca + kiểm tra lịch.** Vị trí cố định, ca mẫu và ngưỡng trong Cài đặt, trang lịch tuần, nút Kiểm tra lịch với 5 mục kiểm tra. Dữ liệu giả thêm lịch ca 30 ngày để thử phần so với chấm công.
    - Xong khi: xếp được lịch tuần; cố tình tạo đủ 5 loại lỗi thì mỗi loại đều được báo; tổng lương ước tính khớp cách tính tay.
 4. **Chấm công PIN.**
-   - Xong khi: trên điện thoại cùng WiFi, nhập PIN vào ca rồi ra ca, giờ ghi đúng; sai 5 lần bị khóa 1 phút; nhân viên thấy lịch ca tuần này của mình; không có ca hôm đó hoặc chưa tới giờ ca (trừ số phút cho phép đến sớm) thì không vào ca được.
+   - Xong khi: trên điện thoại cùng WiFi, nhập PIN vào ca rồi ra ca, giờ ghi đúng; sai 5 lần thì màn hình quầy bị khóa 5 phút, chủ quán mở khóa được; máy chưa kích hoạt không chấm công được, thu hồi máy thì máy đó bị chặn; chủ quán sai mật khẩu 5 lần thì tài khoản khóa 15 phút và có cảnh báo; nhân viên thấy lịch ca tuần này của mình; nhân viên xin off được đúng luật, chủ quán duyệt thì ca ngày đó tự gỡ, nhân viên hủy đơn đã duyệt thì ca được xếp lại nếu còn thiếu người; hai nhân viên cùng vị trí đổi ca được khi người kia đồng ý; không có ca hôm đó hoặc chưa tới giờ ca (trừ số phút cho phép đến sớm) thì không vào ca được.
 5. **Sửa công + lịch sử sửa.**
    - Xong khi: ca thiếu Ra ca hiện ra; sửa xong thì lịch sử có đủ giờ cũ, giờ mới, người sửa, lý do.
 6. **Bảng lương + xuất Excel.** Giờ làm trong khoảng 22h–6h được trả thêm phụ cấp đêm (mặc định 30%, Điều 98 BLLĐ 2019). Làm trước bước 4–5 theo yêu cầu của Hùng (01/12/2026); dữ liệu chấm công tạm lấy từ dữ liệu giả.

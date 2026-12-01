@@ -29,16 +29,31 @@ body {
   /* Nền be làm chủ đạo, thêm 2 vệt màu nhạt (xanh ngọc góc trên, navy góc dưới)
      để card trong suốt có cái để lộ ra */
   background:
-    radial-gradient(circle at 20% 15%, rgba(91, 192, 190, 0.35), transparent 45%),
-    radial-gradient(circle at 85% 85%, rgba(58, 80, 107, 0.22), transparent 50%),
+    radial-gradient(
+      circle at 20% 15%,
+      rgba(91, 192, 190, 0.35),
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at 85% 85%,
+      rgba(58, 80, 107, 0.22),
+      transparent 50%
+    ),
     var(--nen);
   background-attachment: fixed;
   color: var(--chu-tren-nen-toi);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
   font-size: 14px;
 }
 
-h1, h2, h3 {
+h1,
+h2,
+h3 {
   margin: 0;
 }
 
@@ -683,4 +698,424 @@ a.nut {
   align-items: flex-start;
   margin-top: 8px;
   font-weight: 600;
+}
+
+/* ---------- Màn hình quầy (/quay) ---------- */
+
+.trang-quay {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.khung-quay {
+  width: 100%;
+  max-width: 420px;
+  background: #fff;
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 10px 40px rgba(53, 88, 114, 0.15);
+  text-align: center;
+  color: var(
+    --chu
+  ); /* body mặc định chữ sáng (cho sidebar), ở đây nền trắng nên đổi chữ tối */
+}
+
+.khung-quay h1 {
+  font-size: 22px;
+  margin: 8px 0 4px;
+}
+
+.dong-ho-quay {
+  font-size: 14px;
+  color: #6b7280;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 4 chấm tròn thay cho số PIN đang nhập */
+.o-pin {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin: 18px 0;
+}
+
+.o-pin .cham {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--nen-sidebar);
+}
+
+.o-pin .cham.day {
+  background: var(--nen-sidebar);
+}
+
+.ban-phim {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.ban-phim button {
+  font-size: 26px;
+  padding: 16px 0;
+  border-radius: 14px;
+  border: 1px solid rgba(53, 88, 114, 0.2);
+  background: #f7f8f0;
+  cursor: pointer;
+  touch-action: manipulation; /* bấm nhanh trên điện thoại không bị zoom */
+}
+
+.ban-phim button:active {
+  background: #e5e7eb;
+}
+
+.ban-phim button:disabled {
+  opacity: 0.4;
+}
+
+.nut-quay {
+  width: 100%;
+  font-size: 22px;
+  font-weight: 700;
+  padding: 18px;
+  border: none;
+  border-radius: 14px;
+  color: #fff;
+  margin: 16px 0 8px;
+  cursor: pointer;
+}
+
+.nut-quay.vao {
+  background: #16a34a;
+}
+
+.nut-quay.ra {
+  background: #dc2626;
+}
+
+.nut-quay:disabled {
+  background: #9ca3af;
+}
+
+.o-so-quay {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.o-so-quay > div {
+  background: #f7f8f0;
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.thong-tin-quay h3 {
+  font-size: 15px;
+  margin: 16px 0 8px;
+  text-align: left;
+}
+
+.lich-quay {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px;
+  text-align: left;
+  font-size: 14px;
+}
+
+.lich-quay li {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.thong-bao-quay {
+  padding: 30px 0;
+}
+
+.dau-tick {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: #16a34a;
+  color: #fff;
+  font-size: 36px;
+  line-height: 64px;
+}
+
+.thong-bao-quay p {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* Form kích hoạt máy quầy */
+.form-kich-hoat {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.form-kich-hoat h1 {
+  text-align: center;
+}
+
+/* Thanh cảnh báo trên đầu trang quản lý: đỏ = xâm nhập, vàng = máy quầy sắp hết hạn */
+.thanh-canh-bao {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  margin-bottom: 12px;
+  color: #fff;
+}
+.thanh-canh-bao.xam_nhap {
+  background: #c0392b;
+}
+.thanh-canh-bao.may_het_han {
+  background: #f4c542;
+  color: #3d2f00;
+}
+.thanh-canh-bao p {
+  flex: 1;
+  margin: 0;
+}
+
+/* Thanh xanh: có đơn xin off mới */
+.thanh-canh-bao.don_off {
+  background: #2e86c1;
+}
+
+/* Trạng thái đơn xin off */
+.trang-thai-don {
+  white-space: nowrap;
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  margin-right: 6px;
+  background: #eee;
+  color: #555;
+}
+.trang-thai-don.cho_duyet {
+  background: #fff4d6;
+  color: #8a6100;
+}
+.trang-thai-don.da_duyet {
+  background: #e3f4e5;
+  color: #2e7d32;
+}
+.trang-thai-don.tu_choi {
+  background: #fde8e6;
+  color: #c0392b;
+}
+
+/* Form xin off ở màn hình quầy */
+.xin-off {
+  text-align: left;
+  margin-bottom: 12px;
+}
+.dau-lich-off {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.lich-off {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin: 8px 0 12px;
+}
+.lich-off .thu {
+  text-align: center;
+  font-size: 12px;
+  color: #888;
+}
+.lich-off button {
+  padding: 8px 0;
+  border: 1px solid #e3e3e3;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 14px;
+  cursor: pointer;
+}
+.lich-off button:disabled {
+  color: #ccc;
+  background: #fafafa;
+  cursor: default;
+}
+.lich-off button.da-xin {
+  background: #fff4d6;
+  color: #8a6100;
+}
+.lich-off button.chon {
+  background: #4a9d52;
+  border-color: #4a9d52;
+  color: #fff;
+}
+.xin-off textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+/* Thanh xanh: có đổi ca */
+.thanh-canh-bao.doi_ca {
+  background: #2e86c1;
+}
+.trang-thai-don.cho_tra_loi {
+  background: #fff4d6;
+  color: #8a6100;
+}
+.trang-thai-don.dong_y {
+  background: #e3f4e5;
+  color: #2e7d32;
+}
+
+/* ---------- Màn hình quầy trên điện thoại ---------- */
+/* Cột phải của mỗi dòng (trạng thái + nút) nằm trên một hàng, không bị đẩy xuống */
+.lich-quay li {
+  gap: 8px;
+  align-items: center;
+}
+.lich-quay li > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 60%;
+}
+/* Các nút đứng cạnh nhau (+ Xin off, + Đổi ca, Thoát...) có khoảng cách */
+.thong-tin-quay > .nut,
+.thong-tin-quay > button {
+  margin: 4px;
+}
+/* iPhone tự phóng to trang khi chạm ô nhập có chữ nhỏ hơn 16px */
+.trang-quay input,
+.trang-quay select,
+.trang-quay textarea {
+  font-size: 16px;
+}
+
+@media (max-width: 480px) {
+  .trang-quay {
+    padding: 10px;
+    align-items: flex-start;
+  }
+  .khung-quay {
+    padding: 18px 14px;
+    border-radius: 16px;
+  }
+  .lich-quay {
+    font-size: 13px;
+  }
+  .lich-off button {
+    padding: 10px 0;
+  }
+}
+
+/* ---------- Trang quản lý trên điện thoại ---------- */
+/* Màn hình hẹp: sidebar thành thanh menu ngang trên đầu, chỉ hiện icon + tên ngắn */
+@media (max-width: 700px) {
+  .khung {
+    flex-direction: column;
+  }
+  .sidebar,
+  .sidebar.thu-gon {
+    width: auto;
+    flex-direction: row;
+    align-items: center;
+    padding: 8px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    overflow-x: auto;
+  }
+  .sidebar-dau {
+    display: none; /* nút thu gọn không cần trên điện thoại */
+  }
+  .muc-menu {
+    padding: 8px 10px;
+    gap: 6px;
+    font-size: 14px;
+  }
+  .muc-menu.cuoi {
+    margin-top: 0;
+    margin-left: auto;
+  }
+  .noi-dung {
+    padding: 12px;
+  }
+  .card {
+    padding: 16px;
+  }
+  /* Thẻ card có max-width cố định (440px, 640px) vẫn co lại theo màn hình */
+  .card[style] {
+    max-width: 100% !important;
+  }
+  .card-dau {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .thao-tac {
+    flex-wrap: wrap;
+  }
+  .o-nhap input,
+  .o-nhap select,
+  .o-nhap textarea {
+    font-size: 16px;
+  }
+}
+
+/* ---------- Trang Sửa công ---------- */
+.dong-da-huy td {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.dong-da-huy td:last-child {
+  text-decoration: none;
+}
+.thong-bao-loi-chu {
+  color: #c0392b;
+  font-weight: 600;
+}
+
+/* Hàng lọc của card Lịch sử ca: mọi nút và ô ngày thẳng một hàng, cùng chiều cao */
+.hang-loc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+.hang-loc .thao-tac {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+.o-ngay {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.o-ngay input {
+  font: inherit;
+  padding: 6px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
 }

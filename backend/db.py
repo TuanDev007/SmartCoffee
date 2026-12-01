@@ -25,7 +25,9 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS tai_khoan (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     ten_dang_nhap TEXT NOT NULL UNIQUE,
-    mat_khau_hash TEXT NOT NULL
+    mat_khau_hash TEXT NOT NULL,
+    sai_lien_tiep INTEGER NOT NULL DEFAULT 0,  -- số lần sai mật khẩu liên tiếp
+    khoa_den INTEGER NOT NULL DEFAULT 0  -- khóa đăng nhập tới thời điểm này (timestamp giây), 0 = không khóa
 );
 
 CREATE TABLE IF NOT EXISTS nhan_vien (
@@ -109,7 +111,8 @@ CREATE TABLE IF NOT EXISTS thong_bao (
     noi_dung TEXT NOT NULL,
     gui_cho TEXT NOT NULL CHECK (gui_cho IN ('chu_quan', 'nhan_vien')),
     tao_luc TEXT NOT NULL,
-    da_xem INTEGER NOT NULL DEFAULT 0
+    da_xem INTEGER NOT NULL DEFAULT 0,
+    loai TEXT  -- 'xam_nhap' (thanh đỏ) / 'may_het_han' (thanh vàng)
 );
 
 -- Ca mẫu chủ quán khai trong Cài đặt; giờ dạng "HH:MM", không có ca qua nửa đêm
@@ -144,7 +147,52 @@ INSERT OR IGNORE INTO cai_dat (khoa, gia_tri) VALUES
     ('lech_gio_tuan', 8),
     ('gio_toi_da_ngay', 8),
     ('phut_tre_cho_phep', 10),
-    ('phu_cap_dem', 30);  -- % phụ cấp giờ làm 22h–6h, sàn 30% theo Điều 98 BLLĐ 2019
+    ('phu_cap_dem', 30),  -- % phụ cấp giờ làm 22h–6h, sàn 30% theo Điều 98 BLLĐ 2019
+    ('phut_vao_som', 15),  -- được bấm Vào ca sớm tối đa bao nhiêu phút trước giờ ca
+    ('gio_qua_han_ra_ca', 4),  -- hết ca quá bao nhiêu giờ mà chưa Ra ca thì coi là quên Ra ca
+    ('pin_sai_lien_tiep', 0),  -- màn hình quầy: số lần sai PIN liên tiếp
+    ('pin_khoa_den', 0),  -- màn hình quầy: khóa tới thời điểm này (timestamp giây), 0 = không khóa
+    ('ngay_bao_het_han_may', 30),  -- báo chủ quán trước bao nhiêu ngày khi máy quầy sắp hết hạn
+    ('email_canh_bao', ''),  -- email nhận cảnh báo (SQLite cho phép lưu chữ trong cột INTEGER)
+    ('so_ngay_off_thang', 2),  -- mỗi tháng nhân viên được xin off tối đa bao nhiêu ngày
+    ('ngay_bao_truoc_off', 3);  -- phải xin off trước ít nhất bao nhiêu ngày
+
+-- Đơn xin off của nhân viên (gửi ở màn hình quầy, chủ quán duyệt ở trang Xếp ca)
+CREATE TABLE IF NOT EXISTS don_off (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nhan_vien_id INTEGER NOT NULL REFERENCES nhan_vien(id),
+    ngay TEXT NOT NULL,
+    ly_do TEXT NOT NULL,
+    trang_thai TEXT NOT NULL CHECK (trang_thai IN ('cho_duyet', 'da_duyet', 'tu_choi', 'da_huy')),
+    ly_do_tu_choi TEXT,
+    tao_luc TEXT NOT NULL,
+    xu_ly_luc TEXT,
+    ca_da_go TEXT,  -- tên các ca bị gỡ khỏi lịch khi duyệt
+    ca_da_go_id TEXT  -- mã ca mẫu đã gỡ, cách nhau dấu phẩy (để xếp lại khi nhân viên hủy đơn)
+);
+
+-- Đề nghị đổi ca: A (gửi) đổi ca của mình lấy ca của B (nhận); B nhập PIN để đồng ý
+CREATE TABLE IF NOT EXISTS doi_ca (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nguoi_gui_id INTEGER NOT NULL REFERENCES nhan_vien(id),
+    lich_ca_gui_id INTEGER NOT NULL,  -- ca của A (dòng lich_ca)
+    nguoi_nhan_id INTEGER NOT NULL REFERENCES nhan_vien(id),
+    lich_ca_nhan_id INTEGER NOT NULL,  -- ca của B
+    mo_ta TEXT NOT NULL,  -- "Sáng T5 10/12 ↔ Chiều T6 11/12", giữ lại kể cả khi lịch đổi
+    trang_thai TEXT NOT NULL CHECK (trang_thai IN ('cho_tra_loi', 'dong_y', 'tu_choi', 'da_huy', 'het_hieu_luc')),
+    tao_luc TEXT NOT NULL,
+    xu_ly_luc TEXT
+);
+
+-- Máy quầy đã được chủ quán kích hoạt. Chỉ lưu hash của thẻ (cookie), không lưu thẻ thật.
+CREATE TABLE IF NOT EXISTS may_quay (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ten_may TEXT NOT NULL,
+    ma_the_hash TEXT NOT NULL UNIQUE,
+    kich_hoat_luc TEXT NOT NULL,
+    lan_dung_cuoi TEXT NOT NULL,
+    da_bao_het_han INTEGER NOT NULL DEFAULT 0  -- 1 = đã báo sắp hết hạn, dùng lại máy thì về 0
+);
 
 -- Mỗi lần chủ quán đặt phụ cấp đêm dưới 30% và tick "hiểu rủi ro pháp lý" thì ghi một dòng
 CREATE TABLE IF NOT EXISTS xac_nhan_phu_cap_dem (
@@ -159,11 +207,25 @@ CREATE TABLE IF NOT EXISTS xac_nhan_phu_cap_dem (
 VI_TRI = {"pha_che": "Pha chế", "phuc_vu": "Phục vụ", "thu_ngan": "Thu ngân"}
 
 
+# Cột thêm sau khi database đã có dữ liệu: (bảng, cột, kiểu). CREATE TABLE IF NOT EXISTS
+# không thêm cột vào bảng đã có, nên phải ALTER TABLE riêng.
+COT_THEM_SAU = [
+    ("tai_khoan", "sai_lien_tiep", "INTEGER NOT NULL DEFAULT 0"),
+    ("tai_khoan", "khoa_den", "INTEGER NOT NULL DEFAULT 0"),
+    ("thong_bao", "loai", "TEXT"),
+    ("don_off", "ca_da_go_id", "TEXT"),
+]
+
+
 def init_db() -> None:
-    """Tạo đủ các bảng nếu chưa có, kèm ngưỡng mặc định."""
+    """Tạo đủ các bảng nếu chưa có, kèm ngưỡng mặc định; thêm cột mới vào bảng cũ."""
     conn = get_connection()
     try:
         conn.executescript(SCHEMA)
+        for bang, cot, kieu in COT_THEM_SAU:
+            da_co = [r["name"] for r in conn.execute(f"PRAGMA table_info({bang})")]
+            if cot not in da_co:
+                conn.execute(f"ALTER TABLE {bang} ADD COLUMN {cot} {kieu}")
         conn.commit()
     finally:
         conn.close()

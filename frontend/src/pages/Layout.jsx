@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { goiApi } from "../api.js";
 
@@ -51,11 +51,20 @@ const ICON_LICH = (
   </>
 );
 
+// Cây bút: sửa công
+const ICON_SUA_CONG = (
+  <>
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+  </>
+);
+
 const ICON_MENU = <path d="M3 6h18M3 12h18M3 18h18" />;
 
 const MUC_MENU = [
   { den: "/nhan-vien", ten: "Nhân sự", icon: ICON_NHAN_SU },
   { den: "/xep-ca", ten: "Xếp ca", icon: ICON_LICH },
+  { den: "/sua-cong", ten: "Sửa công", icon: ICON_SUA_CONG },
   { den: "/cai-dat", ten: "Cài đặt", icon: ICON_CAI_DAT },
 ];
 
@@ -63,7 +72,9 @@ const MUC_MENU = [
 // Sidebar thu gọn được: khi thu gọn chỉ hiện icon, rê chuột vào icon thấy tên mục.
 export default function Layout() {
   // Lưu trạng thái thu gọn vào localStorage của trình duyệt để F5 vẫn nhớ
-  const [thuGon, setThuGon] = useState(() => localStorage.getItem("sidebarThuGon") === "1");
+  const [thuGon, setThuGon] = useState(
+    () => localStorage.getItem("sidebarThuGon") === "1",
+  );
 
   function doiThuGon() {
     const moi = !thuGon;
@@ -116,8 +127,41 @@ export default function Layout() {
         </button>
       </nav>
       <main className="noi-dung">
+        <ThanhCanhBao />
         <Outlet />
       </main>
     </div>
   );
+}
+
+// Cảnh báo chưa xem cho chủ quán, tự hỏi lại mỗi 1 phút.
+// Đỏ: có người đoán mật khẩu (tài khoản bị khóa). Vàng: máy quầy sắp hết hạn.
+function ThanhCanhBao() {
+  const [ds, setDs] = useState([]);
+
+  function tai() {
+    goiApi("/api/thong-bao/canh-bao")
+      .then(setDs)
+      .catch(() => {}); // lỗi mạng thì lần sau hỏi lại, không chặn trang
+  }
+
+  useEffect(() => {
+    tai();
+    const t = setInterval(tai, 60 * 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  async function daXem(id) {
+    await goiApi(`/api/thong-bao/${id}/da-xem`, { method: "POST" });
+    setDs(ds.filter((tb) => tb.id !== id));
+  }
+
+  return ds.map((tb) => (
+    <div key={tb.id} className={`thanh-canh-bao ${tb.loai}`} role="alert">
+      <p>{tb.noi_dung}</p>
+      <button className="nut nut-nho" onClick={() => daXem(tb.id)}>
+        Đã xem
+      </button>
+    </div>
+  ));
 }

@@ -428,3 +428,220 @@ Câu hỏi gợi ý để tự trả lời:
 
 ### Còn chưa hiểu
 - ...
+
+## 01/12/2026 (bước 4: chấm công bằng PIN ở quầy)
+### Đã làm
+- `backend/quay.py` (mới): xác thực PIN (PIN là mã định danh), đếm sai liên tiếp và khóa cả màn hình quầy 5 phút (lưu trong bảng `cai_dat`), kiểm tra được Vào ca hay không (có ca hôm nay, đã tới giờ trừ số phút cho phép sớm), tìm ca đang mở (quá hạn N giờ thì coi là quên Ra ca).
+- `backend/main.py`: API công khai `/api/quay/pin`, `/api/quay/vao-ca`, `/api/quay/ra-ca` (ra sớm phải xác nhận); API chủ quán xem / mở khóa màn hình quầy; ngưỡng thêm `phut_vao_som` (15) và `gio_qua_han_ra_ca` (4).
+- `backend/db.py`: thêm giá trị mặc định cho các khóa mới trong `cai_dat`.
+- `frontend/src/pages/Quay.jsx` (mới): trang `/quay` riêng, bàn phím số, đếm ngược khi bị khóa, nút Vào/Ra ca, giờ công + tiền tạm tính + lịch tuần, tự thoát sau 30 giây.
+- Cài đặt: card "Ngưỡng lịch & chấm công" thêm 2 ô; card mới "Màn hình quầy" (xem trạng thái, mở khóa). `vite.config.js` bật `host: true` để điện thoại cùng WiFi mở được.
+- `SPEC.md`: cập nhật khóa 5 phút cả màn hình, trang `/quay` riêng, nhân viên xem tiền tạm tính, ra sớm hỏi lại, quên Ra ca, 2 ngưỡng mới.
+- Test: `test_quay.py` 8 test (khóa sau 5 lần sai, PIN đúng reset bộ đếm, cửa sổ vào ca, ca quá hạn...). Chạy thử trên trình duyệt: sai PIN, vào ca, ra ca sớm, bị khóa, mở khóa đều đúng.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao bộ đếm sai PIN phải lưu trong database chứ không lưu trong bộ nhớ của server?
+2. Vì sao giờ Vào/Ra ca lấy theo đồng hồ máy chủ, không lấy giờ của điện thoại gửi lên?
+3. Mã lỗi 409 và 429 khác nhau thế nào, và trang quầy dùng mỗi mã để làm gì?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (bước 4: máy quầy, chặn đoán mật khẩu, cảnh báo)
+### Đã làm
+- `backend/quay.py`: máy quầy — kích hoạt (tạo thẻ ngẫu nhiên, DB chỉ lưu hash sha256), kiểm tra thẻ (dùng là gia hạn 400 ngày), báo máy sắp hết hạn (mỗi máy 1 lần).
+- `backend/bao_mat.py` (mới): sai mật khẩu chủ quán 5 lần liên tiếp thì khóa tài khoản 15 phút, tạo cảnh báo xâm nhập; "email" hiện chỉ ghi ra log server.
+- `backend/db.py`: bảng `may_quay`; `tai_khoan` thêm `sai_lien_tiep`, `khoa_den`; `thong_bao` thêm `loai`; `cai_dat` thêm `ngay_bao_het_han_may` (30), `email_canh_bao`. `init_db()` tự thêm cột mới vào database đang có (ALTER TABLE).
+- `backend/main.py`: `/api/dang-nhap` dùng khóa 15 phút; 3 API chấm công chỉ cho máy đã kích hoạt (403); API kích hoạt / trạng thái máy, danh sách + thu hồi máy, cảnh báo + đã xem, email cảnh báo.
+- Giao diện: form kích hoạt ở `/quay`; Cài đặt thêm card "Máy quầy", "Email cảnh báo", ô "Báo trước bao nhiêu ngày"; trang quản lý có thanh đỏ (xâm nhập) / vàng (máy sắp hết hạn) tự kiểm tra mỗi 1 phút.
+- Test: `test_bao_mat.py` (6), `test_may_quay.py` (5); toàn bộ 57 test đạt. Chạy thử trên trình duyệt: kích hoạt sai/đúng, nhập PIN, máy lạ bị chặn, khóa tài khoản + thanh đỏ, thanh vàng, đã xem, thu hồi.
+- `SPEC.md`: cập nhật quy tắc máy quầy, khóa đăng nhập, bảng dữ liệu, "Xong khi" bước 4.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao thẻ máy quầy lưu trong cookie `httponly` mà không lưu trong localStorage?
+2. Vì sao khóa đăng nhập không làm máy đang đăng nhập bị văng ra?
+3. Vì sao "tên đăng nhập không tồn tại" và "sai mật khẩu" phải báo cùng một câu?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (bước 4: xin off)
+### Đã làm
+- `backend/off.py` (mới): luật xin off — báo trước 3 ngày, tối đa 2 ngày/tháng (theo tháng của ngày off), 1 đơn còn hiệu lực mỗi ngày; tự hủy đơn chờ duyệt; duyệt thì gỡ ca ngày đó khỏi lịch; từ chối bắt buộc lý do.
+- `backend/db.py`: bảng `don_off`; `cai_dat` thêm `so_ngay_off_thang` (2), `ngay_bao_truoc_off` (3).
+- `backend/main.py`: API quầy gửi / hủy đơn (cần máy đã kích hoạt + PIN), API chủ quán xem / duyệt / từ chối; nhập PIN trả thêm danh sách đơn; chặn xếp ca vào ngày đã duyệt off; thanh xanh khi có đơn mới; xóa nhân viên thì xóa cả đơn off.
+- Giao diện: màn hình quầy có mục Xin off (lịch tháng + lý do + danh sách đơn); trang Xếp ca thêm card "Xin off"; Cài đặt thêm 2 ô ngưỡng; thanh xanh ở trang quản lý.
+- Test: `test_off.py` (6); toàn bộ 63 test đạt. Chạy thử trên trình duyệt: gửi đơn, các luật chặn, thanh xanh, duyệt (ca tự gỡ), từ chối kèm lý do, chặn xếp lại ca.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao lịch trên màn hình quầy đã làm mờ ngày không được chọn mà backend vẫn phải kiểm tra lại luật?
+2. Vì sao đơn bị từ chối chỉ đổi trạng thái chứ không xóa khỏi database?
+3. Khi duyệt đơn, vì sao phải ghi lại tên ca đã gỡ vào đơn?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (bước 4: hủy đơn off đã duyệt, đổi ca)
+### Đã làm
+- `backend/off.py`: nhân viên hủy được đơn đã duyệt trước ngày off; ca đã gỡ còn thiếu người cùng vị trí thì tự xếp lại, đủ rồi thì báo "ca đã có người thay"; báo chủ quán thanh xanh + email. Đơn lưu thêm `ca_da_go_id` (mã ca đã gỡ).
+- `backend/doi_ca.py` (mới): đổi ca kiểu hoán đổi — A gửi đề nghị, B nhập PIN đồng ý / từ chối, A tự hủy được; luật cùng vị trí, từ ngày mai, không trùng giờ, không nhận ca ngày đã off; lịch đổi trước khi B trả lời thì đề nghị hết hiệu lực; đổi xong báo chủ quán.
+- `backend/db.py`: bảng `doi_ca`, cột `don_off.ca_da_go_id`. `backend/main.py`: API quầy đổi ca (lựa chọn, gửi, trả lời, hủy), nhập PIN trả thêm danh sách đề nghị.
+- `frontend/src/pages/Quay.jsx`: nút Hủy cho đơn đã duyệt; mục Đổi ca (danh sách đề nghị, Đồng ý / Từ chối / Hủy, form chọn 2 ca).
+- Test: `test_off.py` (9), `test_doi_ca.py` (6); toàn bộ 72 test đạt. Chạy thử trên trình duyệt: hủy đơn đã duyệt (ca được xếp lại), gửi đề nghị đổi ca, người kia nhập PIN đồng ý, lịch đổi, có thanh xanh + email log.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao luật đổi ca phải kiểm tra lại lúc B bấm Đồng ý, dù lúc A gửi đã kiểm tra rồi?
+2. Đổi ca bằng cách sửa `nhan_vien_id` của 2 dòng lịch có lợi gì so với xóa rồi thêm dòng mới?
+3. Vì sao đề nghị hết hiệu lực vẫn được lưu lại chứ không xóa?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (bước 4: giao diện điện thoại)
+### Đã làm
+- `frontend/index.html`: thêm thẻ `<meta name="viewport">` — trước đó iPhone hiển thị trang như màn hình máy tính 980px rồi thu nhỏ, chữ và khung bé xíu.
+- `frontend/src/index.css`:
+  - Màn hình quầy: dòng đơn off / đổi ca giữ trạng thái + nút cùng một cột không chồng chữ, các nút cách nhau, ô nhập chữ 16px (iPhone không tự phóng to khi chạm), khổ ≤ 480px thì bớt lề.
+  - Trang quản lý khổ ≤ 700px: sidebar thành thanh menu ngang trên đầu, card co theo màn hình, bảng rộng cuộn ngang bên trong.
+- Kiểm tra ở khổ 375px: không phần tử nào tràn ngang ở `/quay`, `/nhan-vien`, `/xep-ca`, `/cai-dat`; khổ máy tính giữ nguyên như cũ.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Thẻ `meta viewport` làm gì, và vì sao thiếu nó thì trang trên điện thoại bị thu nhỏ?
+2. `@media (max-width: 700px)` hoạt động thế nào, vì sao khổ máy tính không bị ảnh hưởng?
+3. Vì sao iPhone tự phóng to khi chạm vào ô nhập có chữ nhỏ hơn 16px?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (bước 5: sửa công + lịch sử sửa)
+### Đã làm
+- `backend/sua_cong.py` (mới): sửa giờ vào/ra, thêm ca tay (nguồn `sua_tay`), hủy ca; luật: bắt buộc lý do, chỉ nhân viên đang làm, ca đã hủy không sửa, giờ ra sau giờ vào, ≤ 24 giờ, không ở tương lai, không trùng giờ ca khác; mỗi lần ghi `lich_su_sua` (giờ cũ, giờ mới, người sửa, lúc nào, lý do). Danh sách ca thiếu Ra ca (đánh dấu "Đang trong ca") và chấm công theo tháng, kèm ca theo lịch khớp (giống cách so của bảng lương).
+- `backend/main.py`: API chủ quán `/api/sua-cong` (thiếu Ra ca, tháng, sửa, thêm, hủy, lịch sử).
+- Giao diện: trang `frontend/src/pages/SuaCong.jsx` + mục "Sửa công" trên menu; popup sửa / thêm / hủy và popup lịch sử.
+- Test: `test_sua_cong.py` (7); toàn bộ 73 test đạt. Chạy thử trên trình duyệt: thêm ca tay (trùng giờ bị chặn), sửa giờ ra (bỏ trống lý do bị chặn), hủy ca, xem lịch sử 3 dòng; khổ điện thoại không tràn.
+- Lỗi gặp khi thử: ca 19:00–22:30 bị gắn nhầm tên ca "Sáng" chỉ vì cùng ngày → sửa thành phải chạm giờ ca trong lịch mới tính là khớp, thêm test.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao ca làm chỉ "hủy" (đổi trạng thái) chứ không xóa hẳn khỏi database?
+2. Vì sao lịch sử sửa lưu giờ cũ / giờ mới dạng chữ thay vì chỉ lưu mã ca?
+3. Ô nhập `datetime-local` gửi lên dạng gì, và vì sao backend phải gắn múi giờ Việt Nam vào?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (bước 5: lọc tháng ca thiếu check in-out)
+### Đã làm
+- `frontend/src/pages/SuaCong.jsx`: card "Ca thiếu Ra ca" đổi tên thành "Ca thiếu check in-out"; thêm ô chọn tháng (mặc định "Tất cả tháng", mỗi tháng ghi số ca thiếu; tháng đã sửa hết thì tự về "Tất cả tháng").
+- `SPEC.md`: cập nhật mô tả card.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao danh sách tháng trong ô lọc lấy từ dữ liệu đã tải về, không cần gọi thêm API?
+2. `new Set(...)` dùng để làm gì trong đoạn tạo danh sách tháng?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (bước 5: gộp trang Sửa công còn 1 card)
+### Đã làm
+- `frontend/src/pages/SuaCong.jsx`: bỏ card "Chấm công tháng"; nút "+ Thêm ca tay" chuyển lên card "Ca thiếu check in-out"; sau khi thêm / sửa / hủy hiện một dòng xanh báo kết quả (ca thêm tay đã đủ giờ ra nên không nằm trong bảng thiếu).
+- `SPEC.md`: cập nhật mô tả trang Sửa công.
+- Thử trên trình duyệt: thêm ca tay hiện dòng báo, trang chỉ còn 1 card; đã xóa ca thử.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao cần dòng báo "Đã lưu ca..." sau khi thêm ca tay?
+2. Component cha (`SuaCong`) truyền `thongBao` xuống component con (`ThieuRaCa`) qua props như thế nào?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (bước 5: thêm lại card Lịch sử ca)
+### Đã làm
+- `frontend/src/pages/SuaCong.jsx`: thêm card "Lịch sử ca tháng MM/YYYY" dưới card "Ca thiếu check in-out"; lọc theo tháng bằng `NutChonThang` (mặc định tháng này); hiện mọi ca trong tháng, ca đã hủy gạch mờ; mỗi ca có Sửa / Hủy / Lịch sử. Dùng lại API `/api/sua-cong/thang` có sẵn, không đổi backend.
+- `SPEC.md`: thêm mô tả card Lịch sử ca.
+- Thử trên trình duyệt: tháng 12 hiện ca đang làm của Lan, bấm "Tháng trước" hiện 168 ca tháng 11; khung 375px không tràn ngang.
+- Chưa commit.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao card Lịch sử ca gọi API lại mỗi khi đổi tháng, còn card Ca thiếu check in-out thì lọc ngay trên dữ liệu đã tải?
+2. `lanTai` nằm trong danh sách phụ thuộc của `useEffect` để làm gì khi vừa sửa một ca?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (bước 5: Lịch sử ca lọc theo ngày)
+### Đã làm
+- `frontend/src/pages/SuaCong.jsx`: card Lịch sử ca thêm ô chọn ngày (lịch của trình duyệt, chỉ chọn được ngày trong tháng đang xem) và nút "Tất cả (số ca)" để xem cả tháng; mặc định Tất cả; đổi tháng thì về Tất cả; tiêu đề đổi theo "ngày dd/mm/yyyy" hoặc "tháng mm/yyyy". Lọc ngay trên dữ liệu tháng đã tải, không đổi backend.
+- `SPEC.md`: cập nhật mô tả card Lịch sử ca.
+- Thử trên trình duyệt: tháng 11 có 168 ca, chọn 02/11 còn 6 ca đúng ngày; bấm Tất cả về 168; đổi tháng thì ô ngày tự xóa; khung 375px không tràn ngang.
+- Chưa commit.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Thuộc tính `min` / `max` của `<input type="date">` giúp gì cho người dùng?
+2. Vì sao lọc theo ngày không cần gọi lại API, còn đổi tháng thì có?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (bước 5: căn lại bố cục card Lịch sử ca)
+### Đã làm
+- `frontend/src/pages/SuaCong.jsx`: gộp nút tháng, ô chọn ngày và nút "Tất cả" thành một hàng lọc dưới tiêu đề; đổi thứ tự cột thành Giờ ra → Nguồn → Số giờ để cột số không dính sát cột chữ.
+- `frontend/src/index.css`: thêm `.hang-loc` (flex, tự xuống dòng) và `.o-ngay` (chữ "Ngày" nằm cạnh ô, ô cao bằng nút).
+- `SPEC.md`: cập nhật mô tả card.
+- Thử trên trình duyệt: máy tính 5 phần tử cùng một hàng, cùng chiều cao; khổ 375px xuống dòng canh trái, trang không tràn ngang.
+- Chưa commit.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao nút "Tất cả" trước đây thấp hơn ô ngày (gợi ý: `margin-bottom` của `.o-nhap`)?
+2. `flex-wrap: wrap` và `gap` giúp hàng lọc hiển thị trên điện thoại như thế nào?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (bước 4: đổi tên card Xin off)
+### Đã làm
+- `frontend/src/pages/XepCa.jsx`: tiêu đề card "Xin off" trong trang Xếp ca đổi thành "Đơn xin nghỉ" (vẫn kèm số đơn chờ duyệt).
+- `SPEC.md`: đổi tên card tương ứng.
+- Chưa commit.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Đoạn `{soCho > 0 && ...}` trong tiêu đề hoạt động thế nào khi không có đơn chờ duyệt?
+2. Vì sao đổi tiêu đề card không cần sửa gì ở backend?
+
+- ...
+
+### Còn chưa hiểu
+- ...

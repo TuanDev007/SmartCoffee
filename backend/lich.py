@@ -78,19 +78,25 @@ def cham_cong_khop(cham_cong: list, muc: dict, bat_dau: datetime, ket_thuc: date
     ]
 
 
-def bat_dau_ca_khop(c: dict, lich: list, ca_mau: dict):
-    """Giờ bắt đầu của ca trong lịch mà lần chấm công `c` thuộc về; None nếu không khớp ca nào.
+def ca_khop(c: dict, lich: list, ca_mau: dict):
+    """Ca trong lịch mà lần chấm công `c` thuộc về: (mục lịch, bắt đầu, kết thúc); None nếu không khớp.
     Cùng điều kiện với cham_cong_khop(); nhiều ca khớp thì lấy ca bắt đầu gần giờ vào nhất."""
-    cac_bat_dau = []
+    cac_ca = []
     for muc in lich:
         if muc["nhan_vien_id"] != c["nhan_vien_id"] or muc["ngay"] != c["gio_vao"].date().isoformat():
             continue
         bat_dau, ket_thuc = khoang_ca(muc["ngay"], ca_mau[muc["ca_mau_id"]])
         if c["gio_vao"] < ket_thuc and (c["gio_ra"] is None or c["gio_ra"] > bat_dau):
-            cac_bat_dau.append(bat_dau)
-    if not cac_bat_dau:
+            cac_ca.append((muc, bat_dau, ket_thuc))
+    if not cac_ca:
         return None
-    return min(cac_bat_dau, key=lambda bd: abs((c["gio_vao"] - bd).total_seconds()))
+    return min(cac_ca, key=lambda x: abs((c["gio_vao"] - x[1]).total_seconds()))
+
+
+def bat_dau_ca_khop(c: dict, lich: list, ca_mau: dict):
+    """Giờ bắt đầu của ca khớp với lần chấm công `c`; None nếu không khớp ca nào."""
+    khop = ca_khop(c, lich, ca_mau)
+    return khop[1] if khop else None
 
 
 def phan_loai_cham_cong(c: dict, lich: list, ca_mau: dict):
@@ -319,11 +325,12 @@ def cac_ngay_trong_tuan(thu_hai: date) -> list:
     return [(thu_hai + timedelta(days=i)).isoformat() for i in range(7)]
 
 
-CAC_NGUONG = ("lech_gio_tuan", "gio_toi_da_ngay", "phut_tre_cho_phep")
+CAC_NGUONG = ("lech_gio_tuan", "gio_toi_da_ngay", "phut_tre_cho_phep", "phut_vao_som", "gio_qua_han_ra_ca",
+              "ngay_bao_het_han_may", "so_ngay_off_thang", "ngay_bao_truoc_off")
 
 
 def doc_nguong(conn) -> dict:
-    """3 ngưỡng kiểm tra lịch (bảng cai_dat còn chứa cài đặt khác, vd phụ cấp đêm)."""
+    """Các ngưỡng lịch & chấm công (bảng cai_dat còn chứa cài đặt khác, vd phụ cấp đêm, khóa PIN)."""
     return {r["khoa"]: r["gia_tri"] for r in conn.execute("SELECT khoa, gia_tri FROM cai_dat")
             if r["khoa"] in CAC_NGUONG}
 
