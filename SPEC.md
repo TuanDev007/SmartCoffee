@@ -88,11 +88,11 @@ Có bốn màn hình nghiệp vụ, đều do chủ quán dùng, trừ màn hìn
 
 **3. Sửa công và bảng lương (chủ quán)**
 
-- Trang **Sửa công** (menu riêng) gồm:
-  - Card "Ca thiếu check in-out": mọi ca hợp lệ chưa có giờ ra, lọc theo tháng (mặc định Tất cả tháng, tiêu đề ghi tổng số ca thiếu), kèm ca theo lịch nếu khớp; ca còn trong giờ làm (chưa quá N giờ sau khi hết ca) có nhãn "Đang trong ca".
-  - Card "Lịch sử ca": mọi ca có giờ vào trong tháng (kể cả ca đã hủy, hiện mờ), chọn tháng bằng nút tháng trước / tháng này / tháng sau (mặc định tháng này), lọc theo ngày bằng ô chọn ngày trong tháng đó, nút "Tất cả" để xem cả tháng (mặc định Tất cả; đổi tháng thì về Tất cả); nút tháng, ô ngày và nút Tất cả nằm chung một hàng lọc; cột nhân viên + ca theo lịch, giờ vào, giờ ra, nguồn, số giờ.
-  - Mỗi ca trong 2 card có Sửa / Hủy / Lịch sử (Lịch sử chỉ hiện khi ca đã từng được sửa).
-  - Nút "+ Thêm ca tay" nằm trên card "Ca thiếu check in-out": chọn nhân viên đang làm, nhập giờ vào + giờ ra + lý do; lưu với nguồn `sua_tay`.
+- **Sửa công** không còn là trang riêng trên menu: card "Giờ làm trong tháng" (trang Xếp ca) có nút "Sửa công (số ca thiếu check in-out)" cạnh nút Bảng lương, bấm mở popup gồm 2 phần dưới đây. Sau mỗi lần sửa / thêm / hủy, biểu đồ giờ làm tự tải lại.
+  - Phần "Ca thiếu check in-out": mọi ca hợp lệ chưa có giờ ra, lọc theo tháng (mặc định Tất cả tháng, tiêu đề ghi tổng số ca thiếu), kèm ca theo lịch nếu khớp; ca còn trong giờ làm (chưa quá N giờ sau khi hết ca) có nhãn "Đang trong ca".
+  - Phần "Lịch sử ca": mọi ca có giờ vào trong tháng (kể cả ca đã hủy, hiện mờ), chọn tháng bằng nút tháng trước / tháng này / tháng sau (mở lên theo tháng card Giờ làm đang xem), lọc theo ngày bằng ô chọn ngày trong tháng đó, nút "Tất cả" để xem cả tháng (mặc định Tất cả; đổi tháng thì về Tất cả); nút tháng, ô ngày và nút Tất cả nằm chung một hàng lọc; cột nhân viên + ca theo lịch, giờ vào, giờ ra, nguồn, số giờ.
+  - Mỗi ca trong 2 phần có Sửa / Hủy / Lịch sử (Lịch sử chỉ hiện khi ca đã từng được sửa).
+  - Nút "+ Thêm ca tay" nằm ở phần "Ca thiếu check in-out": chọn nhân viên đang làm, nhập giờ vào + giờ ra + lý do; lưu với nguồn `sua_tay`.
 - Luật sửa / thêm / hủy (backend kiểm tra): bắt buộc lý do; chỉ nhân viên đang làm (ca của người đã nghỉ không sửa, hủy hay thêm được); ca đã hủy không sửa, không khôi phục; giờ ra sau giờ vào, một ca không quá 24 giờ, không ở tương lai; không trùng giờ với ca hợp lệ khác của cùng nhân viên.
 - Mọi lần sửa ghi lại: giờ cũ, giờ mới, ai sửa (tên đăng nhập chủ quán), lúc nào, lý do. Thêm ca tay ghi giờ cũ "(chưa có)"; hủy ca ghi giờ mới "Đã hủy". Nút Lịch sử mở popup các lần sửa của ca, mới nhất ở trên.
 - Ca làm không xóa, chỉ hủy: chuyển trạng thái sang `da_huy`, bắt buộc nhập lý do, ghi vào `lich_su_sua`. Ca đã hủy không tính vào bảng lương, tổng giờ và danh sách ca thiếu Ra ca.
@@ -176,8 +176,10 @@ Thời gian lưu theo múi giờ Việt Nam (UTC+7). Tiền lưu số nguyên VN
 
 Backend Python (FastAPI) là trung tâm: giao diện React gọi API, lõi AI chỉ đọc dữ liệu qua tool, SQLite lưu trữ, Ollama chạy model trên laptop (qwen3:8b, tắt thinking).
 
+Trang **Cài đặt** chia 3 tab, mỗi tab một card (mặc định tab đầu): **Ca làm & lương** (Ca mẫu, Ngưỡng lịch & chấm công, Phụ cấp làm đêm) · **Màn hình quầy** (Máy quầy, Khóa màn hình quầy, Cấp PIN mới) · **Tài khoản & bảo mật** (Đổi mật khẩu, Email cảnh báo).
+
 ```
-[Màn hình quầy: nhập PIN]   [Trang chủ quán: Nhân sự · Xếp ca (kèm popup Bảng lương) · Sửa công · Dashboard AI]
+[Màn hình quầy: nhập PIN]   [Trang chủ quán: Nhân sự · Xếp ca (kèm popup Bảng lương, popup Sửa công) · Dashboard AI]
         |                              |                         |
         v                              v                         v
 +------------------------ Backend Python (FastAPI) ----------------------------+

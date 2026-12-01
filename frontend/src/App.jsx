@@ -5,7 +5,6 @@ import NhanVien from "./pages/NhanVien.jsx";
 import CaiDat from "./pages/CaiDat.jsx";
 import XepCa from "./pages/XepCa.jsx";
 import Quay from "./pages/Quay.jsx";
-import SuaCong from "./pages/SuaCong.jsx";
 
 export default function App() {
   return (
@@ -17,7 +16,6 @@ export default function App() {
         <Route element={<Layout />}>
           <Route path="/nhan-vien" element={<NhanVien />} />
           <Route path="/xep-ca" element={<XepCa />} />
-          <Route path="/sua-cong" element={<SuaCong />} />
           <Route path="/cai-dat" element={<CaiDat />} />
         </Route>
         <Route path="*" element={<Navigate to="/nhan-vien" />} />

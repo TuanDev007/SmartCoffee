@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { goiApi } from "../api.js";
 import { VI_TRI } from "../viTri.js";
-import { hienThang, NutChonThang, thangHienTai } from "../ChonThang.jsx";
+import { hienThang, NutChonThang } from "../ChonThang.jsx";
 
-// Trang Sửa công (SPEC bước 5): ca thiếu check in-out (lọc tháng) + thêm ca tay,
-// và Lịch sử ca: mọi ca trong một tháng (kể cả đã hủy).
+// Popup Sửa công (SPEC bước 5), mở từ nút "Sửa công" ở card Giờ làm trong tháng (trang Xếp ca):
+// ca thiếu check in-out (lọc tháng) + thêm ca tay, và Lịch sử ca: mọi ca trong một tháng (kể cả đã hủy).
 // Mọi lần sửa / thêm / hủy đều bắt buộc lý do và được ghi vào lịch sử sửa.
 
 const THU = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
@@ -17,17 +17,39 @@ function hienGio(iso) {
   return `${THU[new Date(y, m - 1, d).getDay()]} ${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")} ${gio.slice(0, 5)}`;
 }
 
-export default function SuaCong() {
+// thang: tháng card Giờ làm đang xem (Lịch sử ca mở lên theo tháng này).
+// onDoi: gọi sau mỗi lần sửa / thêm / hủy để biểu đồ giờ làm tải lại.
+export function HopThoaiSuaCong({ thang, onDong, onDoi }) {
   const [lanTai, setLanTai] = useState(0); // tăng lên thì bảng tải lại
   const [hopThoai, setHopThoai] = useState(null); // { kieu: "sua" | "them" | "huy" | "lich_su", ca }
   // Ca thêm tay đã đủ giờ ra nên không hiện trong bảng thiếu: báo bằng một dòng xanh
   const [thongBao, setThongBao] = useState(null);
-  const taiLai = () => setLanTai((n) => n + 1);
+  const taiLai = () => {
+    setLanTai((n) => n + 1);
+    onDoi();
+  };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-      <ThieuRaCa lanTai={lanTai} moHopThoai={setHopThoai} thongBao={thongBao} />
-      <LichSuCa lanTai={lanTai} moHopThoai={setHopThoai} />
+    // Chỉ đóng khi bấm đúng nền tối của popup này; bấm nền của hộp thoại con (Sửa / Hủy)
+    // thì chỉ hộp con đóng. Hộp con không đặt trong .card vì backdrop-filter làm lệch position: fixed.
+    <div
+      className="nen-modal"
+      onClick={(e) => e.target === e.currentTarget && onDong()}
+    >
+      <div className="card modal modal-bang-luong">
+        <div className="card-dau">
+          <h3>Sửa công</h3>
+          <button className="nut" onClick={onDong}>
+            Đóng
+          </button>
+        </div>
+        <ThieuRaCa
+          lanTai={lanTai}
+          moHopThoai={setHopThoai}
+          thongBao={thongBao}
+        />
+        <LichSuCa thangDau={thang} lanTai={lanTai} moHopThoai={setHopThoai} />
+      </div>
       {hopThoai?.kieu === "lich_su" && (
         <HopThoaiLichSu ca={hopThoai.ca} onDong={() => setHopThoai(null)} />
       )}
@@ -100,7 +122,7 @@ function ThieuRaCa({ lanTai, moHopThoai, thongBao }) {
     : ds;
 
   return (
-    <div className="card">
+    <section className="phan-sua-cong">
       <div className="card-dau">
         <div>
           <h2>Ca thiếu check in-out {ds.length > 0 && `(${ds.length})`}</h2>
@@ -175,15 +197,15 @@ function ThieuRaCa({ lanTai, moHopThoai, thongBao }) {
           </table>
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
 const NGUON = { pin: "PIN", sua_tay: "Thêm tay" };
 
 // Mọi ca có giờ vào trong tháng đang chọn, kể cả ca đã hủy (gạch mờ).
-function LichSuCa({ lanTai, moHopThoai }) {
-  const [thang, setThang] = useState(thangHienTai);
+function LichSuCa({ thangDau, lanTai, moHopThoai }) {
+  const [thang, setThang] = useState(thangDau);
   const [ngay, setNgay] = useState(""); // "YYYY-MM-DD"; "" = tất cả ngày trong tháng
   const [ds, setDs] = useState([]);
   const [loi, setLoi] = useState(null);
@@ -205,7 +227,7 @@ function LichSuCa({ lanTai, moHopThoai }) {
   const hien = ngay ? ds.filter((ca) => ca.gio_vao.startsWith(ngay)) : ds;
 
   return (
-    <div className="card">
+    <section className="phan-sua-cong">
       <div className="card-dau">
         <h2>
           Lịch sử ca{" "}
@@ -286,7 +308,7 @@ function LichSuCa({ lanTai, moHopThoai }) {
           </table>
         </div>
       )}
-    </div>
+    </section>
   );
 }
 

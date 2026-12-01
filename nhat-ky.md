@@ -645,3 +645,87 @@ Câu hỏi gợi ý để tự trả lời:
 
 ### Còn chưa hiểu
 - ...
+
+## 01/12/2026 (commit bước 4–5)
+### Đã làm
+- Commit `e623fe7` "Bước 4–5: màn hình quầy, xin nghỉ, đổi ca, sửa công": gồm toàn bộ các mục nhật ký bước 4 và bước 5 ở trên (26 file). Chạy lại đủ 10 file test (79 bài) trước khi commit, đều đạt. Chưa push.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao trước khi commit cần xem `git status` và kiểm tra không có `.env`, `*.db`, `uploads/`?
+2. Cảnh báo "LF will be replaced by CRLF" nghĩa là gì?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (giao diện: sidebar kính mờ)
+### Đã làm
+- `frontend/src/index.css`: sidebar đổi từ navy đặc sang kính navy mờ: nền `rgba(58, 80, 107, 0.72)` (đục ~72%) + `backdrop-filter: blur(14px)` làm mờ nền phía sau, viền phải trắng mờ; thêm `-webkit-backdrop-filter` cho Safari trên iPhone.
+- Thử 55% trước thì chữ menu xám nhạt khó đọc, nên tăng lên 72% và đổi chữ menu sang màu sáng hơn; hover trong menu đổi thành trắng mờ.
+- Thử trên trình duyệt: máy tính và khổ 375px (thanh menu dính trên cùng, nội dung cuộn bên dưới) đều đọc rõ, không tràn ngang.
+- Chưa commit.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Số cuối trong `rgba(…, 0.72)` điều khiển gì, và vì sao càng trong thì chữ càng khó đọc?
+2. `backdrop-filter: blur()` khác `filter: blur()` ở chỗ nào?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (bước 5: Sửa công thành popup trong card Giờ làm)
+### Đã làm
+- `frontend/src/pages/SuaCong.jsx`: trang Sửa công đổi thành popup `HopThoaiSuaCong` (2 phần "Ca thiếu check in-out" và "Lịch sử ca"); Lịch sử ca mở lên theo tháng card Giờ làm đang xem; bấm nền tối chỉ đóng đúng popup đó (hộp Sửa / Hủy con không làm đóng popup lớn).
+- `frontend/src/pages/XepCa.jsx`: card "Giờ làm trong tháng" thêm nút "Sửa công (số ca thiếu)" cạnh Bảng lương; sau mỗi lần sửa / thêm / hủy biểu đồ và con số trên nút tự tải lại.
+- `frontend/src/App.jsx`, `Layout.jsx`: bỏ đường dẫn `/sua-cong` và mục "Sửa công" trên menu (vào link cũ thì tự về trang Nhân sự).
+- `frontend/src/index.css`: `.phan-sua-cong` ngăn 2 phần bằng đường kẻ.
+- `SPEC.md`: cập nhật mô tả Sửa công và sơ đồ trang.
+- Thử trên trình duyệt: menu còn Nhân sự / Xếp ca / Cài đặt; nút hiện "Sửa công (4)"; card ở tháng 11 mở popup ra Lịch sử ca tháng 11 (168 ca); thêm ca tay thử thì biểu đồ tải lại, đã xóa ca thử; khổ 375px không tràn ngang.
+- Chưa commit.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao điều kiện `e.target === e.currentTarget` giúp bấm nền hộp con không đóng luôn popup lớn?
+2. Hàm `onDoi` truyền từ card Giờ làm xuống popup để làm gì?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (giao diện: nút Sửa công cùng màu Bảng lương)
+### Đã làm
+- `frontend/src/pages/XepCa.jsx`: nút "Sửa công" đổi sang kiểu `nut nut-chinh` (xanh ngọc) giống nút Bảng lương.
+- Thêm nút làm tiêu đề "Giờ làm trong tháng" bị ép xuống 4 dòng khi màn hình hẹp: cho hàng nút tự xuống dòng (`flexWrap: "wrap"`), tiêu đề giữ 1 dòng trên máy tính, 2 dòng ở khổ 375px, không tràn ngang.
+- Chưa commit.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Một nút có 2 class `nut nut-chinh` thì CSS của class nào được áp dụng?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (giao diện: Cài đặt gom 3 tab)
+### Đã làm
+- `frontend/src/pages/CaiDat.jsx`: 8 card gom thành 3 tab, mỗi lần hiện 1 nhóm trong 1 card: Ca làm & lương (Ca mẫu, Ngưỡng, Phụ cấp đêm) · Màn hình quầy (Máy quầy, Khóa màn hình quầy, Cấp PIN mới) · Tài khoản & bảo mật (Đổi mật khẩu, Email cảnh báo). Không sửa code từng mục.
+- `frontend/src/index.css`: `.hang-tab`, `.nhom-cai-dat` (card nhóm không dùng `backdrop-filter` để popup bên trong vẫn phủ đúng màn hình), card con thành phần phẳng ngăn bằng đường kẻ; nội dung giữ tối đa 640px.
+- `SPEC.md`: thêm mô tả trang Cài đặt 3 tab.
+- Thử trên trình duyệt: 3 tab ra đúng mục; popup "+ Thêm ca" phủ kín màn hình; khổ 375px tab xuống 2 hàng, không tràn ngang.
+- Chưa commit.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao `backdrop-filter` ở thẻ cha làm popup `position: fixed` bên trong bị lệch?
+2. Mảng `NHOM` giúp thêm hoặc đổi thứ tự tab dễ hơn thế nào?
+
+- ...
+
+### Còn chưa hiểu
+- ...

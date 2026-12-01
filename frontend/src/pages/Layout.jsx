@@ -51,20 +51,11 @@ const ICON_LICH = (
   </>
 );
 
-// Cây bút: sửa công
-const ICON_SUA_CONG = (
-  <>
-    <path d="M12 20h9" />
-    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
-  </>
-);
-
 const ICON_MENU = <path d="M3 6h18M3 12h18M3 18h18" />;
 
 const MUC_MENU = [
   { den: "/nhan-vien", ten: "Nhân sự", icon: ICON_NHAN_SU },
   { den: "/xep-ca", ten: "Xếp ca", icon: ICON_LICH },
-  { den: "/sua-cong", ten: "Sửa công", icon: ICON_SUA_CONG },
   { den: "/cai-dat", ten: "Cài đặt", icon: ICON_CAI_DAT },
 ];
 

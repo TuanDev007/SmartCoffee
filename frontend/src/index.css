@@ -4,6 +4,12 @@
 :root {
   --nen: #f7f8f0; /* nền chính: be sáng */
   --nen-sidebar: #3a506b; /* sidebar: xanh navy (nút bấm #2) */
+  --nen-sidebar-kinh: rgba(
+    58,
+    80,
+    107,
+    0.72
+  ); /* navy đục ~72%: kính mờ, chữ trắng vẫn đọc rõ */
   --nen-hover: #45597a; /* navy sáng hơn một chút, cho hover trong sidebar */
   --chu-tren-nen-toi: #eef1f6; /* chữ trên sidebar navy */
   --chu-phu-tren-nen-toi: #b9c3d2;
@@ -68,7 +74,11 @@ h3 {
   width: 220px;
   transition: width 0.2s;
   overflow: hidden;
-  background: var(--nen-sidebar);
+  /* Kính mờ: navy trong suốt một phần + làm mờ nền phía sau (nhìn xuyên qua nhưng hơi đục) */
+  background: var(--nen-sidebar-kinh);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%); /* Safari trên iPhone */
+  border-right: 1px solid rgba(255, 255, 255, 0.25);
   padding: 16px 12px;
   display: flex;
   flex-direction: column;
@@ -105,7 +115,7 @@ h3 {
   gap: 12px;
   padding: 10px 12px;
   border-radius: 8px;
-  color: var(--chu-phu-tren-nen-toi);
+  color: var(--chu-tren-nen-toi); /* chữ sáng hơn cho rõ trên nền kính */
   text-decoration: none;
   white-space: nowrap;
   background: none;
@@ -120,7 +130,12 @@ h3 {
 }
 
 .muc-menu:hover {
-  background: var(--nen-hover);
+  background: rgba(
+    255,
+    255,
+    255,
+    0.14
+  ); /* sáng nhẹ trên kính, không che mất hiệu ứng trong */
   color: var(--chu-tren-nen-toi);
 }
 
@@ -1118,4 +1133,63 @@ a.nut {
   padding: 6px 10px;
   border: 1px solid #d1d5db;
   border-radius: 8px;
+}
+
+/* Hai phần trong popup Sửa công: ngăn bằng đường kẻ thay vì card lồng card */
+.phan-sua-cong {
+  border-top: 1px solid var(--vien);
+  padding-top: 20px;
+  margin-top: 20px;
+}
+.phan-sua-cong .card-dau h2 {
+  font-size: 20px;
+}
+
+/* ---------- Trang Cài đặt: 3 tab nhóm ---------- */
+.hang-tab {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* Một card cho cả nhóm. Không dùng backdrop-filter ở đây: nó làm popup (position: fixed)
+   nằm bên trong bị lệch, nên dùng nền trắng đục hơn thay cho làm mờ. */
+.nhom-cai-dat {
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--chu);
+  border-radius: var(--bo-goc);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: 0 6px 18px rgba(53, 88, 114, 0.08);
+  padding: 24px;
+}
+/* Các card con trong nhóm thành phần phẳng, ngăn bằng đường kẻ */
+.nhom-cai-dat .card {
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+}
+.nhom-cai-dat .card + .card,
+.nhom-cai-dat .card ~ .card {
+  border-top: 1px solid var(--vien);
+  padding-top: 24px;
+  margin-top: 24px;
+}
+.nhom-cai-dat .card .card-dau h2 {
+  font-size: 20px;
+}
+@media (max-width: 700px) {
+  .nhom-cai-dat {
+    padding: 16px; /* giống .card trên điện thoại */
+  }
+}
+/* Card con có max-width riêng (440/640px): trong nhóm cho giãn hết để đường kẻ ngăn dài đủ,
+   còn nội dung bên trong vẫn giới hạn để ô nhập không bị kéo quá dài */
+.nhom-cai-dat .card[style] {
+  max-width: none !important;
+}
+.nhom-cai-dat .card > * {
+  max-width: 640px;
 }

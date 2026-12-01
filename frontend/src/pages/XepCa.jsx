@@ -5,6 +5,7 @@ import { VI_TRI } from "../viTri.js";
 import { GhiChuThieuCa } from "./NhanVien.jsx";
 import { NutChonThang, hienThang, thangHienTai } from "../ChonThang.jsx";
 import { HopThoaiBangLuong } from "./BangLuong.jsx";
+import { HopThoaiSuaCong } from "./SuaCong.jsx";
 
 const THU = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
@@ -480,6 +481,9 @@ function BieuDoGioLam({ lich }) {
   const [duLieu, setDuLieu] = useState([]);
   const [loi, setLoi] = useState(null);
   const [xemLuong, setXemLuong] = useState(false);
+  const [xemSuaCong, setXemSuaCong] = useState(false);
+  const [lanSua, setLanSua] = useState(0); // tăng sau mỗi lần sửa công để tải lại biểu đồ
+  const [soThieu, setSoThieu] = useState(0); // số ca thiếu check in-out, hiện trên nút
 
   useEffect(() => {
     goiApi(`/api/lich-ca/gio-cong?thang=${thang}`)
@@ -488,7 +492,13 @@ function BieuDoGioLam({ lich }) {
         setLoi(null);
       })
       .catch((err) => setLoi(err.message));
-  }, [thang, lich]);
+  }, [thang, lich, lanSua]);
+
+  useEffect(() => {
+    goiApi("/api/sua-cong/thieu-ra-ca")
+      .then((ds) => setSoThieu(ds.length))
+      .catch(() => {}); // chỉ là con số trên nút, lỗi thì để 0
+  }, [lanSua]);
 
   // Thanh dài nhất ứng với người nhiều giờ nhất trong tháng
   const lonNhat = Math.max(
@@ -501,7 +511,8 @@ function BieuDoGioLam({ lich }) {
   return (
     <>
       <div className="card">
-        <div className="card-dau">
+        {/* Nhiều nút: màn hình hẹp thì hàng nút xuống dòng, không ép tiêu đề */}
+        <div className="card-dau" style={{ flexWrap: "wrap" }}>
           <div>
             <h2>Giờ làm trong tháng {hienThang(thang)}</h2>
             <p className="chu-phu">
@@ -509,8 +520,14 @@ function BieuDoGioLam({ lich }) {
               <span className="o-mau theo-lich" /> Theo lịch cả tháng
             </p>
           </div>
-          <div className="thao-tac">
+          <div className="thao-tac" style={{ flexWrap: "wrap" }}>
             <NutChonThang thang={thang} doiThang={setThang} />
+            <button
+              className="nut nut-chinh"
+              onClick={() => setXemSuaCong(true)}
+            >
+              Sửa công {soThieu > 0 && `(${soThieu})`}
+            </button>
             <button className="nut nut-chinh" onClick={() => setXemLuong(true)}>
               Bảng lương
             </button>
@@ -549,6 +566,13 @@ function BieuDoGioLam({ lich }) {
       {/* Popup nằm ngoài .card để phủ cả màn hình */}
       {xemLuong && (
         <HopThoaiBangLuong thang={thang} onDong={() => setXemLuong(false)} />
+      )}
+      {xemSuaCong && (
+        <HopThoaiSuaCong
+          thang={thang}
+          onDong={() => setXemSuaCong(false)}
+          onDoi={() => setLanSua((n) => n + 1)}
+        />
       )}
     </>
   );
