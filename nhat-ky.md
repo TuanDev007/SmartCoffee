@@ -909,7 +909,7 @@ Câu hỏi gợi ý để tự trả lời:
   - Khổ 1280px: đóng/mở đúng, F5 vẫn nhớ.
   - Khổ 375px: mở ngăn kéo, bấm nền, chọn trang, Esc đều đóng đúng; không tràn ngang.
   - Popup vẫn nằm trên nút ☰.
-- Chưa thử trên điện thoại thật. Chưa commit.
+- Chưa thử trên điện thoại thật. Đã commit 73e1481.
 
 ### Tôi hiểu được
 Câu hỏi gợi ý để tự trả lời:
@@ -934,7 +934,7 @@ Câu hỏi gợi ý để tự trả lời:
   - `frontend/src/pages/Layout.jsx`: điện thoại có thanh trên cùng (nút ☰ + tên trang đang mở); máy tính giữ nút tròn như cũ.
   - `frontend/src/index.css`: style `.thanh-tren`, nội dung chừa 68px phía trên.
   - Thử khổ 375px: cuộn thì nội dung chạy dưới thanh, không bị che; ngăn kéo mở đè lên thanh. Khổ 1024px không có thanh.
-- Chưa thử lại trên điện thoại thật. Chưa commit.
+- Chưa thử lại trên điện thoại thật. Đã commit 73e1481.
 
 ### Tôi hiểu được
 Câu hỏi gợi ý để tự trả lời:
@@ -959,7 +959,7 @@ Câu hỏi gợi ý để tự trả lời:
 - `backend/tro_ly_ai.py`: lời dặn thêm: file hồ sơ khác với mục còn thiếu; hồ sơ có 3 loại file (JPG/PNG/PDF, tối đa 10MB); quy tắc riêng tư sửa thành "NỘI DUNG số CCCD..." vì chữ "CCCD" làm Moki từ chối luôn câu hỏi về file CCCD công chứng.
 - `backend/test_tro_ly_ai.py`: thêm kiểm tra đếm file, danh sách chưa có file, không lộ tên file. Toàn bộ 96 test đạt.
 - Thử qwen thật 8 câu × 3 lần (gọi thẳng hàm, không ghi vào hội thoại): các câu về file đều đúng ý; còn lỗi nhỏ: 1 lần nói "7 người, 6 người chưa có" rồi liệt kê 7, 1 lần nhắc tên khoá "file_ho_so_pdf_anh". Câu hồ sơ cũ và câu xin số CCCD vẫn đúng.
-- Chưa thử Moki thật khi có người đã tải file lên (database chưa có file nào; chỉ test tự động có). Chưa commit.
+- Chưa thử Moki thật khi có người đã tải file lên (database chưa có file nào; chỉ test tự động có). Đã commit 73e1481.
 
 ### Tôi hiểu được
 Câu hỏi gợi ý để tự trả lời:
@@ -984,7 +984,7 @@ Câu hỏi gợi ý để tự trả lời:
 - `backend/cong_cu_ai.py`: tóm tắt thêm `da_nhap_so_cccd`, `chua_nhap_so_cccd` (chỉ tên người). Trước đó Moki tự suy từ mục còn thiếu nên bỏ sót Trang.
 - `backend/test_tro_ly_ai.py`: thêm test hỏi lại, câu đáp "số" / "file" / câu đáp khác, bỏ câu hứa suông. Toàn bộ 98 test đạt.
 - Thử qwen thật 3 lần (gọi thẳng hàm, không ghi vào hội thoại): hỏi lại đúng 6/6; đáp "số", "số cccd", "file", "cả hai" đều đúng 3/3. Câu hỏi thẳng "Ai chưa nhập số CCCD?" còn sai 1/3 (lẫn thêm Trang). Moki vẫn hay gọi "chị".
-- Chưa thử trên điện thoại. Chưa commit.
+- Chưa thử trên điện thoại. Đã commit 73e1481.
 
 ### Tôi hiểu được
 Câu hỏi gợi ý để tự trả lời:
@@ -1012,7 +1012,7 @@ Câu hỏi gợi ý để tự trả lời:
 - Đo qwen thật: 12 câu rõ × 2 lần không bị hỏi lại lần nào; các câu đáp (đơn giá, tháng 11, nghỉ việc, vắng ca, file, thông tin) đều đúng.
 - Thử qua API thật: "Ai nghỉ?" → hỏi lại, lưu cờ `hoi_lai = 1`; đáp "nghỉ việc" → trả lời đúng (4 tin này nằm trong hội thoại của chủ quán).
 - Lỗi khác thấy khi đo, chưa sửa: "Đơn giá giờ cao nhất là ai?" Moki nói Nam 24.000 đ (đúng là Huy 26.000 đ); "Tuần trước Lan làm ca nào?" trả ca ngày 01/12 (tuần này).
-- Chưa thử trên điện thoại. Chưa commit.
+- Chưa thử trên điện thoại. Đã commit 73e1481.
 
 ### Tôi hiểu được
 Câu hỏi gợi ý để tự trả lời:
@@ -1035,7 +1035,7 @@ Câu hỏi gợi ý để tự trả lời:
 - `backend/test_tro_ly_ai.py`: test bỏ bộ lọc không được hỏi, giữ bộ lọc có nhắc (có dấu / không dấu). Toàn bộ 99 test đạt.
 - Thử qwen thật 3 lần: đơn giá cao nhất ra Huy 26.000 đ (3/3); tuần trước Lan ra đủ 7 ca 23/11–29/11, khớp dữ liệu (3/3). Bộ 12 câu cũ vẫn đúng.
 - Còn lỗi khác thấy khi đo, chưa sửa: "Thu ngân đơn giá bao nhiêu?" -> model gửi tên nhân viên là "Thu ngân" nên tool báo không có người này.
-- `SPEC.md`: thêm luật bỏ bộ lọc model tự thêm. Chưa commit.
+- `SPEC.md`: thêm luật bỏ bộ lọc model tự thêm. Đã commit 73e1481.
 
 ### Tôi hiểu được
 Câu hỏi gợi ý để tự trả lời:
