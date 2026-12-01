@@ -1077,7 +1077,7 @@ Câu hỏi gợi ý để tự trả lời:
   - `core/`: db, phu_thuoc.
 - Tên file logic giữ nguyên, chỉ đổi chỗ và sửa import; `main.py` ghép 6 controller; lệnh chạy `uvicorn main:app` không đổi; `cafe.db` và `uploads/` vẫn ở chỗ cũ.
 - Kiểm tra: danh sách API (49 đường dẫn, tham số, kiểu dữ liệu) giống hệt trước khi đổi; không thiếu import; 99 test đạt; 19 API đọc và workspace Moki trên trình duyệt đều chạy.
-- `AGENTS.md`: sơ đồ thư mục MVC + quy ước controller chỉ gọi model. `SPEC.md`: sửa đường dẫn file AI.
+- `AGENTS.md`: sơ đồ thư mục MVC + quy ước controller chỉ gọi model. `SPEC.md`: sửa đường dẫn file AI. Đã commit 2b53f7a.
 
 ### Tôi hiểu được
 Câu hỏi gợi ý để tự trả lời:
