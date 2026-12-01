@@ -1,0 +1,42 @@
+/* Giao diện riêng của HoSoNhanVien.jsx (phần dùng chung ở src/index.css) */
+
+.modal-rong {
+  max-width: 600px;
+}
+
+/* Bảng 2 cột nhãn - giá trị */
+.bang-thong-tin {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 6px 12px;
+  font-size: 14px;
+}
+
+.bang-thong-tin dt {
+  color: #6b7280;
+}
+
+.danh-sach-gon {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dong-file {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.hang-tai-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}

@@ -1089,3 +1089,62 @@ Câu hỏi gợi ý để tự trả lời:
 
 ### Còn chưa hiểu
 - ...
+
+## 01/12/2026 (menu điện thoại giống máy tính, gọn đầu khung chat Moki)
+### Đã làm
+- `frontend/src/pages/Layout.jsx`: bỏ thanh xám trên cùng ở điện thoại; điện thoại dùng nút tròn ☰ nổi ở góc trái trên giống máy tính, bấm vào vẫn trượt menu ra như cũ.
+- `frontend/src/index.css`: điện thoại chừa 66px phía trên cho nút ☰ (không chừa bên trái như máy tính để nội dung vẫn rộng hết màn hình); bỏ CSS `.thanh-tren`.
+- `frontend/src/pages/Dashboard.jsx` + `index.css`: đầu khung chat Moki còn 1 dòng: chữ "Moki" nhỏ lại (18px), nút "Xóa hội thoại" thành icon thùng rác (rê chuột vẫn hiện chữ, đỏ khi rê), bỏ dòng mô tả; có đường kẻ ngăn với phần tin nhắn.
+- Kiểm tra trên trình duyệt khổ điện thoại (375px): không còn thanh trên, nút ☰ không đè tiêu đề ở trang Dashboard và Nhân sự, menu mở/đóng đúng; khổ máy tính không đổi.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao nút ☰ dùng `position: fixed`, và vì sao phải chừa `padding` cho nội dung?
+2. Nút chỉ có icon thì `aria-label` và `title` giúp gì cho người dùng?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (tách component frontend + Card dùng chung)
+### Đã làm
+- `frontend/src/pages/` chỉ còn 7 trang có đường dẫn (Login, Layout, Dashboard, NhanVien, XepCa, CaiDat, Quay). Các card / hộp thoại chuyển sang `frontend/src/components/`, mỗi component 1 file, chia theo chức năng:
+  - `chung/` (Card, Icon, NutChonThang, ThanhCanhBao), `moki/` (Workspace, KhungBang, ChuMoki, 5 bảng/biểu đồ), `nhan_su/`, `lich_ca/`, `cham_cong/` (Sửa công), `luong/`, `cai_dat/`, `quay/`.
+  - Hàm phụ dùng ở nhiều file trong cùng thư mục để ở `tienIch.js` của thư mục đó; hàm tháng chuyển sang `src/thang.js`.
+  - Xóa `pages/BangLuong.jsx`, `pages/SuaCong.jsx`, `pages/CaiDatLich.jsx`, `ChonThang.jsx` (nội dung đã chuyển sang components).
+- `components/chung/Card.jsx`: card dùng chung (tiêu đề, dòng phụ, nút góc phải, nội dung). 16 card có tiêu đề đã đổi sang `<Card>`; hộp thoại (modal), form đăng nhập và khung chat Moki có bố cục riêng nên giữ nguyên.
+- Kiểm tra: `vite build` đạt; không còn import thừa / tên chưa định nghĩa; mở trên trình duyệt: Dashboard (bảng Moki), Nhân sự (+ hộp thoại hồ sơ), Xếp ca (Kiểm tra lịch, Sửa công, Bảng lương), Cài đặt (đủ 8 card ở 3 nhóm, hộp thoại thêm ca mẫu), Quay (màn chưa kích hoạt), Đăng nhập; console không có lỗi mới.
+- Chưa mở được bàn phím PIN / đổi ca / xin off ở màn hình quầy (cần máy đã kích hoạt + PIN).
+- `AGENTS.md`: sơ đồ thư mục frontend. `SPEC.md`: thêm đường dẫn component Moki.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. `export default` khác `export` (có tên) ở chỗ nào, và vì sao mỗi file component dùng `export default`?
+2. Component `Card` nhận `tieuDe`, `phu`, `nut`, `children`: `children` là gì?
+3. Vì sao phần nội dung riêng của trang (vd bảng xếp ca) vẫn để trong `pages/` mà không tách ra?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 01/12/2026 (tách index.css theo component)
+### Đã làm
+- `frontend/src/index.css` (1351 dòng) còn 525 dòng: chỉ giữ phần dùng chung (biến màu, nền trang, card, nút, bảng, form, modal, nhãn trạng thái, biểu đồ giờ làm dùng ở 2 nơi).
+- Quy tắc CSS chỉ một trang / component dùng thì chuyển sang file `.css` cùng tên nằm cạnh file `.jsx`, và file `.jsx` import nó (vd `import "./Quay.css";`). 18 file mới: 7 ở `pages/` (Layout, Login, Dashboard, NhanVien, XepCa, CaiDat, Quay), 11 ở `components/`.
+- `main.jsx`: nạp `index.css` trước `App.jsx` để CSS chung đứng trước, CSS riêng đứng sau (đúng thứ tự như khi còn một file).
+- Đổi các file mới tạo về kiểu xuống dòng `\n` (Python trên Windows ghi ra `\r\n`).
+- Kiểm tra: đủ 681 dòng khai báo CSS trước/sau; `vite build` đạt; so kiểu hiển thị (`getComputedStyle`) của mọi phần tử ở 15 trạng thái (các trang, hộp thoại, menu mở, 3 nhóm Cài đặt) ở khổ máy tính 1024px và điện thoại 375px: giống hệt trước khi tách.
+- Chưa so được các màn bên trong `/quay` (bàn phím PIN, đổi ca, xin off) vì cần máy đã kích hoạt + PIN; CSS của các màn này chỉ chuyển chỗ, không sửa.
+- `AGENTS.md`: thêm quy ước đặt CSS.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao file `.css` riêng của một component vẫn ảnh hưởng toàn trang (CSS không tự "đóng gói" theo component)? Muốn class không đụng nhau thì đặt tên thế nào?
+2. Vì sao thứ tự nạp file CSS (`index.css` trước hay sau) lại có thể làm giao diện khác đi?
+
+- ...
+
+### Còn chưa hiểu
+- ...

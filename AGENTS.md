@@ -53,7 +53,16 @@ smart-cafe-mini/
 │  ├─ core/          # db.py (bảng, kết nối cafe.db), phu_thuoc.py (dùng chung cho controller)
 │  └─ tests/         # test_*.py, chạy trong thư mục backend: .venv\Scripts\python -m tests.test_lich
 └─ frontend/         # React + Vite (View của MVC)
+   └─ src/
+      ├─ App.jsx, main.jsx, api.js (gọi backend), thang.js, viTri.js, index.css
+      ├─ pages/        # 7 trang có đường dẫn: Login, Layout, Dashboard, NhanVien, XepCa, CaiDat, Quay
+      └─ components/   # mỗi component 1 file, chia theo chức năng
+         ├─ chung/     # Card, Icon, NutChonThang, ThanhCanhBao
+         ├─ moki/  nhan_su/  lich_ca/  cham_cong/  luong/  cai_dat/  quay/
+         └─ <thư mục>/tienIch.js  # hàm phụ dùng chung trong thư mục đó
 ```
+- Frontend: trang chỉ giữ phần riêng của trang; card, hộp thoại dùng ở đâu cũng để trong `components/`. Card có tiêu đề thì dùng `components/chung/Card.jsx`.
+- CSS: phần dùng chung (biến màu, card, nút, bảng, form, modal) ở `src/index.css`; class chỉ một trang / component dùng thì để ở file `.css` cùng tên nằm cạnh file `.jsx` đó (vd `pages/Quay.css`), import trong file `.jsx`.
 - Backend chia theo mô hình MVC: logic và SQL để trong `models/`, route để trong `controllers/`; controller không viết logic nghiệp vụ dài, chỉ gọi model.
 - Backend dùng môi trường ảo riêng: `backend/.venv`. Người dùng chạy tay thì dùng `.venv\Scripts\activate`.
 - Agent không dùng `activate` (mỗi lệnh agent chạy là một phiên riêng); gọi thẳng `backend\.venv\Scripts\python`.

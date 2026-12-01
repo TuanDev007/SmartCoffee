@@ -1,0 +1,169 @@
+/* Giao diện riêng của Quay.jsx (phần dùng chung ở src/index.css) */
+
+/* ---------- Màn hình quầy (/quay) ---------- */
+.trang-quay {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.khung-quay {
+  width: 100%;
+  max-width: 420px;
+  background: #fff;
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 10px 40px rgba(53, 88, 114, 0.15);
+  text-align: center;
+  color: var(
+    --chu
+  ); /* body mặc định chữ sáng (cho sidebar), ở đây nền trắng nên đổi chữ tối */
+}
+
+.khung-quay h1 {
+  font-size: 22px;
+  margin: 8px 0 4px;
+}
+
+.dong-ho-quay {
+  font-size: 14px;
+  color: #6b7280;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 4 chấm tròn thay cho số PIN đang nhập */
+.o-pin {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin: 18px 0;
+}
+
+.o-pin .cham {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--nen-sidebar);
+}
+
+.o-pin .cham.day {
+  background: var(--nen-sidebar);
+}
+
+.ban-phim {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.ban-phim button {
+  font-size: 26px;
+  padding: 16px 0;
+  border-radius: 14px;
+  border: 1px solid rgba(53, 88, 114, 0.2);
+  background: #f7f8f0;
+  cursor: pointer;
+  touch-action: manipulation; /* bấm nhanh trên điện thoại không bị zoom */
+}
+
+.ban-phim button:active {
+  background: #e5e7eb;
+}
+
+.ban-phim button:disabled {
+  opacity: 0.4;
+}
+
+.nut-quay {
+  width: 100%;
+  font-size: 22px;
+  font-weight: 700;
+  padding: 18px;
+  border: none;
+  border-radius: 14px;
+  color: #fff;
+  margin: 16px 0 8px;
+  cursor: pointer;
+}
+
+.nut-quay.vao {
+  background: #16a34a;
+}
+
+.nut-quay.ra {
+  background: #dc2626;
+}
+
+.nut-quay:disabled {
+  background: #9ca3af;
+}
+
+.o-so-quay {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.o-so-quay > div {
+  background: #f7f8f0;
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.thong-tin-quay h3 {
+  font-size: 15px;
+  margin: 16px 0 8px;
+  text-align: left;
+}
+
+.thong-bao-quay {
+  padding: 30px 0;
+}
+
+.dau-tick {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: #16a34a;
+  color: #fff;
+  font-size: 36px;
+  line-height: 64px;
+}
+
+.thong-bao-quay p {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* Các nút đứng cạnh nhau (+ Xin off, + Đổi ca, Thoát...) có khoảng cách */
+.thong-tin-quay > .nut,
+.thong-tin-quay > button {
+  margin: 4px;
+}
+
+/* iPhone tự phóng to trang khi chạm ô nhập có chữ nhỏ hơn 16px */
+.trang-quay input,
+.trang-quay select,
+.trang-quay textarea {
+  font-size: 16px;
+}
+
+@media (max-width: 480px) {
+  .trang-quay {
+      padding: 10px;
+      align-items: flex-start;
+    }
+  .khung-quay {
+      padding: 18px 14px;
+      border-radius: 16px;
+    }
+}

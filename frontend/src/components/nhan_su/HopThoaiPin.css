@@ -1,0 +1,12 @@
+/* Giao diện riêng của HopThoaiPin.jsx (phần dùng chung ở src/index.css) */
+
+/* Số PIN to, cách chữ, để chủ quán dễ đọc và chép lại */
+.so-pin {
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-align: center;
+  color: var(--nhan-2);
+  margin: 0 0 12px;
+  font-variant-numeric: tabular-nums;
+}

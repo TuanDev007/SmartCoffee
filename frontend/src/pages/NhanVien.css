@@ -1,0 +1,15 @@
+/* Giao diện riêng của NhanVien.jsx (phần dùng chung ở src/index.css) */
+
+.nhan-tt.nghi {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+/* Dòng bấm được để mở hồ sơ */
+.dong-bam {
+  cursor: pointer;
+}
+
+.dong-bam:hover td {
+  background: rgba(91, 192, 190, 0.08);
+}

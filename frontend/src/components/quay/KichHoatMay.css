@@ -1,0 +1,13 @@
+/* Giao diện riêng của KichHoatMay.jsx (phần dùng chung ở src/index.css) */
+
+/* Form kích hoạt máy quầy */
+.form-kich-hoat {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.form-kich-hoat h1 {
+  text-align: center;
+}

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { goiApi } from "../api.js";
-import { hienThang } from "../ChonThang.jsx";
-import { GhiChuThieuCa } from "./NhanVien.jsx";
-import { KetQuaKiemTra } from "./XepCa.jsx";
+import ChuMoki from "../components/moki/ChuMoki.jsx";
+import Workspace from "../components/moki/Workspace.jsx";
+import Card from "../components/chung/Card.jsx";
+import "./Dashboard.css";
 
 // Dashboard AI (SPEC mục AI Dashboard): chat với trợ lý Moki bên trái, workspace bên phải.
 // - Một hội thoại chung lưu ở backend (bảng tin_nhan_ai).
@@ -135,20 +136,30 @@ export default function Dashboard() {
   return (
     <div className="dashboard">
       <div className="card khung-chat">
-        <div className="card-dau">
-          <div>
-            <h2>Moki</h2>
-            <p className="chu-phu">
-              Trợ lý AI: hỏi về nhân viên, chấm công, giờ công, lương, lịch ca.
-            </p>
-          </div>
+        {/* Đầu khung chat gọn một dòng: tên Moki + nút thùng rác xóa hội thoại */}
+        <div className="dau-chat">
+          <h2>Moki</h2>
           {tin.length > 0 && (
             <button
-              className="nut nut-nho"
+              className="nut-xoa-chat"
               onClick={xoaHoiThoai}
               disabled={dangHoi}
+              aria-label="Xóa hội thoại"
+              title="Xóa hội thoại"
             >
-              Xóa hội thoại
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6" />
+              </svg>
             </button>
           )}
         </div>
@@ -217,282 +228,13 @@ export default function Dashboard() {
         {workspace ? (
           <Workspace ws={workspace} />
         ) : (
-          <div className="card">
+          <Card>
             <p className="chu-phu">
               Bảng hoặc biểu đồ Moki tìm được sẽ hiện ở đây.
             </p>
-          </div>
+          </Card>
         )}
       </div>
     </div>
   );
-}
-
-// Moki hay viết **chữ đậm** kiểu Markdown: chỉ đổi phần đó thành <strong>, còn lại giữ nguyên chữ
-function ChuMoki({ chu }) {
-  return chu
-    .split(/(\*\*[^*]+\*\*)/g)
-    .map((doan, i) =>
-      doan.startsWith("**") && doan.endsWith("**") ? (
-        <strong key={i}>{doan.slice(2, -2)}</strong>
-      ) : (
-        doan
-      ),
-    );
-}
-
-// ---------- Workspace: chỉ vẽ component trong danh mục ----------
-
-const DANH_MUC = {
-  EmployeeTable,
-  ShiftTable,
-  HoursChart,
-  PayrollTable,
-  ScheduleCheck,
-};
-
-function Workspace({ ws }) {
-  const ThanhPhan = DANH_MUC[ws.component];
-  if (!ThanhPhan) {
-    return (
-      <div className="card">
-        <p className="thong-bao-loi">
-          Không hiển thị được: "{ws.component}" không có trong danh mục.
-        </p>
-      </div>
-    );
-  }
-  return <ThanhPhan data={ws.data} thamSo={ws.tham_so || {}} tool={ws.tool} />;
-}
-
-const tien = (so) => `${(so ?? 0).toLocaleString("vi-VN")} đ`;
-const gio = (so) => (so ?? 0).toLocaleString("vi-VN");
-
-// "2026-11-03T06:00:00+07:00" -> "03/11 06:00"
-function hienGio(iso) {
-  if (!iso) return "—";
-  return `${iso.slice(8, 10)}/${iso.slice(5, 7)} ${iso.slice(11, 16)}`;
-}
-
-function KhungBang({ tieuDe, phu, children, nut }) {
-  return (
-    <div className="card">
-      <div className="card-dau">
-        <div>
-          <h2>{tieuDe}</h2>
-          {phu && <p className="chu-phu">{phu}</p>}
-        </div>
-        {nut}
-      </div>
-      <div className="bang-cuon">{children}</div>
-    </div>
-  );
-}
-
-function EmployeeTable({ data }) {
-  return (
-    <KhungBang tieuDe="Nhân viên" phu={`${data.length} người`}>
-      <table className="bang">
-        <thead>
-          <tr>
-            <th>Họ tên</th>
-            <th>Vị trí</th>
-            <th>Trạng thái</th>
-            <th>Ngày vào</th>
-            <th className="so">Đơn giá/giờ</th>
-            <th>Hồ sơ</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((nv) => (
-            <tr key={nv.ho_ten}>
-              <td>
-                <strong>{nv.ho_ten}</strong>
-              </td>
-              <td>{nv.vi_tri}</td>
-              <td>{nv.trang_thai}</td>
-              <td>{nv.ngay_vao}</td>
-              <td className="so">{nv.gia_gio ? tien(nv.gia_gio) : "—"}</td>
-              <td>
-                {/* ho_so_thieu không có ở kết quả cũ đã lưu trước bản này */}
-                {nv.ho_so_thieu?.length ? (
-                  <span className="thong-bao-loi-chu">
-                    Thiếu: {nv.ho_so_thieu.join(", ")}
-                  </span>
-                ) : (
-                  "Đủ"
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </KhungBang>
-  );
-}
-
-// thamSo là tham số backend THẬT SỰ đã dùng để lọc (không phải tham số model gửi)
-function ShiftTable({ data, thamSo, tool }) {
-  const phu = [
-    thamSo.nhan_vien,
-    thamSo.tu_ngay && `${thamSo.tu_ngay} → ${thamSo.den_ngay}`,
-    tool === "ca_chua_ra"
-      ? `${data.length} ca chưa bấm Ra ca`
-      : `${data.length} ca`,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  return (
-    <KhungBang tieuDe="Ca làm" phu={phu}>
-      {data.length === 0 ? (
-        <p className="chu-phu">Không có ca nào.</p>
-      ) : (
-        <table className="bang">
-          <thead>
-            <tr>
-              <th>Nhân viên</th>
-              <th>Giờ vào</th>
-              <th>Giờ ra</th>
-              <th className="so">Số giờ</th>
-              <th>Ca theo lịch</th>
-              <th>Trạng thái</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.map((c, i) => (
-              <tr
-                key={i}
-                className={c.trang_thai === "Đã hủy" ? "dong-da-huy" : ""}
-              >
-                <td>
-                  <strong>{c.ho_ten}</strong>
-                </td>
-                <td>{hienGio(c.gio_vao)}</td>
-                <td>{hienGio(c.gio_ra)}</td>
-                <td className="so">{c.so_gio ?? "—"}</td>
-                <td>
-                  {c.ca_lich || <span className="chu-phu">Ngoài lịch</span>}
-                </td>
-                <td>
-                  {c.trang_thai === "Thiếu Ra ca" ? (
-                    <span className="thong-bao-loi-chu">{c.trang_thai}</span>
-                  ) : (
-                    c.trang_thai
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </KhungBang>
-  );
-}
-
-// Giống biểu đồ "Giờ làm trong tháng" ở trang Xếp ca: đậm = đã làm, nhạt = theo lịch
-function HoursChart({ data }) {
-  const lonNhat = Math.max(
-    1,
-    ...data.nhan_vien.map((x) => Math.max(x.gio_da_lam, x.gio_theo_lich)),
-  );
-  const phanTram = (g) => `${(g / lonNhat) * 100}%`;
-  return (
-    <div className="card">
-      <div className="card-dau">
-        <div>
-          <h2>Giờ làm tháng {hienThang(data.thang)}</h2>
-          <p className="chu-phu">
-            <span className="o-mau da-lam" /> Đã làm &nbsp;
-            <span className="o-mau theo-lich" /> Theo lịch cả tháng
-          </p>
-        </div>
-      </div>
-      <div className="bieu-do">
-        {data.nhan_vien.map((x) => (
-          <div key={x.ho_ten} className="hang-bieu-do">
-            <div className="ten-bieu-do">
-              <strong>{x.ho_ten}</strong>
-              <div className="chu-phu">{x.vi_tri}</div>
-            </div>
-            <div className="ray-bieu-do">
-              <div
-                className="thanh theo-lich"
-                style={{ width: phanTram(x.gio_theo_lich) }}
-              />
-              <div
-                className="thanh da-lam"
-                style={{ width: phanTram(x.gio_da_lam) }}
-              />
-            </div>
-            <div className="so-bieu-do">
-              {gio(x.gio_da_lam)} / {gio(x.gio_theo_lich)} giờ
-              <GhiChuThieuCa
-                thieuRa={x.thieu_ra_ca}
-                thieuVao={x.thieu_vao_ca}
-                ngoaiLich={x.ngoai_lich}
-              />
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function PayrollTable({ data }) {
-  return (
-    <KhungBang
-      tieuDe={`Bảng lương ${hienThang(data.thang)}`}
-      phu={`Tổng ${gio(data.tong_gio)} giờ · ${tien(data.tong_tien)} · phụ cấp đêm ${data.phu_cap_dem}%`}
-      nut={
-        // Link tải thẳng file; cookie đăng nhập được gửi kèm vì cùng địa chỉ
-        <a
-          className="nut nut-chinh"
-          href={`/api/bang-luong/excel?thang=${data.thang}`}
-          download
-        >
-          Xuất Excel
-        </a>
-      }
-    >
-      {data.nhan_vien.length === 0 ? (
-        <p className="chu-phu">Tháng này chưa có ai có công.</p>
-      ) : (
-        <table className="bang">
-          <thead>
-            <tr>
-              <th>Mã NV</th>
-              <th>Họ tên</th>
-              <th className="so">Số ca</th>
-              <th className="so">Giờ công</th>
-              <th className="so">Phụ cấp đêm</th>
-              <th className="so">Số tiền</th>
-              <th className="so">Thiếu Ra ca</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.nhan_vien.map((x) => (
-              <tr key={x.id}>
-                <td>{x.ma_nv}</td>
-                <td>
-                  <strong>{x.ho_ten}</strong>
-                </td>
-                <td className="so">{x.so_ca}</td>
-                <td className="so">{gio(x.gio_cong)}</td>
-                <td className="so">{tien(x.phu_cap_dem)}</td>
-                <td className="so">
-                  <strong>{tien(x.so_tien)}</strong>
-                </td>
-                <td className="so">{x.thieu_ra_ca}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </KhungBang>
-  );
-}
-
-function ScheduleCheck({ data }) {
-  return <KetQuaKiemTra kq={data} />;
 }

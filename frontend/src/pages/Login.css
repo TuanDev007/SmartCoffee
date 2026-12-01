@@ -1,0 +1,28 @@
+/* Giao diện riêng của Login.jsx (phần dùng chung ở src/index.css) */
+
+/* ---------- Trang đăng nhập ---------- */
+.trang-dang-nhap {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.trang-dang-nhap .card {
+  width: 100%;
+  max-width: 360px;
+}
+
+.trang-dang-nhap h1 {
+  font-size: 22px;
+}
+
+.trang-dang-nhap .chu-phu {
+  margin-bottom: 24px;
+}
+
+.trang-dang-nhap .nut-chinh {
+  width: 100%;
+  padding: 10px;
+}

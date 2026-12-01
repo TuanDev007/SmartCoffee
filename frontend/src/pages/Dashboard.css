@@ -1,0 +1,137 @@
+/* Giao diện riêng của Dashboard.jsx (phần dùng chung ở src/index.css) */
+
+/* ---------- Dashboard AI (Moki): chat trái, workspace phải ---------- */
+.dashboard {
+  display: grid;
+  grid-template-columns: minmax(300px, 2fr) 3fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.khung-chat {
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 24px;
+  height: calc(100vh - 48px);
+}
+
+/* Đầu khung chat: một dòng, chữ nhỏ, kẻ ngăn với phần tin nhắn */
+.dau-chat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--vien);
+}
+
+.dau-chat h2 {
+  font-size: 18px;
+}
+
+.nut-xoa-chat {
+  background: none;
+  border: none;
+  color: var(--chu-phu);
+  padding: 7px;
+  border-radius: 8px;
+  display: flex;
+  cursor: pointer;
+}
+
+.nut-xoa-chat:hover:not(:disabled) {
+  color: var(--do);
+  background: #fef2f2;
+}
+
+.nut-xoa-chat:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ds-tin {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 4px;
+}
+
+.tin {
+  max-width: 90%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  white-space: pre-wrap; /* giữ xuống dòng trong câu trả lời */
+  line-height: 1.5;
+  font-size: 14px;
+}
+
+.tin.user {
+  align-self: flex-end;
+  background: var(--nhan);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+
+.tin.assistant {
+  align-self: flex-start;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--vien);
+  border-bottom-left-radius: 4px;
+}
+
+.cau-hoi-mau {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cau-hoi-mau p {
+  width: 100%;
+  margin: 0;
+}
+
+.o-gui {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  margin-top: 12px;
+}
+
+.o-gui textarea {
+  flex: 1;
+  font: inherit;
+  padding: 9px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  resize: none;
+}
+
+.khung-workspace {
+  min-width: 0;
+  /* đứng yên như khung chat; bảng dài thì cuộn bên trong */
+  position: sticky;
+  top: 24px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}
+
+@media (max-width: 900px) {
+  .dashboard {
+      grid-template-columns: 1fr; /* điện thoại / máy hẹp: chat trên, workspace dưới */
+    }
+  .khung-chat {
+      position: static;
+      height: 70vh;
+    }
+  .khung-workspace {
+      position: static;
+      max-height: none;
+    }
+  .o-gui textarea {
+      font-size: 16px; /* iPhone không tự phóng to khi bấm vào ô */
+    }
+}

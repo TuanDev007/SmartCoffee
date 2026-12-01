@@ -1,0 +1,54 @@
+/* Giao diện riêng của XepCa.jsx (phần dùng chung ở src/index.css) */
+
+/* ---------- Trang Xếp ca ---------- */
+/* Ô trong lưới lịch: cho xuống dòng, nội dung xếp từ trên xuống */
+.luoi-lich td {
+  vertical-align: top;
+  white-space: normal;
+  min-width: 110px;
+}
+
+/* Thẻ tên nhân viên trong ô lịch, màu theo vị trí */
+.the-nguoi {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0 4px 4px 0;
+  padding: 2px 4px 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.the-nguoi.pha_che {
+  background: #fde7d2;
+  color: #9a4a10;
+}
+
+.the-nguoi.phuc_vu {
+  background: #d7f0ef;
+  color: #1f6f6d;
+}
+
+.the-nguoi.thu_ngan {
+  background: #e1e6f0;
+  color: var(--nhan-2);
+}
+
+.chu-thich .the-nguoi {
+  padding-right: 8px;
+}
+
+.chon-them {
+  display: block;
+  width: 100%;
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 4px;
+  border: 1px dashed #c3ccd5;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--chu-phu);
+  cursor: pointer;
+}

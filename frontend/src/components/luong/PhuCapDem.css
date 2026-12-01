@@ -1,0 +1,19 @@
+/* Giao diện riêng của PhuCapDem.jsx (phần dùng chung ở src/index.css) */
+
+/* Hộp khuyến cáo pháp lý khi đặt phụ cấp đêm dưới mức luật */
+.canh-bao {
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.o-tick {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 8px;
+  font-weight: 600;
+}

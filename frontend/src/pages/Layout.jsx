@@ -1,26 +1,9 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { goiApi } from "../api.js";
-
-// Icon vẽ bằng SVG ngay trong code, không cần cài thêm thư viện icon.
-function Icon({ duongVe }) {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      style={{ flexShrink: 0 }}
-    >
-      {duongVe}
-    </svg>
-  );
-}
+import Icon from "../components/chung/Icon.jsx";
+import ThanhCanhBao from "../components/chung/ThanhCanhBao.jsx";
+import "./Layout.css";
 
 const ICON_NHAN_SU = (
   <>
@@ -83,9 +66,6 @@ export default function Layout() {
   const mo = hep ? moDienThoai : moMayTinh;
   const navigate = useNavigate();
   const viTri = useLocation();
-  const tenTrang =
-    MUC_MENU.find((muc) => viTri.pathname.startsWith(muc.den))?.ten ??
-    "Smart Cafe mini";
 
   // Theo dõi khi xoay máy / kéo cửa sổ qua mốc 700px
   useEffect(() => {
@@ -122,31 +102,17 @@ export default function Layout() {
 
   return (
     <div className={mo ? "khung" : "khung menu-dong"}>
-      {hep ? (
-        // Điện thoại: thanh trên cùng có nền (nút ☰ + tên trang), nội dung cuộn bên dưới nên không bị che
-        <header className="thanh-tren">
-          <button
-            className="nut-icon"
-            onClick={() => datMo(true)}
-            aria-label="Mở menu"
-            aria-expanded={mo}
-          >
-            <Icon duongVe={ICON_MENU} />
-          </button>
-          <span>{tenTrang}</span>
-        </header>
-      ) : (
-        !mo && (
-          <button
-            className="nut-mo-menu"
-            onClick={() => datMo(true)}
-            aria-label="Mở menu"
-            aria-expanded="false"
-            title="Mở menu"
-          >
-            <Icon duongVe={ICON_MENU} />
-          </button>
-        )
+      {/* Menu đóng: nút tròn ☰ nổi ở góc trái trên (máy tính và điện thoại giống nhau) */}
+      {!mo && (
+        <button
+          className="nut-mo-menu"
+          onClick={() => datMo(true)}
+          aria-label="Mở menu"
+          aria-expanded="false"
+          title="Mở menu"
+        >
+          <Icon duongVe={ICON_MENU} />
+        </button>
       )}
       {hep && mo && (
         <div className="nen-ngan-keo" onClick={() => datMo(false)} />
@@ -194,36 +160,4 @@ export default function Layout() {
       </main>
     </div>
   );
-}
-
-// Cảnh báo chưa xem cho chủ quán, tự hỏi lại mỗi 1 phút.
-// Đỏ: có người đoán mật khẩu (tài khoản bị khóa). Vàng: máy quầy sắp hết hạn.
-function ThanhCanhBao() {
-  const [ds, setDs] = useState([]);
-
-  function tai() {
-    goiApi("/api/thong-bao/canh-bao")
-      .then(setDs)
-      .catch(() => {}); // lỗi mạng thì lần sau hỏi lại, không chặn trang
-  }
-
-  useEffect(() => {
-    tai();
-    const t = setInterval(tai, 60 * 1000);
-    return () => clearInterval(t);
-  }, []);
-
-  async function daXem(id) {
-    await goiApi(`/api/thong-bao/${id}/da-xem`, { method: "POST" });
-    setDs(ds.filter((tb) => tb.id !== id));
-  }
-
-  return ds.map((tb) => (
-    <div key={tb.id} className={`thanh-canh-bao ${tb.loai}`} role="alert">
-      <p>{tb.noi_dung}</p>
-      <button className="nut nut-nho" onClick={() => daXem(tb.id)}>
-        Đã xem
-      </button>
-    </div>
-  ));
 }

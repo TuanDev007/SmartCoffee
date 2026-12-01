@@ -1,0 +1,8 @@
+/* Giao diện riêng của GhiChuThieuCa.jsx (phần dùng chung ở src/index.css) */
+
+/* ---------- Giờ công ---------- */
+.ghi-chu-thieu {
+  color: var(--do);
+  font-size: 11px;
+  margin-top: 2px;
+}

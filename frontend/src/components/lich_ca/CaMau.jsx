@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
-import { goiApi } from "../api.js";
+import { goiApi } from "../../api.js";
+import Card from "../chung/Card.jsx";
 
-// Hai card cài đặt cho phần Xếp ca: Ca mẫu và Ngưỡng kiểm tra lịch.
-
-const CA_RONG = {
+export const CA_RONG = {
   ten: "",
   gio_bat_dau: "",
   gio_ket_thuc: "",
@@ -12,7 +11,7 @@ const CA_RONG = {
   can_thu_ngan: 1,
 };
 
-export function CaMau() {
+export default function CaMau() {
   const [danhSach, setDanhSach] = useState([]);
   const [loi, setLoi] = useState(null);
   const [form, setForm] = useState(null); // null = đóng hộp thoại
@@ -84,18 +83,16 @@ export function CaMau() {
 
   return (
     <>
-      <div className="card" style={{ maxWidth: 640 }}>
-        <div className="card-dau">
-          <div>
-            <h2>Ca mẫu</h2>
-            <p className="chu-phu">
-              Các ca dùng để xếp lịch, kèm số người cần cho từng vị trí.
-            </p>
-          </div>
+      <Card
+        tieuDe="Ca mẫu"
+        phu="Các ca dùng để xếp lịch, kèm số người cần cho từng vị trí."
+        nut={
           <button className="nut nut-chinh" onClick={() => moForm(null)}>
             + Thêm ca
           </button>
-        </div>
+        }
+        style={{ maxWidth: 640 }}
+      >
         {loi && form === null && <p className="thong-bao-loi">{loi}</p>}
         <div className="bang-cuon">
           <table className="bang">
@@ -143,7 +140,7 @@ export function CaMau() {
             </tbody>
           </table>
         </div>
-      </div>
+      </Card>
 
       {/* Hộp thoại nằm ngoài .card để phủ cả màn hình */}
       {form && (
@@ -204,99 +201,5 @@ export function CaMau() {
         </div>
       )}
     </>
-  );
-}
-
-export function NguongKiemTra() {
-  const [nguong, setNguong] = useState(null);
-  const [loi, setLoi] = useState(null);
-  const [daLuu, setDaLuu] = useState(false);
-
-  useEffect(() => {
-    goiApi("/api/cai-dat/nguong")
-      .then(setNguong)
-      .catch((err) => setLoi(err.message));
-  }, []);
-
-  async function luu(e) {
-    e.preventDefault();
-    setLoi(null);
-    setDaLuu(false);
-    try {
-      await goiApi("/api/cai-dat/nguong", {
-        method: "PUT",
-        body: JSON.stringify({
-          lech_gio_tuan: Number(nguong.lech_gio_tuan),
-          gio_toi_da_ngay: Number(nguong.gio_toi_da_ngay),
-          phut_tre_cho_phep: Number(nguong.phut_tre_cho_phep),
-          phut_vao_som: Number(nguong.phut_vao_som),
-          gio_qua_han_ra_ca: Number(nguong.gio_qua_han_ra_ca),
-          ngay_bao_het_han_may: Number(nguong.ngay_bao_het_han_may),
-          so_ngay_off_thang: Number(nguong.so_ngay_off_thang),
-          ngay_bao_truoc_off: Number(nguong.ngay_bao_truoc_off),
-        }),
-      });
-      setDaLuu(true);
-    } catch (err) {
-      setLoi(err.message);
-    }
-  }
-
-  if (!nguong) return loi ? <p className="thong-bao-loi">{loi}</p> : null;
-
-  const o = (truong, nhan, nhoNhat = "1") => (
-    <label className="o-nhap">
-      {nhan}
-      <input
-        type="number"
-        min={nhoNhat}
-        required
-        value={nguong[truong]}
-        onChange={(e) => setNguong({ ...nguong, [truong]: e.target.value })}
-      />
-    </label>
-  );
-
-  return (
-    <div className="card" style={{ maxWidth: 440 }}>
-      <div className="card-dau">
-        <div>
-          <h2>Ngưỡng lịch & chấm công</h2>
-          <p className="chu-phu">
-            Dùng khi bấm "Kiểm tra lịch" ở trang Xếp ca và ở màn hình chấm công
-            tại quầy.
-          </p>
-        </div>
-      </div>
-      <form onSubmit={luu}>
-        {o(
-          "lech_gio_tuan",
-          "Lệch giờ tối đa giữa nhân viên cùng vị trí (giờ/tuần)",
-        )}
-        {o("gio_toi_da_ngay", "Giờ làm tối đa một ngày")}
-        {o("phut_tre_cho_phep", "Đi trễ / về sớm cho phép (phút)")}
-        {o("phut_vao_som", "Được bấm Vào ca sớm tối đa (phút)", "0")}
-        {o(
-          "gio_qua_han_ra_ca",
-          "Hết ca quá bao nhiêu giờ mà chưa Ra ca thì coi là quên Ra ca",
-        )}
-        {o(
-          "ngay_bao_het_han_may",
-          "Báo trước bao nhiêu ngày khi máy quầy sắp hết hạn",
-        )}
-        {o(
-          "so_ngay_off_thang",
-          "Mỗi tháng nhân viên được xin off tối đa (ngày)",
-        )}
-        {o("ngay_bao_truoc_off", "Phải xin off trước ít nhất (ngày)")}
-        {loi && <p className="thong-bao-loi">{loi}</p>}
-        {daLuu && <p className="thong-bao-ok">Đã lưu ngưỡng.</p>}
-        <div className="hang-nut">
-          <button type="submit" className="nut nut-chinh">
-            Lưu ngưỡng
-          </button>
-        </div>
-      </form>
-    </div>
   );
 }

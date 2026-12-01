@@ -1,0 +1,36 @@
+/* Giao diện riêng của ThanhCanhBao.jsx (phần dùng chung ở src/index.css) */
+
+/* Thanh cảnh báo trên đầu trang quản lý: đỏ = xâm nhập, vàng = máy quầy sắp hết hạn */
+.thanh-canh-bao {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  margin-bottom: 12px;
+  color: #fff;
+}
+
+.thanh-canh-bao.xam_nhap {
+  background: #c0392b;
+}
+
+.thanh-canh-bao.may_het_han {
+  background: #f4c542;
+  color: #3d2f00;
+}
+
+.thanh-canh-bao p {
+  flex: 1;
+  margin: 0;
+}
+
+/* Thanh xanh: có đơn xin off mới */
+.thanh-canh-bao.don_off {
+  background: #2e86c1;
+}
+
+/* Thanh xanh: có đổi ca */
+.thanh-canh-bao.doi_ca {
+  background: #2e86c1;
+}

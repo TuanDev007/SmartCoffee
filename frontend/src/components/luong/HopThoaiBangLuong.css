@@ -1,0 +1,15 @@
+/* Giao diện riêng của HopThoaiBangLuong.jsx (phần dùng chung ở src/index.css) */
+
+.bang-luong {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.dong-tong td {
+  font-weight: 700;
+  border-top: 2px solid rgba(53, 88, 114, 0.25);
+}
+
+.chu-do {
+  color: var(--do);
+}

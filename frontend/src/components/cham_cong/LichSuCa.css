@@ -1,0 +1,30 @@
+/* Giao diện riêng của LichSuCa.jsx (phần dùng chung ở src/index.css) */
+
+/* Hàng lọc của card Lịch sử ca: mọi nút và ô ngày thẳng một hàng, cùng chiều cao */
+.hang-loc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+
+.hang-loc .thao-tac {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.o-ngay {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.o-ngay input {
+  font: inherit;
+  padding: 6px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+}
