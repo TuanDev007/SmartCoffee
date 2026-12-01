@@ -53,8 +53,10 @@ smart-cafe-mini/
 │  ├─ core/          # db.py (bảng, kết nối cafe.db), phu_thuoc.py (dùng chung cho controller)
 │  └─ tests/         # test_*.py, chạy trong thư mục backend: .venv\Scripts\python -m tests.test_lich
 └─ frontend/         # React + Vite (View của MVC)
+   ├─ e2e/          # Playwright: chụp ảnh giao diện để so trước/sau khi sửa CSS
    └─ src/
-      ├─ App.jsx, main.jsx, api.js (gọi backend), thang.js, viTri.js, index.css
+      ├─ App.jsx, main.jsx, api.js (gọi backend), thang.js, viTri.js
+      ├─ styles/       # CSS dùng chung: tokens.css (biến màu), reset.css, global.css (card, nút, bảng, form, modal)
       ├─ pages/        # 7 trang có đường dẫn: Login, Layout, Dashboard, NhanVien, XepCa, CaiDat, Quay
       └─ components/   # mỗi component 1 file, chia theo chức năng
          ├─ chung/     # Card, Icon, NutChonThang, ThanhCanhBao
@@ -62,7 +64,9 @@ smart-cafe-mini/
          └─ <thư mục>/tienIch.js  # hàm phụ dùng chung trong thư mục đó
 ```
 - Frontend: trang chỉ giữ phần riêng của trang; card, hộp thoại dùng ở đâu cũng để trong `components/`. Card có tiêu đề thì dùng `components/chung/Card.jsx`.
-- CSS: phần dùng chung (biến màu, card, nút, bảng, form, modal) ở `src/index.css`; class chỉ một trang / component dùng thì để ở file `.css` cùng tên nằm cạnh file `.jsx` đó (vd `pages/Quay.css`), import trong file `.jsx`.
+- CSS: phần dùng chung ở `src/styles/` (biến màu ở `tokens.css`; card, nút, bảng, form, modal, nhãn trạng thái ở `global.css`; biến thể của class chung như `.nhan-tt.nghi` cũng để ở đây); class chỉ một trang / component dùng thì để ở file `.css` cùng tên nằm cạnh file `.jsx` đó (vd `pages/Quay.css`), import trong file `.jsx`.
+- Sửa CSS: trước khi sửa chụp ảnh mốc, sửa xong so lại (chạy sẵn backend + `npm run dev`, trong thư mục frontend):
+  `npx playwright test --update-snapshots` (ảnh mốc) rồi `npx playwright test` (so); ảnh lệch xem bằng `npx playwright show-report`.
 - Backend chia theo mô hình MVC: logic và SQL để trong `models/`, route để trong `controllers/`; controller không viết logic nghiệp vụ dài, chỉ gọi model.
 - Backend dùng môi trường ảo riêng: `backend/.venv`. Người dùng chạy tay thì dùng `.venv\Scripts\activate`.
 - Agent không dùng `activate` (mỗi lệnh agent chạy là một phiên riêng); gọi thẳng `backend\.venv\Scripts\python`.

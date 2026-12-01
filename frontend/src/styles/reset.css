@@ -1,0 +1,38 @@
+/* Reset + kiểu mặc định của trang (nền, font, cỡ chữ) */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  /* Nền be làm chủ đạo, thêm 2 vệt màu nhạt (xanh ngọc góc trên, navy góc dưới)
+     để card trong suốt có cái để lộ ra */
+  background:
+    radial-gradient(
+      circle at 20% 15%,
+      rgba(91, 192, 190, 0.35),
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at 85% 85%,
+      rgba(58, 80, 107, 0.22),
+      transparent 50%
+    ),
+    var(--nen);
+  background-attachment: fixed;
+  color: var(--chu-tren-nen-toi);
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  font-size: 14px;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+}

@@ -1,67 +1,5 @@
-/* Giao diện chung cho Smart Cafe mini.
+/* Class dùng chung nhiều nơi: card, bảng, nút, form, modal, nhãn trạng thái.
    Nền tối hơi mờ, nội dung đặt trong các "card" trắng. */
-
-:root {
-  --nen: #f7f8f0; /* nền chính: be sáng */
-  --nen-sidebar: #3a506b; /* sidebar: xanh navy (nút bấm #2) */
-  --nen-sidebar-kinh: rgba(
-    58,
-    80,
-    107,
-    0.72
-  ); /* navy đục ~72%: kính mờ, chữ trắng vẫn đọc rõ */
-  --nen-hover: #45597a; /* navy sáng hơn một chút, cho hover trong sidebar */
-  --chu-tren-nen-toi: #eef1f6; /* chữ trên sidebar navy */
-  --chu-phu-tren-nen-toi: #b9c3d2;
-  --card: #ffffff;
-  --chu: #355872; /* chữ chính trên nền sáng */
-  --chu-phu: #6b7e90;
-  --vien: #e3e7e1;
-  --nhan: #5bc0be; /* nút bấm chính: xanh ngọc */
-  --nhan-dam: #46a9a7;
-  --nhan-2: #3a506b; /* nút bấm phụ: xanh navy */
-  --nhan-2-dam: #2e4057;
-  --do: #dc2626;
-  --xanh: #16a34a;
-  --bo-goc: 12px;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  /* Nền be làm chủ đạo, thêm 2 vệt màu nhạt (xanh ngọc góc trên, navy góc dưới)
-     để card trong suốt có cái để lộ ra */
-  background:
-    radial-gradient(
-      circle at 20% 15%,
-      rgba(91, 192, 190, 0.35),
-      transparent 45%
-    ),
-    radial-gradient(
-      circle at 85% 85%,
-      rgba(58, 80, 107, 0.22),
-      transparent 50%
-    ),
-    var(--nen);
-  background-attachment: fixed;
-  color: var(--chu-tren-nen-toi);
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
-  font-size: 14px;
-}
-
-h1,
-h2,
-h3 {
-  margin: 0;
-}
 
 /* ---------- Card trắng ---------- */
 .card {
@@ -158,6 +96,11 @@ h3 {
 .nhan-tt.dang-lam {
   background: #dcfce7;
   color: #15803d;
+}
+
+.nhan-tt.nghi {
+  background: #f3f4f6;
+  color: #6b7280;
 }
 
 /* ---------- Nút ---------- */
@@ -278,6 +221,9 @@ h3 {
   width: 100%;
   max-width: 420px;
   background: #fff; /* modal để đục, không mờ như card trên trang */
+  /* form/hồ sơ dài hơn màn hình thì cuộn bên trong modal */
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
 }
 
 .modal h3 {
@@ -370,13 +316,6 @@ h3 {
   vertical-align: middle;
 }
 
-/* ---------- Hồ sơ nhân sự ---------- */
-/* Form/hồ sơ dài hơn màn hình thì cuộn bên trong modal */
-.modal {
-  max-height: calc(100vh - 32px);
-  overflow-y: auto;
-}
-
 .modal h4 {
   font-size: 14px;
   margin: 18px 0 8px;
@@ -407,6 +346,8 @@ a.nut {
   justify-content: space-between;
   padding: 6px 0;
   border-bottom: 1px solid #f0f0f0;
+  gap: 8px;
+  align-items: center;
 }
 
 /* Trạng thái đơn xin off */
@@ -436,6 +377,11 @@ a.nut {
   color: #c0392b;
 }
 
+.trang-thai-don.cho_tra_loi {
+  background: #fff4d6;
+  color: #8a6100;
+}
+
 /* Form xin off ở màn hình quầy */
 .xin-off {
   text-align: left;
@@ -453,13 +399,7 @@ a.nut {
   color: #2e7d32;
 }
 
-/* ---------- Màn hình quầy trên điện thoại ---------- */
 /* Cột phải của mỗi dòng (trạng thái + nút) nằm trên một hàng, không bị đẩy xuống */
-.lich-quay li {
-  gap: 8px;
-  align-items: center;
-}
-
 .lich-quay li > span:last-child {
   display: flex;
   align-items: center;

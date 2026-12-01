@@ -7,3 +7,9 @@ __pycache__/
 
 # File hồ sơ nhân viên (ảnh CCCD, hợp đồng): dữ liệu cá nhân, không commit
 backend/uploads/
+
+# Playwright: cookie đăng nhập, kết quả chạy test, ảnh mốc (dữ liệu đổi theo ngày, chụp lại trước mỗi lần sửa CSS)
+frontend/e2e/.cookie.json
+frontend/test-results/
+frontend/playwright-report/
+frontend/e2e/*-snapshots/

@@ -1,0 +1,26 @@
+/* Design tokens: biến màu, bo góc dùng chung cho cả app */
+
+:root {
+  --nen: #f7f8f0; /* nền chính: be sáng */
+  --nen-sidebar: #3a506b; /* sidebar: xanh navy (nút bấm #2) */
+  --nen-sidebar-kinh: rgba(
+    58,
+    80,
+    107,
+    0.72
+  ); /* navy đục ~72%: kính mờ, chữ trắng vẫn đọc rõ */
+  --nen-hover: #45597a; /* navy sáng hơn một chút, cho hover trong sidebar */
+  --chu-tren-nen-toi: #eef1f6; /* chữ trên sidebar navy */
+  --chu-phu-tren-nen-toi: #b9c3d2;
+  --card: #ffffff;
+  --chu: #355872; /* chữ chính trên nền sáng */
+  --chu-phu: #6b7e90;
+  --vien: #e3e7e1;
+  --nhan: #5bc0be; /* nút bấm chính: xanh ngọc */
+  --nhan-dam: #46a9a7;
+  --nhan-2: #3a506b; /* nút bấm phụ: xanh navy */
+  --nhan-2-dam: #2e4057;
+  --do: #dc2626;
+  --xanh: #16a34a;
+  --bo-goc: 12px;
+}

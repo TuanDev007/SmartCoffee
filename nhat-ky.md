@@ -1148,3 +1148,27 @@ Câu hỏi gợi ý để tự trả lời:
 
 ### Còn chưa hiểu
 - ...
+
+## 02/12/2026 (dọn CSS dùng chung + kiểm thử giao diện bằng Playwright)
+### Đã làm
+- Commit `589fcfe`: menu điện thoại, tách component + Card, tách index.css (các mục 30/11–01/12 ở trên).
+- Audit CSS (chỉ đọc), rồi theo kế hoạch đã duyệt (B0–B3):
+  - Cài `@playwright/test` (devDependency) + trình duyệt Chromium. Thêm `frontend/playwright.config.js`, `frontend/e2e/dang-nhap.setup.js` (đăng nhập tài khoản demo), `frontend/e2e/giao-dien.spec.js`: chụp 20 trạng thái (các trang, hộp thoại, menu, hover nút / dòng bảng, focus ô nhập, focus bàn phím) ở khổ 1024px và 375px.
+  - Tách `src/index.css` thành `src/styles/tokens.css` (biến màu), `reset.css`, `global.css`; `main.jsx` nạp 3 file theo đúng thứ tự cũ. Không đổi giá trị nào.
+  - Gộp 2 khối `.modal` trùng và 2 khối `.lich-quay li` trùng thành 1.
+  - Chuyển `.nhan-tt.nghi` (từ `NhanVien.css`) và `.trang-thai-don.cho_tra_loi` (từ `DoiCa.css`, file này bỏ luôn vì hết nội dung) về `global.css` cạnh class gốc.
+- Kiểm tra: `vite build` đạt; 41/41 ảnh khớp ảnh mốc chụp trước khi sửa.
+  - Lỗi gặp: ảnh "Kiểm tra lịch" lệch 73 điểm ảnh. Chạy lại với CSS cũ cũng lệch y vậy -> do số giờ làm đổi theo thời gian, không phải do CSS. Chụp lại mốc bằng CSS cũ rồi so CSS mới: khớp.
+- `.gitignore`: bỏ qua cookie đăng nhập, kết quả test và ảnh mốc (ảnh chứa dữ liệu giả, đổi theo ngày).
+- `AGENTS.md`: cập nhật cây thư mục, quy ước CSS, lệnh chạy Playwright.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. "Visual regression test" so sánh cái gì, và vì sao phải chụp ảnh mốc TRƯỚC khi sửa CSS?
+2. Vì sao test chụp ảnh có thể đỏ dù CSS không đổi (vd đồng hồ, số giờ làm)? Làm sao phân biệt lỗi thật với lệch do dữ liệu?
+3. Design token (`--nhan`, `--bo-goc`...) khác gì so với viết thẳng mã màu `#5bc0be` ở nhiều nơi?
+
+- ...
+
+### Còn chưa hiểu
+- ...

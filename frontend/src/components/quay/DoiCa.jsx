@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { dungNutQuay, goiQuay } from "./tienIch.js";
-import "./DoiCa.css";
 
 export const TRANG_THAI_DOI_CA = {
   cho_tra_loi: "Chờ trả lời",
