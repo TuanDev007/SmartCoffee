@@ -19,7 +19,7 @@ Agent (Claude Code, Codex...) đọc mục này trước; mỗi lần xong việ
 - Chấm công nhiều ca liền nhau + xác nhận giờ Ra đã làm 02/12/2026, chưa commit. 02/12/2026: đã chạy `core.db` trên database thật (người dùng cho phép), đã thêm 4 cột xác nhận; bản sao lưu trước khi chạy: `backend/cafe.backup-truoc-core-db-2026-12-02.db`. Backend đã khởi động lại. Đã có ngưỡng "Ra trễ được tự tính" trong Cài đặt (mặc định 0 = tắt): chủ quán đặt vd 15 phút thì 104/168 lượt ra trễ tháng 11 không còn chờ xác nhận. Card "Xác nhận giờ làm thêm" làm 02/12/2026, chưa commit; backend cổng 8000 cần khởi động lại mới có code mới.
 - Ca thiếu check in-out / Lịch sử ca / Moki `ca_chua_vao` đã làm 02/12/2026, chưa commit. Backend đang chạy ở cổng 8000 cần khởi động lại mới có code mới. Ảnh mốc Playwright cũ không còn đúng (giao diện card đã đổi), cần chụp lại.
 
-- Quyết định PM R-01..R-06, R-08 + nhắc công tồn cuối tháng: đã làm 02/12/2026, chưa commit. **Database thật cần cập nhật** (bảng `lich_su_nguong`, cột `nhan_vien.ngay_lam_cuoi`): người dùng sao lưu `cafe.db` rồi tự chạy `.venv\Scripts\python -m core.db` trong thư mục `backend`; agent không chạy. Chưa chạy thì app vẫn đọc được, nhưng đổi ngưỡng ra trễ và cho nghỉ việc báo "Database cần cập nhật". Backend cổng 8000 cần khởi động lại.
+- Quyết định PM R-01..R-06, R-08 + nhắc công tồn cuối tháng: đã làm và đã commit `576d8c5` (02/12/2026, chưa push). Đã chạy `core.db` trên database thật (người dùng cho phép), bản sao lưu trước khi chạy: `backend/cafe.backup-truoc-migration-r06-2026-12-02.db`. Backend cổng 8000 đã khởi động lại.
 
 **Kiểm tra trước khi sửa:**
 - Backend: 173 test (pytest), chạy trong thư mục `backend`: `.venv\Scripts\python -m pytest` (cài lần đầu: `.venv\Scripts\python -m pip install -r requirements-dev.txt`).
@@ -1430,6 +1430,20 @@ Câu hỏi gợi ý để tự trả lời:
 Câu hỏi gợi ý để tự trả lời:
 1. Vì sao lượt Vào 31/12, Ra 01/01 lại tính là thuộc tháng 01 khi xét người đã nghỉ, nhưng lương vẫn có 2 giờ ở tháng 12?
 2. `COALESCE(gio_ra, gio_vao)` trong câu SQL làm gì với lượt chưa có giờ Ra?
+
+### Còn chưa hiểu
+- ...
+
+## 02/12/2026 (migration database thật + commit)
+### Đã làm
+- Người dùng cho phép: sao lưu `backend/cafe.db` thành `backend/cafe.backup-truoc-migration-r06-2026-12-02.db` (nội dung giống bản gốc), rồi chạy `.venv\Scripts\python -m core.db`. Có bảng `lich_su_nguong` (0 dòng, ngưỡng ra trễ vẫn 0) và cột `nhan_vien.ngay_lam_cuoi` (đang trống). Dữ liệu cũ giữ nguyên: 171 ca làm, 216 ca lịch, 3 lịch sử sửa; `cai_dat` chỉ thêm dòng `phut_mien_xac_nhan_ra = 0`.
+- `.venv\Scripts\python -m pytest`: 173 đạt; `npx vite build` được. Khởi động lại backend cổng 8000.
+- Commit `576d8c5` (45 file, không có file `*.db`, `.venv`, `node_modules`, bí mật). Chưa push. `backend/main.py` chỉ khác ký tự xuống dòng nên không vào commit.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao phải sao lưu database trước khi chạy migration?
+2. `ALTER TABLE ... ADD COLUMN` giữ dữ liệu cũ thế nào?
 
 ### Còn chưa hiểu
 - ...
