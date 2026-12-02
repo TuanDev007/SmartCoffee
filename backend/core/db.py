@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS nhan_vien (
     pin_hash TEXT NOT NULL,
     trang_thai TEXT NOT NULL CHECK (trang_thai IN ('dang_lam', 'nghi')),
     ngay_vao TEXT NOT NULL,
+    ngay_lam_cuoi TEXT,  -- "YYYY-MM-DD", chủ quán nhập khi cho nghỉ việc; NULL khi đang làm
     -- Thông tin hồ sơ, được để trống; đủ hết thì hồ sơ "Hoàn thành" (xem ho_so.py)
     so_cccd TEXT NOT NULL DEFAULT '',
     dia_chi TEXT NOT NULL DEFAULT '',
@@ -68,7 +69,13 @@ CREATE TABLE IF NOT EXISTS ca_lam (
     gio_vao TEXT NOT NULL,
     gio_ra TEXT,
     nguon TEXT NOT NULL CHECK (nguon IN ('pin', 'sua_tay', 'file', 'may')),
-    trang_thai TEXT NOT NULL DEFAULT 'hop_le' CHECK (trang_thai IN ('hop_le', 'da_huy'))
+    trang_thai TEXT NOT NULL DEFAULT 'hop_le' CHECK (trang_thai IN ('hop_le', 'da_huy')),
+    -- Xác nhận giờ Ra vượt ca lịch / phủ qua khoảng nghỉ: lưu đúng giờ Ra đã được xác nhận;
+    -- giờ Ra đổi khác giá trị này thì coi như chưa xác nhận
+    ra_xac_nhan TEXT,
+    nguoi_xac_nhan_ra TEXT,
+    thoi_diem_xac_nhan_ra TEXT,
+    ly_do_xac_nhan_ra TEXT
 );
 
 CREATE TABLE IF NOT EXISTS lich_su_sua (
@@ -150,12 +157,22 @@ INSERT OR IGNORE INTO cai_dat (khoa, gia_tri) VALUES
     ('phu_cap_dem', 30),  -- % phụ cấp giờ làm 22h–6h, sàn 30% theo Điều 98 BLLĐ 2019
     ('phut_vao_som', 15),  -- được bấm Vào ca sớm tối đa bao nhiêu phút trước giờ ca
     ('gio_qua_han_ra_ca', 4),  -- hết ca quá bao nhiêu giờ mà chưa Ra ca thì coi là quên Ra ca
+    ('phut_mien_xac_nhan_ra', 0),  -- ra trễ trong bấy nhiêu phút đầu thì tự tính, không cần xác nhận; 0 = tắt
     ('pin_sai_lien_tiep', 0),  -- màn hình quầy: số lần sai PIN liên tiếp
     ('pin_khoa_den', 0),  -- màn hình quầy: khóa tới thời điểm này (timestamp giây), 0 = không khóa
     ('ngay_bao_het_han_may', 30),  -- báo chủ quán trước bao nhiêu ngày khi máy quầy sắp hết hạn
     ('email_canh_bao', ''),  -- email nhận cảnh báo (SQLite cho phép lưu chữ trong cột INTEGER)
     ('so_ngay_off_thang', 2),  -- mỗi tháng nhân viên được xin off tối đa bao nhiêu ngày
     ('ngay_bao_truoc_off', 3);  -- phải xin off trước ít nhất bao nhiêu ngày
+
+-- Lịch sử giá trị ngưỡng (hiện chỉ có phut_mien_xac_nhan_ra): mỗi lần đổi giá trị thêm 1 dòng, không sửa / xóa.
+-- Mỗi lượt chấm công dùng giá trị có hiệu lực tại giờ Vào của nó, nên đổi ngưỡng không làm đổi lương lượt cũ.
+CREATE TABLE IF NOT EXISTS lich_su_nguong (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    khoa TEXT NOT NULL,
+    gia_tri INTEGER NOT NULL,
+    hieu_luc_tu TEXT NOT NULL  -- thời điểm lưu (ISO, giờ Việt Nam)
+);
 
 -- Đơn xin off của nhân viên (gửi ở màn hình quầy, chủ quán duyệt ở trang Xếp ca)
 CREATE TABLE IF NOT EXISTS don_off (
@@ -226,6 +243,11 @@ COT_THEM_SAU = [
     ("thong_bao", "loai", "TEXT"),
     ("don_off", "ca_da_go_id", "TEXT"),
     ("tin_nhan_ai", "hoi_lai", "INTEGER NOT NULL DEFAULT 0"),
+    ("ca_lam", "ra_xac_nhan", "TEXT"),
+    ("ca_lam", "nguoi_xac_nhan_ra", "TEXT"),
+    ("ca_lam", "thoi_diem_xac_nhan_ra", "TEXT"),
+    ("ca_lam", "ly_do_xac_nhan_ra", "TEXT"),
+    ("nhan_vien", "ngay_lam_cuoi", "TEXT"),
 ]
 
 

@@ -1,5 +1,5 @@
 r"""
-Tự kiểm tra phần hồ sơ nhân viên (ho_so.py). Chạy (trong thư mục backend): .venv\Scripts\python -m tests.test_ho_so
+Tự kiểm tra phần hồ sơ nhân viên (ho_so.py). Chạy (trong thư mục backend): .venv\Scripts\python -m pytest tests\test_ho_so.py  (hoặc: .venv\Scripts\python -m tests.test_ho_so)
 """
 
 from datetime import datetime

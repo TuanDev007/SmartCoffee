@@ -17,7 +17,7 @@ from datetime import datetime, timedelta
 
 from services.auth import verify_value
 from services.bao_mat import tao_thong_bao
-from models.lich import ca_khop, khoang_ca
+from models.lich import ca_khop, chuoi_ca_lien, khoang_ca
 
 SO_LAN_SAI_TOI_DA = 5
 PHUT_KHOA = 5
@@ -113,7 +113,8 @@ def ca_vao_duoc(lich_nv: list, ca_mau: dict, bay_gio: datetime, phut_som: int):
 
 
 def ca_dang_mo(cham_cong_mo: list, lich_nv: list, ca_mau: dict, bay_gio: datetime, gio_qua_han: int):
-    """Lần chấm công đang mở (chưa Ra ca) còn bấm Ra ca được: (chấm công, mục lịch, kết thúc ca).
+    """Lần chấm công đang mở (chưa Ra ca) còn bấm Ra ca được: (chấm công, mục lịch ca đầu, kết thúc ca cuối chuỗi).
+    lich_nv nên gồm cả ngày mai, để ca qua đêm nối được với ca sáng hôm sau.
     None nếu không có, hoặc ca mới nhất đã quá giờ kết thúc + gio_qua_han (coi là quên Ra ca),
     hoặc không khớp ca nào trong lịch (dữ liệu cũ)."""
     if not cham_cong_mo:
@@ -122,10 +123,13 @@ def ca_dang_mo(cham_cong_mo: list, lich_nv: list, ca_mau: dict, bay_gio: datetim
     khop = ca_khop(c, lich_nv, ca_mau)
     if khop is None:
         return None
-    muc, _, ket_thuc = khop
-    if bay_gio > ket_thuc + timedelta(hours=gio_qua_han):
+    muc = khop[0]
+    # Làm liền nhiều ca (vd 06–12 + 12–18, hay Khuya 22–06 + Sáng 06–12 hôm sau) bằng một lần Vào:
+    # Ra ca được tới hết ca liền cuối + gio_qua_han; hỏi "ra sớm" theo giờ hết ca cuối của chuỗi.
+    het_chuoi = chuoi_ca_lien(khop, lich_nv, ca_mau)[-1][2]
+    if bay_gio > het_chuoi + timedelta(hours=gio_qua_han):
         return None
-    return c, muc, ket_thuc
+    return c, muc, het_chuoi
 
 
 # ---------- Máy quầy (chỉ máy đã được chủ quán kích hoạt mới chấm công được) ----------

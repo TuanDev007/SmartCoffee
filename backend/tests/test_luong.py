@@ -1,5 +1,5 @@
 r"""
-Tự kiểm tra tính lương (luong.py). Chạy (trong thư mục backend): .venv\Scripts\python -m tests.test_luong
+Tự kiểm tra tính lương (luong.py). Chạy (trong thư mục backend): .venv\Scripts\python -m pytest tests\test_luong.py  (hoặc: .venv\Scripts\python -m tests.test_luong)
 Không đụng tới database thật: dữ liệu nhỏ dựng trong code, phần đọc DB dùng DB tạm trong RAM.
 """
 
@@ -52,14 +52,82 @@ def test_hai_nhan_vien_khop_tinh_tay():
     assert d[1]["ma_nv"] == "NV01" and d[1]["gio_dem"] == 0 and d[1]["phu_cap_dem"] == 0
 
 
-def test_den_som_khong_tinh_ve_tre_van_tinh():
+def test_den_som_khong_tinh_ve_tre_chi_tinh_khi_xac_nhan():
     lich = [xep(1, "2026-11-02", SANG), xep(1, "2026-11-03", SANG)]
     cham_cong = [ca(1, "2026-11-02", "05:50", "2026-11-02", "12:30"),  # sớm 10 phút, ra trễ 30 phút
                  ca(1, "2026-11-03", "06:20", "2026-11-03", "12:00")]  # vào trễ 20 phút
     _, d = tinh(lich, cham_cong)
-    # 06:00-12:30 = 6,5 giờ; 06:20-12:00 = 5 giờ 40 phút
+    # Giờ Ra 12:30 chưa xác nhận: 06:00-12:00 = 6 giờ; 06:20-12:00 = 5 giờ 40 phút
+    assert d[1]["gio_cong"] == round(6 + 340 / 60, 2)
+    cham_cong[0]["ra_da_xac_nhan"] = True  # đã xác nhận: 06:00-12:30 = 6,5 giờ
+    _, d = tinh(lich, cham_cong)
     assert d[1]["gio_cong"] == round(6.5 + 340 / 60, 2)
     assert d[1]["gio_dem"] == 0  # 10 phút trước 6:00 bị cắt nên không có phụ cấp đêm
+
+
+TOI = {"ten": "Tối", "gio_bat_dau": "18:00", "gio_ket_thuc": "22:00"}
+
+
+def test_th1_hai_ca_lien_nhau_mot_luot_cham_tinh_ca_hai_khong_trung():
+    """Ca 06–12 + 12–18, chấm 06:00–18:00: xác nhận cả 2 ca, 12 giờ, không tính trùng, không chờ xác nhận."""
+    lich = [xep(1, "2026-11-02", SANG), xep(1, "2026-11-02", CHIEU)]
+    _, d = tinh(lich, [ca(1, "2026-11-02", "06:00", "2026-11-02", "18:00")])
+    assert (d[1]["so_ca"], d[1]["gio_cong"], d[1]["so_tien"], d[1]["thieu_ra_ca"]) == (2, 12, 12 * 20000, 0)
+
+
+def test_th2_khoang_nghi_giua_ca_khong_tu_duyet():
+    """Ca 06–12 + 18–22, chấm 06:00–22:00: chưa xác nhận thì chỉ ca 06–12 (6 giờ, 1 ca), 12–18 không tính.
+    Đã xác nhận giờ Ra: nhận cả 2 ca nhưng chỉ giờ trong ca (6 + 4 = 10 giờ), khoảng nghỉ 12–18 vẫn không tính."""
+    ca_mau = {**CA, 4: TOI}
+    lich = [xep(1, "2026-11-02", SANG), xep(1, "2026-11-02", 4)]
+    luot = ca(1, "2026-11-02", "06:00", "2026-11-02", "22:00")
+    d = {x["id"]: x for x in tinh_bang_luong(NV, ca_mau, lich, [luot], GIA, 30, {}, TU, DEN)["nhan_vien"]}
+    assert (d[1]["so_ca"], d[1]["gio_cong"]) == (1, 6)
+    luot["ra_da_xac_nhan"] = True
+    d = {x["id"]: x for x in tinh_bang_luong(NV, ca_mau, lich, [luot], GIA, 30, {}, TU, DEN)["nhan_vien"]}
+    assert (d[1]["so_ca"], d[1]["gio_cong"], d[1]["so_tien"], d[1]["gio_dem"]) == (2, 10, 10 * 20000, 0)
+
+
+def test_th3_ra_vuot_ca_cuoi_chua_xac_nhan_chua_tinh():
+    """Ca 06–12 + 12–18, chấm 06:00–18:15: nhận 2 ca; 15 phút vượt chỉ tính sau khi xác nhận."""
+    lich = [xep(1, "2026-11-02", SANG), xep(1, "2026-11-02", CHIEU)]
+    luot = ca(1, "2026-11-02", "06:00", "2026-11-02", "18:15")
+    _, d = tinh(lich, [luot])
+    assert (d[1]["so_ca"], d[1]["gio_cong"], d[1]["so_tien"]) == (2, 12, 12 * 20000)
+    luot["ra_da_xac_nhan"] = True
+    _, d = tinh(lich, [luot])
+    assert (d[1]["so_ca"], d[1]["gio_cong"], d[1]["so_tien"]) == (2, 12.25, 12.25 * 20000)
+
+
+def test_ra_trong_khoang_nghi_06_14_cho_xac_nhan_lam_them():
+    """Ca 06–12 + 18–22, chấm 06:00–14:00. Trước xác nhận: 6 giờ, 1 ca (12–14 chờ).
+    Xác nhận 12–14 là làm thêm: 8 giờ, vẫn 1 ca (ca 18–22 chưa được tính vì giờ Ra trước 18:00)."""
+    ca_mau = {**CA, 4: TOI}
+    lich = [xep(1, "2026-11-02", SANG), xep(1, "2026-11-02", 4)]
+    luot = ca(1, "2026-11-02", "06:00", "2026-11-02", "14:00")
+    d = {x["id"]: x for x in tinh_bang_luong(NV, ca_mau, lich, [luot], GIA, 30, {}, TU, DEN)["nhan_vien"]}
+    assert (d[1]["so_ca"], d[1]["gio_cong"], d[1]["so_tien"]) == (1, 6, 6 * 20000)
+    luot["ra_da_xac_nhan"] = True
+    d = {x["id"]: x for x in tinh_bang_luong(NV, ca_mau, lich, [luot], GIA, 30, {}, TU, DEN)["nhan_vien"]}
+    assert (d[1]["so_ca"], d[1]["gio_cong"], d[1]["so_tien"]) == (1, 8, 8 * 20000)
+
+
+def test_ra_giua_ca_lien_sau_van_khop_hai_ca_ve_som():
+    """Ca 06–12 + 12–18, chấm 06:00–15:00: khớp cả 2 ca (ca sau về sớm), 9 giờ, không chờ xác nhận."""
+    lich = [xep(1, "2026-11-02", SANG), xep(1, "2026-11-02", CHIEU)]
+    _, d = tinh(lich, [ca(1, "2026-11-02", "06:00", "2026-11-02", "15:00")])
+    assert (d[1]["so_ca"], d[1]["gio_cong"]) == (2, 9)
+
+
+def test_ca_khuya_ra_tre_cho_xac_nhan_phu_cap_dem_tinh_phan_duoc_duyet():
+    """Ca qua đêm 22–06, ra 06:30: chưa xác nhận chỉ tính 8 giờ đêm; xác nhận thì thêm 30 phút (ngoài khung đêm)."""
+    lich = [xep(1, "2026-11-02", KHUYA)]
+    luot = ca(1, "2026-11-02", "22:00", "2026-11-03", "06:30")
+    _, d = tinh(lich, [luot])
+    assert (d[1]["gio_cong"], d[1]["gio_dem"]) == (8, 8)
+    luot["ra_da_xac_nhan"] = True
+    _, d = tinh(lich, [luot])
+    assert (d[1]["gio_cong"], d[1]["gio_dem"]) == (8.5, 8)
 
 
 def test_cham_cong_ngoai_lich_khong_tinh():

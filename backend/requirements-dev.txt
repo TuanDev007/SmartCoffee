@@ -1,0 +1,4 @@
+# Thư viện chỉ dùng khi phát triển / chạy test (không cần để chạy app).
+# Cài: .venv\Scripts\python -m pip install -r requirements-dev.txt
+-r requirements.txt
+pytest

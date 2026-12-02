@@ -52,7 +52,9 @@ smart-cafe-mini/
 │  ├─ services/      # auth.py, bao_mat.py (đăng nhập, mã hóa, chặn đoán mật khẩu)
 │  │  └─ ai/         # trợ lý Moki: ket_noi_llm.py, cong_cu_ai.py, tro_ly_ai.py
 │  ├─ core/          # db.py (bảng, kết nối cafe.db), phu_thuoc.py (dùng chung cho controller)
-│  └─ tests/         # test_*.py, chạy trong thư mục backend: .venv\Scripts\python -m tests.test_lich
+│  ├─ tests/         # test_*.py (pytest); conftest.py trỏ DB và uploads/ sang thư mục tạm
+│  ├─ pytest.ini     # pytest tìm test trong tests/, import được core, models...
+│  └─ requirements-dev.txt  # thư viện chỉ dùng khi phát triển (pytest), không cần để chạy app
 └─ frontend/         # React + Vite (View của MVC)
    ├─ e2e/          # Playwright: chụp ảnh giao diện để so trước/sau khi sửa CSS
    └─ src/
@@ -69,6 +71,11 @@ smart-cafe-mini/
 - Sửa CSS: trước khi sửa chụp ảnh mốc, sửa xong so lại (chạy sẵn backend + `npm run dev`, trong thư mục frontend):
   `npx playwright test --update-snapshots` (ảnh mốc) rồi `npx playwright test` (so); ảnh lệch xem bằng `npx playwright show-report`.
 - Backend chia theo mô hình MVC: logic và SQL để trong `models/`, route để trong `controllers/`; controller không viết logic nghiệp vụ dài, chỉ gọi model.
+- Test backend (PowerShell, trong thư mục `backend`):
+  - Cài lần đầu: `.venv\Scripts\python -m pip install -r requirements-dev.txt`
+  - Chạy hết: `.venv\Scripts\python -m pytest`; một file: `.venv\Scripts\python -m pytest tests\test_luong.py`
+  - Kiểu cũ vẫn chạy được: `.venv\Scripts\python -m tests.test_luong`
+  - Test không được đụng `cafe.db` hay `uploads/`: dùng `sqlite3.connect(":memory:")` hoặc `tmp_path`.
 - Backend dùng môi trường ảo riêng: `backend/.venv`. Người dùng chạy tay thì dùng `.venv\Scripts\activate`.
 - Agent không dùng `activate` (mỗi lệnh agent chạy là một phiên riêng); gọi thẳng `backend\.venv\Scripts\python`.
 - Claude Code: khi dựng khung, tạo `.claude/launch.json` khai báo lệnh chạy backend và frontend để tự mở trang kiểm tra.

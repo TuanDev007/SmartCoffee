@@ -1,5 +1,5 @@
 r"""
-Tự kiểm tra logic kiểm tra lịch (lich.py). Chạy (trong thư mục backend): .venv\Scripts\python -m tests.test_lich
+Tự kiểm tra logic kiểm tra lịch (lich.py). Chạy (trong thư mục backend): .venv\Scripts\python -m pytest tests\test_lich.py  (hoặc: .venv\Scripts\python -m tests.test_lich)
 Không đụng tới database: tự dựng dữ liệu nhỏ trong code.
 """
 
@@ -7,7 +7,7 @@ import sqlite3
 from datetime import datetime
 
 from core.db import SCHEMA
-from models.lich import VN_TZ, chia_theo_ngay, dem_di_tre, gio_cong_khoang, khoang_ca, kiem_tra_lich, so_gio_ca, thoi_diem, tinh_gio_cong
+from models.lich import VN_TZ, cac_ca_khop, chia_theo_ngay, phut_cho_xac_nhan_ra, dem_di_tre, gio_cong_khoang, khoang_ca, kiem_tra_lich, so_gio_ca, thoi_diem, tinh_gio_cong
 
 TUAN = ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29"]
 NGUONG = {"lech_gio_tuan": 8, "gio_toi_da_ngay": 8, "phut_tre_cho_phep": 10}
@@ -107,6 +107,145 @@ def test_dem_di_tre_khop_kiem_tra_lich():
     assert len(chay(lich, cham_cong)["di_tre"]) == 2
 
 
+def test_hai_ca_mot_ngay_lan_vao_chua_ra_chi_thuoc_mot_ca():
+    """F-01: Minh có ca Sáng và Chiều cùng ngày, Vào Sáng quên Ra, Chiều không bấm gì.
+    Lần chấm công chỉ thuộc ca Sáng -> Sáng thiếu Ra, Chiều vắng / thiếu Vào; không cộng giờ nào."""
+    lich = [{"ngay": TUAN[0], "ca_mau_id": 1, "nhan_vien_id": 1}, {"ngay": TUAN[0], "ca_mau_id": 2, "nhan_vien_id": 1}]
+    cham_cong = [{"nhan_vien_id": 1, "gio_vao": thoi_diem(TUAN[0], "06:00"), "gio_ra": None}]
+    assert chay(lich, cham_cong)["vang"] == [{"ten": "Minh", "ngay": TUAN[0], "ca": "Chiều"}]
+    kq = tinh_gio_cong(CA, lich, cham_cong, [1], SAU_TUAN, TUAN[0], TUAN[-1])[1]
+    assert (kq["thieu_ra_ca"], kq["thieu_vao_ca"], kq["gio_da_lam"]) == (1, 1, 0)
+    # Đủ Vào/Ra cả hai ca thì không ca nào vắng, không đi trễ
+    cham_cong = [{"nhan_vien_id": 1, "gio_vao": thoi_diem(TUAN[0], "06:00"), "gio_ra": thoi_diem(TUAN[0], "11:55")},
+                 {"nhan_vien_id": 1, "gio_vao": thoi_diem(TUAN[0], "12:00"), "gio_ra": thoi_diem(TUAN[0], "18:00")}]
+    kq = chay(lich, cham_cong)
+    assert kq["vang"] == [] and kq["di_tre"] == []
+    assert tinh_gio_cong(CA, lich, cham_cong, [1], SAU_TUAN, TUAN[0], TUAN[-1])[1]["thieu_vao_ca"] == 0
+
+
+def test_mot_luot_hai_ca_lien_nhau_khong_vang_khong_cho_xac_nhan():
+    """TH1: Sáng 06–12 + Chiều 12–18, chấm 06:00–18:00: cả 2 ca có công, không vắng, 12 giờ, không phút chờ."""
+    lich = [{"ngay": TUAN[0], "ca_mau_id": 1, "nhan_vien_id": 1}, {"ngay": TUAN[0], "ca_mau_id": 2, "nhan_vien_id": 1}]
+    c = {"nhan_vien_id": 1, "gio_vao": thoi_diem(TUAN[0], "06:00"), "gio_ra": thoi_diem(TUAN[0], "18:00")}
+    assert [m["ca_mau_id"] for m, _, _ in cac_ca_khop(c, lich, CA)] == [1, 2]
+    assert phut_cho_xac_nhan_ra(c, lich, CA) == 0
+    kq = chay(lich, [c])
+    assert kq["vang"] == [] and kq["di_tre"] == [] and kq["ve_som"] == []
+    gio = tinh_gio_cong(CA, lich, [c], [1], SAU_TUAN, TUAN[0], TUAN[-1])[1]
+    assert (gio["gio_da_lam"], gio["thieu_vao_ca"], gio["thieu_ra_ca"]) == (12, 0, 0)
+    c["gio_ra"] = thoi_diem(TUAN[0], "18:15")  # TH3: vượt 15 phút -> chờ xác nhận, chưa tính
+    assert phut_cho_xac_nhan_ra(c, lich, CA) == 15
+    assert tinh_gio_cong(CA, lich, [c], [1], SAU_TUAN, TUAN[0], TUAN[-1])[1]["gio_da_lam"] == 12
+
+
+def test_mot_luot_phu_khoang_nghi_can_xac_nhan():
+    """TH2: Sáng 06–12 + Tối 18–22, chấm 06:00–22:00. Chưa xác nhận: chỉ ca Sáng, ca Tối vắng / thiếu Vào,
+    600 phút (12:00–22:00) chờ xác nhận. Đã xác nhận: nhận cả 2 ca, chỉ tính giờ trong ca (10 giờ)."""
+    ca_mau = {**CA, 4: {"ten": "Tối", "gio_bat_dau": "18:00", "gio_ket_thuc": "22:00", "can_pha_che": 0,
+                        "can_phuc_vu": 0, "can_thu_ngan": 0}}
+    lich = [{"ngay": TUAN[0], "ca_mau_id": 1, "nhan_vien_id": 1}, {"ngay": TUAN[0], "ca_mau_id": 4, "nhan_vien_id": 1}]
+    c = {"nhan_vien_id": 1, "gio_vao": thoi_diem(TUAN[0], "06:00"), "gio_ra": thoi_diem(TUAN[0], "22:00")}
+    assert [m["ca_mau_id"] for m, _, _ in cac_ca_khop(c, lich, ca_mau)] == [1]
+    assert phut_cho_xac_nhan_ra(c, lich, ca_mau) == 600
+    kq = kiem_tra_lich(TUAN, ca_mau, lich, NV, [c], GIA, NGUONG, SAU_TUAN)
+    assert kq["vang"] == [{"ten": "Minh", "ngay": TUAN[0], "ca": "Tối"}]
+    gio = tinh_gio_cong(ca_mau, lich, [c], [1], SAU_TUAN, TUAN[0], TUAN[-1])[1]
+    assert (gio["gio_da_lam"], gio["thieu_vao_ca"]) == (6, 1)
+    c["ra_da_xac_nhan"] = True
+    assert [m["ca_mau_id"] for m, _, _ in cac_ca_khop(c, lich, ca_mau)] == [1, 4]
+    assert kiem_tra_lich(TUAN, ca_mau, lich, NV, [c], GIA, NGUONG, SAU_TUAN)["vang"] == []
+    gio = tinh_gio_cong(ca_mau, lich, [c], [1], SAU_TUAN, TUAN[0], TUAN[-1])[1]
+    assert (gio["gio_da_lam"], gio["thieu_vao_ca"]) == (10, 0)
+
+
+def test_ra_trong_khoang_nghi_06_14_ca_sau_van_vang():
+    """Ca 06–12 + 18–22, chấm 06:00–14:00: 120 phút chờ xác nhận; trước và sau xác nhận ca Tối vẫn vắng / thiếu Vào."""
+    ca_mau = {**CA, 4: {"ten": "Tối", "gio_bat_dau": "18:00", "gio_ket_thuc": "22:00", "can_pha_che": 0,
+                        "can_phuc_vu": 0, "can_thu_ngan": 0}}
+    lich = [{"ngay": TUAN[0], "ca_mau_id": 1, "nhan_vien_id": 1}, {"ngay": TUAN[0], "ca_mau_id": 4, "nhan_vien_id": 1}]
+    c = {"nhan_vien_id": 1, "gio_vao": thoi_diem(TUAN[0], "06:00"), "gio_ra": thoi_diem(TUAN[0], "14:00")}
+    assert phut_cho_xac_nhan_ra(c, lich, ca_mau) == 120
+    for da_xac_nhan, gio in ((False, 6), (True, 8)):
+        c["ra_da_xac_nhan"] = da_xac_nhan
+        assert [m["ca_mau_id"] for m, _, _ in cac_ca_khop(c, lich, ca_mau)] == [1]
+        assert kiem_tra_lich(TUAN, ca_mau, lich, NV, [c], GIA, NGUONG, SAU_TUAN)["vang"] == [
+            {"ten": "Minh", "ngay": TUAN[0], "ca": "Tối"}]
+        kq = tinh_gio_cong(ca_mau, lich, [c], [1], SAU_TUAN, TUAN[0], TUAN[-1])[1]
+        assert (kq["gio_da_lam"], kq["thieu_vao_ca"]) == (gio, 1)
+
+
+def test_ra_giua_ca_lien_sau_06_15_khop_hai_ca_ve_som_khong_cho_xac_nhan():
+    """Ca 06–12 + 12–18 liền nhau, chấm 06:00–15:00: khớp 2 ca, 9 giờ, ca Chiều ghi về sớm, không cần xác nhận."""
+    lich = [{"ngay": TUAN[0], "ca_mau_id": 1, "nhan_vien_id": 1}, {"ngay": TUAN[0], "ca_mau_id": 2, "nhan_vien_id": 1}]
+    c = {"nhan_vien_id": 1, "gio_vao": thoi_diem(TUAN[0], "06:00"), "gio_ra": thoi_diem(TUAN[0], "15:00")}
+    assert [m["ca_mau_id"] for m, _, _ in cac_ca_khop(c, lich, CA)] == [1, 2]
+    assert phut_cho_xac_nhan_ra(c, lich, CA) == 0
+    kq = chay(lich, [c])
+    assert kq["vang"] == [] and kq["ve_som"] == [{"ten": "Minh", "ngay": TUAN[0], "ca": "Chiều", "so_phut": 180}]
+    assert tinh_gio_cong(CA, lich, [c], [1], SAU_TUAN, TUAN[0], TUAN[-1])[1]["gio_da_lam"] == 9
+
+
+def gio_mien(lich, c, ca_mau=CA):
+    return tinh_gio_cong(ca_mau, lich, [c], [1], SAU_TUAN, TUAN[0], TUAN[-1])[1]["gio_da_lam"]
+
+
+def test_nguong_mien_ra_tre_trong_nguong_tu_tinh():
+    """Ngưỡng 18 phút, ca Sáng 06–12, Ra 12:12: tự tính 12 phút, không cần xác nhận. Ngưỡng 0: như cũ, chờ 12 phút."""
+    lich = [{"ngay": TUAN[0], "ca_mau_id": 1, "nhan_vien_id": 1}]
+    c = {"nhan_vien_id": 1, "gio_vao": thoi_diem(TUAN[0], "06:00"), "gio_ra": thoi_diem(TUAN[0], "12:12"),
+         "phut_mien_ra": 18}
+    assert phut_cho_xac_nhan_ra(c, lich, CA) == 0
+    assert gio_mien(lich, c) == 6.2
+    c["phut_mien_ra"] = 0
+    assert phut_cho_xac_nhan_ra(c, lich, CA) == 12
+    assert gio_mien(lich, c) == 6
+
+
+def test_nguong_mien_ra_tre_vuot_nguong_chi_phan_vuot_cho():
+    """Ngưỡng 18 phút, Ra 12:42 (trễ 42 phút): trước xác nhận tính 18 phút, chờ 24 phút; sau xác nhận tính đủ 42 phút."""
+    lich = [{"ngay": TUAN[0], "ca_mau_id": 1, "nhan_vien_id": 1}]
+    c = {"nhan_vien_id": 1, "gio_vao": thoi_diem(TUAN[0], "06:00"), "gio_ra": thoi_diem(TUAN[0], "12:42"),
+         "phut_mien_ra": 18}
+    assert phut_cho_xac_nhan_ra(c, lich, CA) == 24
+    assert gio_mien(lich, c) == 6.3
+    c["ra_da_xac_nhan"] = True
+    assert gio_mien(lich, c) == 6.7
+
+
+def test_nguong_mien_ra_trong_khoang_nghi():
+    """Ca 06–12 + 18–22, ngưỡng 18 phút. Ra 12:12: miễn hết. Ra 14:00: tính 18 phút, chờ 102 phút, ca Tối vẫn vắng;
+    xác nhận xong tính đủ 8 giờ."""
+    ca_mau = {**CA, 4: {"ten": "Tối", "gio_bat_dau": "18:00", "gio_ket_thuc": "22:00", "can_pha_che": 0,
+                        "can_phuc_vu": 0, "can_thu_ngan": 0}}
+    lich = [{"ngay": TUAN[0], "ca_mau_id": 1, "nhan_vien_id": 1}, {"ngay": TUAN[0], "ca_mau_id": 4, "nhan_vien_id": 1}]
+    c = {"nhan_vien_id": 1, "gio_vao": thoi_diem(TUAN[0], "06:00"), "gio_ra": thoi_diem(TUAN[0], "12:12"),
+         "phut_mien_ra": 18}
+    assert (phut_cho_xac_nhan_ra(c, lich, ca_mau), gio_mien(lich, c, ca_mau)) == (0, 6.2)
+    c["gio_ra"] = thoi_diem(TUAN[0], "14:00")
+    assert (phut_cho_xac_nhan_ra(c, lich, ca_mau), gio_mien(lich, c, ca_mau)) == (102, 6.3)
+    assert kiem_tra_lich(TUAN, ca_mau, lich, NV, [c], GIA, NGUONG, SAU_TUAN)["vang"] == [
+        {"ten": "Minh", "ngay": TUAN[0], "ca": "Tối"}]
+    c["ra_da_xac_nhan"] = True
+    assert gio_mien(lich, c, ca_mau) == 8
+
+
+def test_nguong_mien_khong_ap_dung_khi_ra_qua_gio_bat_dau_ca_sau():
+    """Ra đã qua giờ bắt đầu ca sau khoảng nghỉ thì không miễn phút nào, khoảng nghỉ không tự tính:
+    ca 06–12 + 18–22 chấm 06–22, ngưỡng 15: chờ 600 phút, chỉ tính 6 giờ. Khoảng nghỉ ngắn (ca sau 12:10)
+    Ra 12:12 vẫn phải xác nhận dù 12 phút < ngưỡng."""
+    ca_mau = {**CA, 4: {"ten": "Tối", "gio_bat_dau": "18:00", "gio_ket_thuc": "22:00", "can_pha_che": 0,
+                        "can_phuc_vu": 0, "can_thu_ngan": 0},
+              5: {"ten": "Trưa", "gio_bat_dau": "12:10", "gio_ket_thuc": "18:00", "can_pha_che": 0,
+                  "can_phuc_vu": 0, "can_thu_ngan": 0}}
+    lich = [{"ngay": TUAN[0], "ca_mau_id": 1, "nhan_vien_id": 1}, {"ngay": TUAN[0], "ca_mau_id": 4, "nhan_vien_id": 1}]
+    c = {"nhan_vien_id": 1, "gio_vao": thoi_diem(TUAN[0], "06:00"), "gio_ra": thoi_diem(TUAN[0], "22:00"),
+         "phut_mien_ra": 15}
+    assert (phut_cho_xac_nhan_ra(c, lich, ca_mau), gio_mien(lich, c, ca_mau)) == (600, 6)
+    lich = [{"ngay": TUAN[0], "ca_mau_id": 1, "nhan_vien_id": 1}, {"ngay": TUAN[0], "ca_mau_id": 5, "nhan_vien_id": 1}]
+    c["gio_ra"] = thoi_diem(TUAN[0], "12:12")
+    assert (phut_cho_xac_nhan_ra(c, lich, ca_mau), gio_mien(lich, c, ca_mau)) == (12, 6)
+
+
 def test_ca_chua_ket_thuc_khong_tinh_vang():
     lich, _ = lich_khong_loi()
     kq = chay(lich, [], bay_gio=thoi_diem(TUAN[0], "13:00"))  # mới qua ca Sáng thứ Hai
@@ -151,11 +290,13 @@ def test_gio_cong_tinh_theo_phut_le():
 def test_gio_cong_cat_den_som_va_ngoai_lich():
     lich = [{"ngay": TUAN[0], "ca_mau_id": 1, "nhan_vien_id": 1}]
     cham_cong = [{"nhan_vien_id": 1, "gio_vao": thoi_diem(TUAN[0], "05:50"),  # sớm 10 phút: không tính
-                  "gio_ra": thoi_diem(TUAN[0], "12:15")},  # ra trễ 15 phút: vẫn tính
+                  "gio_ra": thoi_diem(TUAN[0], "12:15")},  # ra trễ 15 phút: chưa xác nhận thì chưa tính
                  {"nhan_vien_id": 1, "gio_vao": thoi_diem(TUAN[1], "06:00"),  # thứ Ba không có lịch
                   "gio_ra": thoi_diem(TUAN[1], "12:00")}]
     kq = tinh_gio_cong(CA, lich, cham_cong, [1], SAU_TUAN, TUAN[0], TUAN[-1])[1]
-    assert kq["gio_da_lam"] == 6.2 and kq["ngoai_lich"] == 1  # 6 giờ 15 phút
+    assert kq["gio_da_lam"] == 6.0 and kq["ngoai_lich"] == 1
+    cham_cong[0]["ra_da_xac_nhan"] = True  # chủ quán đã xác nhận giờ Ra 12:15
+    assert tinh_gio_cong(CA, lich, cham_cong, [1], SAU_TUAN, TUAN[0], TUAN[-1])[1]["gio_da_lam"] == 6.2  # 6 giờ 15 phút
 
 
 def test_gio_cong_bo_ca_da_huy_khi_doc_db():

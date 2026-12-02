@@ -1,5 +1,5 @@
 r"""
-Tự kiểm tra màn hình quầy (quay.py). Chạy (trong thư mục backend): .venv\Scripts\python -m tests.test_quay
+Tự kiểm tra màn hình quầy (quay.py). Chạy (trong thư mục backend): .venv\Scripts\python -m pytest tests\test_quay.py  (hoặc: .venv\Scripts\python -m tests.test_quay)
 """
 
 import sqlite3
@@ -64,6 +64,17 @@ def test_ca_mo_qua_han_coi_la_quen_ra_ca():
     assert ca_dang_mo([c], [], CA, luc("07:00"), 4) is None
 
 
+def test_lam_lien_hai_ca_ra_ca_duoc_toi_het_ca_cuoi():
+    """Vào 06:00 làm liền Sáng + Chiều: tới 17:00 (quá 12:00 + 4 giờ) vẫn Ra ca được; hết 18:00 + 4 giờ mới coi là quên.
+    Mốc "ra sớm" là hết ca cuối của chuỗi (18:00, R-02)."""
+    lich = [xep(NGAY, 1), xep(NGAY, 2)]
+    c = {"nhan_vien_id": 1, "gio_vao": luc("06:00"), "gio_ra": None}
+    kq = ca_dang_mo([c], lich, CA, luc("17:00"), 4)
+    assert kq is not None and kq[1] == lich[0] and kq[2] == luc("18:00")
+    assert ca_dang_mo([c], lich, CA, luc("21:59"), 4) is not None
+    assert ca_dang_mo([c], lich, CA, luc("22:01"), 4) is None
+
+
 def tao_db():
     conn = sqlite3.connect(":memory:")
     conn.row_factory = sqlite3.Row
@@ -117,3 +128,17 @@ if __name__ == "__main__":
     for f in cac_test:
         f()
     print(f"OK: {len(cac_test)} bài kiểm tra màn hình quầy đều đạt")
+
+
+def test_ra_som_theo_het_ca_cuoi_chuoi_qua_nua_dem():
+    """R-02: Khuya 22–06 nối Sáng 06–12 hôm sau bằng một lần Vào; bấm Ra 23:00 thì mốc "ra sớm" là 12:00 hôm sau.
+    Chuỗi 06–12 + 12–18 bấm Ra 15:00: mốc là 18:00 nên vẫn phải hỏi ra sớm."""
+    hom_sau = "2026-12-03"
+    lich = [xep(NGAY, 3), xep(hom_sau, 1)]
+    c = {"nhan_vien_id": 1, "gio_vao": luc("22:00"), "gio_ra": None}
+    kq = ca_dang_mo([c], lich, CA, luc("23:00"), 4)
+    assert kq[1] == lich[0] and kq[2] == luc("12:00", hom_sau)
+    lich = [xep(NGAY, 1), xep(NGAY, 2)]
+    c = {"nhan_vien_id": 1, "gio_vao": luc("06:00"), "gio_ra": None}
+    kq = ca_dang_mo([c], lich, CA, luc("15:00"), 4)
+    assert luc("15:00") < kq[2] == luc("18:00")

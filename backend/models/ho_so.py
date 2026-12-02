@@ -3,8 +3,9 @@ Hồ sơ nhân viên: xét hồ sơ đủ hay thiếu, kiểm tra thông tin nh�
 Phần đầu là hàm "thuần" (không đọc DB) để dễ test, xem test_ho_so.py; cuối file có ds_nhan_vien đọc DB.
 """
 
+import sqlite3
 import unicodedata
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 THU_MUC_FILE = Path(__file__).parent.parent / "uploads"
@@ -78,6 +79,44 @@ def ten_file_luu(nhan_vien_id: int, ho_ten: str, loai: str, duoi: str, luc: date
 COT_NHAN_VIEN = "id, ho_ten, sdt, vi_tri, trang_thai, ngay_vao, so_cccd, dia_chi, ngan_hang, so_tai_khoan"
 
 
+def hien_ngay(ngay: str) -> str:
+    """'2026-11-20' -> '20/11/2026'."""
+    return f"{ngay[8:10]}/{ngay[5:7]}/{ngay[:4]}"
+
+
+def kiem_tra_ngay_lam_cuoi(ngay: str | None, ngay_vao: str, ngay_ca_cuoi: str | None, hom_nay: date) -> str:
+    """Ngày làm cuối khi cho nghỉ việc: bắt buộc, không trước ngày vào làm, không ở tương lai,
+    không trước ngay_ca_cuoi = ngày của giờ Ra thực tế của lượt hợp lệ cuối cùng (lượt chưa Ra: ngày Vào),
+    vd lượt 31/12 → 01/01 thì ngày làm cuối từ 01/01 trở đi.
+    Trả "YYYY-MM-DD"; sai thì ValueError."""
+    if not ngay:
+        raise ValueError("Cho nghỉ việc phải nhập ngày làm cuối")
+    try:
+        ngay = date.fromisoformat(ngay[:10]).isoformat()
+    except ValueError:
+        raise ValueError("Ngày làm cuối không hợp lệ")
+    if ngay < ngay_vao[:10]:
+        raise ValueError(f"Ngày làm cuối không được trước ngày vào làm ({hien_ngay(ngay_vao[:10])})")
+    if ngay > hom_nay.isoformat():
+        raise ValueError("Ngày làm cuối không được ở tương lai")
+    if ngay_ca_cuoi and ngay < ngay_ca_cuoi:
+        raise ValueError(f"Nhân viên có lượt chấm công Ra ngày {hien_ngay(ngay_ca_cuoi)}: "
+                         "ngày làm cuối không được trước ngày đó")
+    return ngay
+
+
+def ngay_lam_cuoi(conn, nhan_vien_id: int) -> str | None:
+    """Ngày làm cuối chủ quán đã nhập ("YYYY-MM-DD"); None nếu chưa nhập
+    hoặc database cũ chưa có cột ngay_lam_cuoi (chưa chạy core.db)."""
+    try:
+        row = conn.execute("SELECT ngay_lam_cuoi FROM nhan_vien WHERE id = ?", (nhan_vien_id,)).fetchone()
+    except sqlite3.OperationalError as loi:
+        if "no such column" in str(loi):
+            return None
+        raise
+    return row["ngay_lam_cuoi"] if row else None
+
+
 def ds_nhan_vien(conn) -> list:
     """Danh sách nhân viên kèm đơn giá giờ đang áp dụng và tình trạng hồ sơ."""
     ket_qua = []
@@ -90,6 +129,7 @@ def ds_nhan_vien(conn) -> list:
         nv["gia_gio"] = gia["gia_gio"] if gia else None
         co_cong = conn.execute("SELECT COUNT(*) FROM ca_lam WHERE nhan_vien_id = ?", (row["id"],)).fetchone()[0]
         nv["co_the_xoa"] = co_cong == 0
+        nv["ngay_lam_cuoi"] = ngay_lam_cuoi(conn, row["id"])
         nv["truong_thieu"] = truong_thieu(nv)
         # Số file hồ sơ theo loại (cccd / hop_dong / khac); file không bắt buộc nên không tính vào truong_thieu
         dem = dict(conn.execute("SELECT loai, COUNT(*) FROM ho_so_file WHERE nhan_vien_id = ? GROUP BY loai",

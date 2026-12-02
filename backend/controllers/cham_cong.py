@@ -2,7 +2,7 @@
 API chấm công: màn hình quầy (PIN, vào ca, ra ca), sửa công, khóa quầy, máy quầy.
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 from typing import Optional
@@ -54,11 +54,11 @@ def _tinh_hinh_ca(conn, nhan_vien_id: int, bay_gio: datetime) -> dict:
             "SELECT id, gio_vao FROM ca_lam WHERE nhan_vien_id = ? AND gio_ra IS NULL "
             "AND trang_thai = 'hop_le'", (nhan_vien_id,))
     ]
-    # Lịch từ ngày của ca mở cũ nhất (để ghép) tới hôm nay
+    # Lịch từ ngày của ca mở cũ nhất (để ghép) tới ngày mai (ca qua đêm nối ca sáng hôm sau)
     tu = min([c["gio_vao"].date() for c in cham_cong_mo] + [bay_gio.date()]).isoformat()
     lich_nv = [dict(r) for r in conn.execute(
         "SELECT ngay, ca_mau_id, nhan_vien_id FROM lich_ca WHERE nhan_vien_id = ? AND ngay BETWEEN ? AND ?",
-        (nhan_vien_id, tu, bay_gio.date().isoformat()))]
+        (nhan_vien_id, tu, (bay_gio.date() + timedelta(days=1)).isoformat()))]
     dang_mo = ca_dang_mo(cham_cong_mo, lich_nv, ca_mau, bay_gio, nguong["gio_qua_han_ra_ca"])
     muc_vao, ly_do = ca_vao_duoc(lich_nv, ca_mau, bay_gio, nguong["phut_vao_som"])
     hom_nay = bay_gio.date().isoformat()
@@ -164,9 +164,6 @@ class SuaCaInput(BaseModel):
     ly_do: str
 
 
-class ThemCaInput(SuaCaInput):
-    nhan_vien_id: int
-
 
 def _ten_chu_quan(conn, tai_khoan_id: int) -> str:
     return conn.execute("SELECT ten_dang_nhap FROM tai_khoan WHERE id = ?", (tai_khoan_id,)).fetchone()[0]
@@ -186,22 +183,32 @@ def _thao_tac_sua_cong(tai_khoan_id: int, ham):
         conn.close()
 
 
-@router.get("/api/sua-cong/thieu-ra-ca")
-def ds_thieu_ra_ca(_: int = Depends(yeu_cau_dang_nhap)):
+@router.get("/api/sua-cong/ca-thieu")
+def ds_ca_thieu(_: int = Depends(yeu_cau_dang_nhap)):
+    """Ca theo lịch đã kết thúc chưa Vào + ca đã Vào chưa Ra (card "Ca thiếu check in-out")."""
     conn = get_connection()
     try:
-        return sua_cong.ca_thieu_ra(conn, _bay_gio(), doc_nguong(conn)["gio_qua_han_ra_ca"])
+        return sua_cong.ca_thieu_check(conn, _bay_gio(), doc_nguong(conn)["gio_qua_han_ra_ca"])
+    finally:
+        conn.close()
+
+
+@router.get("/api/sua-cong/cho-xac-nhan")
+def ds_cho_xac_nhan(_: int = Depends(yeu_cau_dang_nhap)):
+    """Lượt chấm công có giờ Ra vượt ca chờ chủ quán xác nhận (card "Xác nhận giờ làm thêm")."""
+    conn = get_connection()
+    try:
+        return sua_cong.ca_cho_xac_nhan_ra(conn, _bay_gio(), doc_nguong(conn)["gio_qua_han_ra_ca"])
     finally:
         conn.close()
 
 
 @router.get("/api/sua-cong/thang")
-def ds_ca_trong_thang(thang: str, nhan_vien_id: Optional[int] = None, _: int = Depends(yeu_cau_dang_nhap)):
+def ds_ca_trong_thang(thang: str, _: int = Depends(yeu_cau_dang_nhap)):
     tu, den = _khoang_thang(thang)
     conn = get_connection()
     try:
-        return sua_cong.ca_trong_thang(conn, tu, den, _bay_gio(), doc_nguong(conn)["gio_qua_han_ra_ca"],
-                                       nhan_vien_id)
+        return sua_cong.lich_su_ca(conn, tu, den, _bay_gio(), doc_nguong(conn)["gio_qua_han_ra_ca"])
     finally:
         conn.close()
 
@@ -214,16 +221,26 @@ def sua_ca_lam(ca_id: int, data: SuaCaInput, tai_khoan_id: int = Depends(yeu_cau
     return _thao_tac_sua_cong(tai_khoan_id, ham)
 
 
-@router.post("/api/sua-cong")
-def them_ca_lam(data: ThemCaInput, tai_khoan_id: int = Depends(yeu_cau_dang_nhap)):
+@router.post("/api/sua-cong/lich/{lich_ca_id}")
+def nhap_cong_ca_lich(lich_ca_id: int, data: SuaCaInput, tai_khoan_id: int = Depends(yeu_cau_dang_nhap)):
+    """Ca theo lịch chưa có chấm công: tạo bản ghi công từ giờ chủ quán nhập."""
     return _thao_tac_sua_cong(tai_khoan_id, lambda conn, ten, bg: {
-        "id": sua_cong.them_ca(conn, data.nhan_vien_id, data.gio_vao, data.gio_ra, data.ly_do, ten, bg)})
+        "id": sua_cong.nhap_cong_ca_lich(conn, lich_ca_id, data.gio_vao, data.gio_ra, data.ly_do, ten, bg)})
 
 
 @router.post("/api/sua-cong/{ca_id}/huy")
 def huy_ca_lam(ca_id: int, data: LyDoInput, tai_khoan_id: int = Depends(yeu_cau_dang_nhap)):
     def ham(conn, ten, bay_gio):
         sua_cong.huy_ca(conn, ca_id, data.ly_do, ten, bay_gio)
+        return {"ok": True}
+    return _thao_tac_sua_cong(tai_khoan_id, ham)
+
+
+@router.post("/api/sua-cong/{ca_id}/xac-nhan-ra")
+def xac_nhan_gio_ra(ca_id: int, data: LyDoInput, tai_khoan_id: int = Depends(yeu_cau_dang_nhap)):
+    """Chủ quán xác nhận giờ Ra vượt ca lịch / phủ qua khoảng nghỉ (đã hỏi lại nhân viên)."""
+    def ham(conn, ten, bay_gio):
+        sua_cong.xac_nhan_ra(conn, ca_id, data.ly_do, ten, bay_gio)
         return {"ok": True}
     return _thao_tac_sua_cong(tai_khoan_id, ham)
 

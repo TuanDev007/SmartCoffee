@@ -1,5 +1,5 @@
 r"""
-Tự kiểm tra trợ lý Moki (cong_cu_ai.py, tro_ly_ai.py). Chạy (trong thư mục backend): .venv\Scripts\python -m tests.test_tro_ly_ai
+Tự kiểm tra trợ lý Moki (cong_cu_ai.py, tro_ly_ai.py). Chạy (trong thư mục backend): .venv\Scripts\python -m pytest tests\test_tro_ly_ai.py  (hoặc: .venv\Scripts\python -m tests.test_tro_ly_ai)
 Không cần Ollama: dùng model giả. Không đụng database thật: dùng file DB tạm.
 """
 
@@ -9,24 +9,25 @@ import sqlite3
 import tempfile
 from datetime import date, datetime
 
+import pytest
+
 from services.ai import cong_cu_ai
 from services.ai.cong_cu_ai import LoiTool, chay_tool
 from core.db import SCHEMA
 from models.lich import VN_TZ
 from services.ai.tro_ly_ai import CAU_CHUA_LAM_DUOC, SO_VONG_TOOL, SO_TIN_GUI, TU_MO_HO, _so_la, tra_loi
 
-DB_TAM = os.path.join(tempfile.mkdtemp(), "thu_moki.db")
 LUC = datetime(2026, 12, 1, 9, 0, tzinfo=VN_TZ)
 
 
-def ket_noi_tam():
-    conn = sqlite3.connect(DB_TAM)
+def ket_noi(duong_dan):
+    conn = sqlite3.connect(duong_dan)
     conn.row_factory = sqlite3.Row
     return conn
 
 
-def tao_du_lieu():
-    conn = ket_noi_tam()
+def tao_du_lieu(duong_dan):
+    conn = ket_noi(duong_dan)
     conn.executescript(SCHEMA)
     conn.executescript("""
         INSERT INTO tai_khoan (id, ten_dang_nhap, mat_khau_hash) VALUES (1, 'chu', 'x');
@@ -47,8 +48,13 @@ def tao_du_lieu():
     conn.close()
 
 
-tao_du_lieu()
-cong_cu_ai.get_connection = ket_noi_tam  # tool đọc DB tạm thay vì cafe.db
+@pytest.fixture(autouse=True)
+def db_tam(tmp_path, monkeypatch):
+    """Mỗi test có DB tạm riêng trong tmp_path (pytest tự dọn); tool đọc DB này thay vì cafe.db.
+    Hết test, monkeypatch tự trả lại hàm get_connection cũ."""
+    duong_dan = tmp_path / "thu_moki.db"
+    tao_du_lieu(duong_dan)
+    monkeypatch.setattr(cong_cu_ai, "get_connection", lambda: ket_noi(duong_dan))
 
 
 def bi_chan(ten, tham_so, tai_khoan_id=1):
@@ -103,6 +109,39 @@ def test_ca_chua_ra_va_danh_sach_nhan_vien():
     assert nv["file_ho_so"] == {"CCCD công chứng": 0, "Hợp đồng lao động": 1, "Khác": 0} and "hd.pdf" not in json.dumps(nv)
 
 
+def test_ten_vi_tri_trong_o_nhan_vien_thi_loc_theo_vi_tri():
+    # Lần chạy thật: "Thu ngân đơn giá bao nhiêu?" -> model gửi nhan_vien="Thu ngân", tool báo không có người này
+    kq = chay_tool("danh_sach_nhan_vien", {"nhan_vien": "Pha chế", "trang_thai": "dang_lam"}, 1)["cho_ai"]
+    assert [(x["ho_ten"], x["gia_gio"]) for x in kq["nhan_vien"]] == [("Yến", 20000)]
+    assert "là vị trí" in kq["luu_y"] and "Pha chế" in kq["luu_y"]
+    kq = chay_tool("danh_sach_nhan_vien", {"nhan_vien": "thu ngan"}, 1)["cho_ai"]  # quán thử chưa có thu ngân
+    assert kq["tom_tat"]["so_nguoi"] == 0 and "Thu ngân" in kq["luu_y"]
+    # nhan_vien là vị trí nhưng vi_tri lại là vị trí khác: không tự đoán, vẫn báo không có người
+    assert "Không có nhân viên" in bi_chan("danh_sach_nhan_vien", {"nhan_vien": "Thu ngân", "vi_tri": "pha_che"})
+    # Có người tên trùng vị trí thì vẫn ưu tiên tìm theo tên
+    conn = cong_cu_ai.get_connection()
+    try:
+        conn.execute("INSERT INTO nhan_vien (id, ho_ten, vi_tri, pin_hash, trang_thai, ngay_vao) "
+                     "VALUES (9, 'Thu Ngân', 'phuc_vu', 'c', 'dang_lam', '2026-02-01')")
+        conn.commit()
+        kq = chay_tool("danh_sach_nhan_vien", {"nhan_vien": "Thu ngân"}, 1)["cho_ai"]
+        assert [x["ho_ten"] for x in kq["nhan_vien"]] == ["Thu Ngân"] and "luu_y" not in kq
+    finally:  # chạy kiểu cũ dùng chung 1 DB nên phải xóa lại
+        conn.execute("DELETE FROM nhan_vien WHERE id = 9")
+        conn.commit()
+        conn.close()
+
+
+def test_hoi_don_gia_theo_vi_tri_khong_bao_loi():
+    # Model gửi y như lần chạy thật; Moki nhận danh sách theo vị trí thay vì lỗi "không có nhân viên"
+    for cau, vi_tri, so_nguoi in [("Thu ngân đơn giá bao nhiêu?", "Thu ngân", 0), ("Pha chế đơn giá bao nhiêu?", "Pha chế", 1)]:
+        model = ModelGia([goi_tool("danh_sach_nhan_vien", nhan_vien=vi_tri, trang_thai="dang_lam"), {"content": "Dạ."}])
+        su_kien = chay(model, cau)
+        tin_tool = json.loads(model.da_gui[1][0][-1]["content"])
+        assert "loi" not in tin_tool and tin_tool["tom_tat"]["so_nguoi"] == so_nguoi, cau
+        assert su_kien[-1]["workspace"]["component"] == "EmployeeTable"
+
+
 def test_tham_so_sai_va_tool_la_bi_chan():
     assert "YYYY-MM" in bi_chan("tong_gio_cong", {"thang": "tháng 11"})
     assert "thiếu tham số" in bi_chan("cham_cong", {"tu_ngay": "2026-11-01"})
@@ -132,6 +171,33 @@ def test_tom_tat_tinh_san_cho_moki():
     tt = chay_tool("bang_luong", {"thang": "2026-11"}, 1)["cho_ai"]["tom_tat"]
     assert tt["di_tre"] == [{"ho_ten": "Yến", "so_lan_tre": 1}]  # ca 10/11 trễ 25 phút
     assert tt["tong_so_lan_tre"] == 1
+
+
+def test_ca_chua_vao_khac_ca_chua_ra_va_loc_theo_ngay():
+    # Yến có lịch Sáng 05/11 mà không chấm công -> chưa Vào; ca 04/11 đã Vào chưa Ra là loại khác
+    conn = cong_cu_ai.get_connection()
+    try:
+        conn.execute("INSERT INTO lich_ca (id, ngay, ca_mau_id, nhan_vien_id) VALUES (99, '2026-11-05', 1, 1)")
+        conn.commit()
+        kq = chay_tool("ca_chua_vao", {}, 1)
+        assert kq["component"] == "ShiftTable" and kq["cho_ai"]["so_ca"] == 1
+        assert kq["data"][0]["trang_thai"] == "Chưa Vào ca" and kq["data"][0]["ngay"] == "2026-11-05"
+        assert kq["data"][0]["ca_lich"].startswith("05/11 Sáng")
+        mot_ngay = lambda ngay: chay_tool("ca_chua_vao", {"tu_ngay": ngay, "den_ngay": ngay}, 1)["cho_ai"]["so_ca"]
+        assert mot_ngay("2026-11-05") == 1 and mot_ngay("2026-11-04") == 0
+        assert "cần cả" in bi_chan("ca_chua_vao", {"tu_ngay": "2026-11-05"})
+        # ca_chua_ra chỉ có ca đã Vào chưa Ra (04/11), không lẫn ca chưa Vào
+        ra = chay_tool("ca_chua_ra", {}, 1)
+        assert ra["cho_ai"]["so_ca"] == 1 and ra["data"][0]["trang_thai"] == "Thiếu Ra ca"
+        # Vòng lặp: model gọi đúng tool theo ngày, không lỗi
+        model = ModelGia([goi_tool("ca_chua_vao", tu_ngay="2026-11-05", den_ngay="2026-11-05"), {"content": "Dạ."}])
+        su_kien = chay(model, "Ngày 05/11 có ai có lịch mà chưa bấm Vào không?")
+        assert "loi" not in json.loads(model.da_gui[1][0][-1]["content"])
+        assert su_kien[-1]["workspace"]["tool"] == "ca_chua_vao"
+    finally:  # chạy kiểu cũ dùng chung 1 DB nên phải xóa lại
+        conn.execute("DELETE FROM lich_ca WHERE id = 99")
+        conn.commit()
+        conn.close()
 
 
 def test_ca_chua_ra_loc_theo_ngay():
@@ -371,7 +437,16 @@ def test_model_khong_noi_gi_thi_co_cau_mac_dinh():
 
 
 if __name__ == "__main__":
+    # Chạy kiểu cũ (không qua pytest): tự làm việc của fixture db_tam, dùng chung 1 DB tạm
     cac_test = [f for ten, f in list(globals().items()) if ten.startswith("test_")]
-    for f in cac_test:
-        f()
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as thu_muc:
+        duong_dan = os.path.join(thu_muc, "thu_moki.db")
+        tao_du_lieu(duong_dan)
+        ket_noi_goc = cong_cu_ai.get_connection
+        cong_cu_ai.get_connection = lambda: ket_noi(duong_dan)
+        try:
+            for f in cac_test:
+                f()
+        finally:
+            cong_cu_ai.get_connection = ket_noi_goc
     print(f"OK: {len(cac_test)} bài kiểm tra trợ lý Moki đều đạt")

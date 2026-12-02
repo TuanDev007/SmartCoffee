@@ -1,6 +1,6 @@
 r"""
 Tự kiểm tra máy quầy (kích hoạt, kiểm tra thẻ, hết hạn, báo sắp hết hạn).
-Chạy (trong thư mục backend): .venv\Scripts\python -m tests.test_may_quay
+Chạy (trong thư mục backend): .venv\Scripts\python -m pytest tests\test_may_quay.py  (hoặc: .venv\Scripts\python -m tests.test_may_quay)
 """
 
 import sqlite3

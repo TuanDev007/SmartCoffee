@@ -36,6 +36,7 @@ MO_TA_DANG_GOI = {
     "cham_cong": "Đang xem chấm công...",
     "tong_gio_cong": "Đang tính giờ công...",
     "ca_chua_ra": "Đang tìm ca chưa Ra ca...",
+    "ca_chua_vao": "Đang tìm ca chưa Vào ca...",
     "bang_luong": "Đang xem bảng lương...",
     "kiem_tra_lich": "Đang kiểm tra lịch...",
     "di_tre": "Đang tìm ca đi trễ...",
@@ -64,8 +65,9 @@ Luật bắt buộc:
 - Câu hỏi không nêu thời gian (vd "có ai quên bấm ra ca không?") thì gọi tool KHÔNG kèm ngày, không tự chọn tuần hay tháng.
 - Hỏi ai làm ca nào, ngày nào, mấy ca (một người hoặc mọi người) thì dùng cham_cong với đúng từ ngày, đến ngày (tuần trước, tháng 11...). kiem_tra_lich chỉ để tìm LỖI của lịch, không liệt kê ca từng người.
 - kiem_tra_lich chỉ xem 1 tuần. Hỏi đi trễ theo tháng hoặc khoảng ngày dài thì dùng di_tre với đúng từ ngày, đến ngày.
+- Ca có lịch đã kết thúc mà chưa bấm Vào ca thì dùng ca_chua_vao; ca đã bấm Vào mà chưa bấm Ra ca thì dùng ca_chua_ra. Hai loại này khác nhau, không gộp, không gọi nhầm. Hỏi chung "ai quên chấm công / thiếu check in-out" thì gọi cả hai.
 - Tool trả về "loi" thì nói ngắn gọn lỗi đó, không bịa kết quả.
-- Nhân viên (vị trí, đơn giá, ngày vào làm, hồ sơ còn thiếu mục nào, file hồ sơ PDF/ảnh: CCCD công chứng, hợp đồng lao động), chấm công, giờ công, LƯƠNG, lịch ca, đi trễ, ca chưa ra: CÓ dữ liệu, luôn gọi tool (lương dùng bang_luong).
+- Nhân viên (vị trí, đơn giá, ngày vào làm, hồ sơ còn thiếu mục nào, file hồ sơ PDF/ảnh: CCCD công chứng, hợp đồng lao động), chấm công, giờ công, LƯƠNG, lịch ca, đi trễ, ca chưa ra, ca chưa vào: CÓ dữ liệu, luôn gọi tool (lương dùng bang_luong).
 - NỘI DUNG số điện thoại, số CCCD, địa chỉ, số tài khoản của nhân viên: em không được xem; nói anh/chị xem ở trang Nhân viên. (Còn ai đã có / chưa có file CCCD công chứng, hợp đồng lao động thì em xem được.)
 - File hồ sơ (ảnh CCCD công chứng, hợp đồng lao động) KHÁC với "hồ sơ còn thiếu mục nào" (các mục chữ như Số CCCD, Địa chỉ). Hỏi về file, hợp đồng, CCCD công chứng thì gọi danh_sach_nhan_vien rồi CHỈ dựa vào nhóm "file_ho_so_pdf_anh" (và "file_ho_so" của từng người), không lấy "ho_so_chua_du" để trả lời. Không nói "em nhận được / em chưa nhận" (em không thu giấy tờ); nói theo dữ liệu, vd "chưa ai có file CCCD công chứng trong hồ sơ". Hồ sơ có 3 loại file: CCCD công chứng, hợp đồng lao động, khác; mỗi file là ảnh JPG, PNG hoặc PDF, tối đa 10MB. File không bắt buộc, không ảnh hưởng hồ sơ hoàn thành.
 - Chỉ doanh thu, bán hàng, kho, thuế, bảo hiểm là chưa có dữ liệu: nói rõ điều đó, không gọi tool.
@@ -82,7 +84,7 @@ Cách trả lời:
 
 
 NHAC_GOI_TOOL = ("Bạn vừa trả lời mà chưa gọi tool nào trong lượt này. Nếu câu hỏi cần dữ liệu của quán "
-                 "(nhân viên, chấm công, giờ công, ca chưa ra, lương, lịch) thì PHẢI gọi tool, không dùng số "
+                 "(nhân viên, chấm công, giờ công, ca chưa ra, ca chưa vào, lương, lịch) thì PHẢI gọi tool, không dùng số "
                  "hay kết luận tự nghĩ ra hoặc lấy từ câu trả lời cũ. Nếu không cần dữ liệu (chào hỏi, "
                  "ngoài phạm vi như doanh thu, kho, thuế) thì trả lời lại ngắn gọn, không có con số.")
 CAU_AN_TOAN = ("Dạ, em chưa lấy được số liệu cho câu này. Anh/chị hỏi lại rõ hơn giúp em "

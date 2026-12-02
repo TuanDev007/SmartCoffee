@@ -13,7 +13,9 @@ export default function ShiftTable({ data, thamSo, tool }) {
     thamSo.tu_ngay && `${thamSo.tu_ngay} → ${thamSo.den_ngay}`,
     tool === "ca_chua_ra"
       ? `${data.length} ca chưa bấm Ra ca`
-      : `${data.length} ca`,
+      : tool === "ca_chua_vao"
+        ? `${data.length} ca có lịch chưa bấm Vào`
+        : `${data.length} ca`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -49,7 +51,7 @@ export default function ShiftTable({ data, thamSo, tool }) {
                   {c.ca_lich || <span className="chu-phu">Ngoài lịch</span>}
                 </td>
                 <td>
-                  {c.trang_thai === "Thiếu Ra ca" ? (
+                  {c.trang_thai === "Thiếu Ra ca" || c.trang_thai === "Chưa Vào ca" ? (
                     <span className="thong-bao-loi-chu">{c.trang_thai}</span>
                   ) : (
                     c.trang_thai

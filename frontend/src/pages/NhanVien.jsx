@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { goiApi } from "../api.js";
 import HoSoNhanVien from "../components/nhan_su/HoSoNhanVien.jsx";
+import HopThoaiNghiViec from "../components/nhan_su/HopThoaiNghiViec.jsx";
 import HopThoaiPin from "../components/nhan_su/HopThoaiPin.jsx";
 import TagHoSo from "../components/nhan_su/TagHoSo.jsx";
 import { VI_TRI } from "../viTri.js";
@@ -35,6 +36,8 @@ export default function NhanVien() {
   const [pinMoi, setPinMoi] = useState(null);
   // id nhân viên đang mở popup hồ sơ, null = đóng
   const [xemHoSoId, setXemHoSoId] = useState(null);
+  // nhân viên đang mở hộp thoại "Cho nghỉ việc", null = đóng
+  const [nghiViec, setNghiViec] = useState(null);
   const navigate = useNavigate();
 
   async function taiDanhSach() {
@@ -68,6 +71,7 @@ export default function NhanVien() {
       vi_tri: nv.vi_tri,
       gia_gio: nv.gia_gio ?? "",
       trang_thai: nv.trang_thai,
+      ngay_lam_cuoi: nv.ngay_lam_cuoi || "",
       ...layHoSo(nv),
     });
     setDangMoModal(true);
@@ -97,6 +101,7 @@ export default function NhanVien() {
             sdt: form.sdt,
             vi_tri: form.vi_tri,
             trang_thai: form.trang_thai,
+            ngay_lam_cuoi: form.ngay_lam_cuoi || null,
             ...layHoSo(form),
           }),
         });
@@ -116,22 +121,21 @@ export default function NhanVien() {
     }
   }
 
-  async function choNghiViec(nv) {
-    try {
-      await goiApi(`/api/nhan-vien/${nv.id}`, {
-        method: "PUT",
-        body: JSON.stringify({
-          ho_ten: nv.ho_ten,
-          sdt: nv.sdt,
-          vi_tri: nv.vi_tri,
-          trang_thai: "nghi",
-          ...layHoSo(nv),
-        }),
-      });
-      await taiDanhSach();
-    } catch (err) {
-      setLoi(err.message);
-    }
+  // Gọi từ hộp thoại "Cho nghỉ việc"; lỗi để hộp thoại tự hiện
+  async function choNghiViec(nv, ngayLamCuoi) {
+    await goiApi(`/api/nhan-vien/${nv.id}`, {
+      method: "PUT",
+      body: JSON.stringify({
+        ho_ten: nv.ho_ten,
+        sdt: nv.sdt,
+        vi_tri: nv.vi_tri,
+        trang_thai: "nghi",
+        ngay_lam_cuoi: ngayLamCuoi,
+        ...layHoSo(nv),
+      }),
+    });
+    setNghiViec(null);
+    await taiDanhSach();
   }
 
   async function xoaNhanVien(nv) {
@@ -221,7 +225,7 @@ export default function NhanVien() {
                       {nv.trang_thai === "dang_lam" && (
                         <button
                           className="nut nut-nho"
-                          onClick={chiNut(() => choNghiViec(nv))}
+                          onClick={chiNut(() => setNghiViec(nv))}
                         >
                           Cho nghỉ
                         </button>
@@ -337,6 +341,20 @@ export default function NhanVien() {
                 />
               </label>
             </div>
+            {/* Người đã nghỉ: sửa / nhập ngày làm cuối (người nghỉ từ trước khi có ô này) */}
+            {dangSuaId !== null && form.trang_thai === "nghi" && (
+              <label className="o-nhap">
+                Ngày làm cuối
+                <input
+                  type="date"
+                  required
+                  value={form.ngay_lam_cuoi}
+                  onChange={(e) =>
+                    setForm({ ...form, ngay_lam_cuoi: e.target.value })
+                  }
+                />
+              </label>
+            )}
             {dangSuaId === null && (
               <p className="chu-phu">
                 Mã PIN 4 số sẽ được hệ thống tự sinh sau khi lưu.
@@ -360,6 +378,14 @@ export default function NhanVien() {
             </div>
           </form>
         </div>
+      )}
+
+      {nghiViec && (
+        <HopThoaiNghiViec
+          nv={nghiViec}
+          onDong={() => setNghiViec(null)}
+          onLuu={(ngay) => choNghiViec(nghiViec, ngay)}
+        />
       )}
 
       {pinMoi && (

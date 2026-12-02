@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { goiApi } from "../../api.js";
 import { hienThang, thangHienTai } from "../../thang.js";
 import { VI_TRI } from "../../viTri.js";
@@ -18,6 +19,11 @@ export default function BieuDoGioLam({ lich }) {
   const [xemSuaCong, setXemSuaCong] = useState(false);
   const [lanSua, setLanSua] = useState(0); // tăng sau mỗi lần sửa công để tải lại biểu đồ
   const [soThieu, setSoThieu] = useState(0); // số ca thiếu check in-out, hiện trên nút
+  // Bấm "Mở Sửa công" ở thanh nhắc công tồn: sang trang này kèm state moSuaCong -> mở popup
+  const viTri = useLocation();
+  useEffect(() => {
+    if (viTri.state?.moSuaCong) setXemSuaCong(true);
+  }, [viTri.state?.moSuaCong]);
 
   useEffect(() => {
     goiApi(`/api/lich-ca/gio-cong?thang=${thang}`)
@@ -29,7 +35,7 @@ export default function BieuDoGioLam({ lich }) {
   }, [thang, lich, lanSua]);
 
   useEffect(() => {
-    goiApi("/api/sua-cong/thieu-ra-ca")
+    goiApi("/api/sua-cong/ca-thieu")
       .then((ds) => setSoThieu(ds.length))
       .catch(() => {}); // chỉ là con số trên nút, lỗi thì để 0
   }, [lanSua]);

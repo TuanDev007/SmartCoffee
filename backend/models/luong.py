@@ -2,9 +2,11 @@
 Bảng lương theo tháng (SPEC bước 6) và xuất file Excel.
 
 Cách tính:
-- Chỉ ca làm hợp lệ có cả giờ vào và giờ ra, khớp một ca trong lịch; ca thiếu Ra ca và
+- Chỉ ca làm hợp lệ có cả giờ vào và giờ ra, khớp ca trong lịch; ca thiếu Ra ca và
   chấm công ngoài lịch chỉ đếm, không tính tiền.
-- Giờ công tính từ max(giờ vào, giờ bắt đầu ca) tới giờ ra: đến sớm không tính, ra trễ vẫn tính.
+- Một lần chấm công có thể xác nhận nhiều ca liền nhau (lich.cac_ca_khop). Giờ công là phần giờ nằm
+  trong các ca đó: đến sớm không tính, vào trễ tính từ giờ vào thật, khoảng nghỉ giữa ca không tính.
+  Phần giờ Ra vượt ca cuối chỉ tính khi chủ quán đã xác nhận giờ Ra (lich.phan_loai_cham_cong).
   Chia theo từng ngày thật (ca qua đêm cuối tháng chia sang tháng sau).
 - Tiền = giờ từng ngày × đơn giá của đúng ngày đó.
 - Phụ cấp đêm = phần giờ làm trong khoảng 22h–6h × đơn giá ngày đó × mức % đêm.
@@ -22,6 +24,7 @@ from models.lich import (
     VN_TZ,
     _doc_lich_va_cham_cong,
     chia_theo_ngay,
+    cac_ca_khop,
     dem_di_tre,
     doc_nguong,
     gia_tai_ngay,
@@ -57,7 +60,7 @@ def tinh_bang_luong(nhan_vien: dict, ca_mau: dict, lich: list, cham_cong: list, 
     """
     nhan_vien: {id: {ho_ten, so_cccd, ngan_hang, so_tai_khoan}}
     ca_mau, lich: để ghép mỗi lần chấm công với ca đã xếp (lich nên gồm cả 1 ngày trước `tu`)
-    cham_cong: [{nhan_vien_id, gio_vao, gio_ra | None}] chỉ ca hợp lệ, nên gồm cả 1 ngày trước `tu`
+    cham_cong: [{nhan_vien_id, gio_vao, gio_ra | None, ra_da_xac_nhan}] chỉ ca hợp lệ, nên gồm cả 1 ngày trước `tu`
     don_gia: {id: [(ap_dung_tu, gia_gio), ...]}; phu_cap_dem: % (vd 30)
     so_lan_tre: {id: số lần}; tu, den: ngày đầu và cuối tháng "YYYY-MM-DD"
     """
@@ -80,16 +83,22 @@ def tinh_bang_luong(nhan_vien: dict, ca_mau: dict, lich: list, cham_cong: list, 
             if vao_trong_thang:
                 lay_dong(nv_id)[loai] += 1
             continue
-        gio_ngay = {n: g for n, g in chia_theo_ngay(*khoang).items() if trong_thang(n)}
+        gio_ngay, gio_dem = {}, {}  # cộng các khoảng tính công (nhiều ca, phần vượt đã xác nhận)
+        for tu_den in khoang:
+            for n, g in chia_theo_ngay(*tu_den).items():
+                gio_ngay[n] = gio_ngay.get(n, 0) + g
+            for n, g in gio_dem_theo_ngay(*tu_den).items():
+                gio_dem[n] = gio_dem.get(n, 0) + g
+        gio_ngay = {n: g for n, g in gio_ngay.items() if trong_thang(n)}
         if not gio_ngay and not vao_trong_thang:
             continue  # ca của ngày trước tháng, kết thúc trước nửa đêm
         d = lay_dong(nv_id)
-        if vao_trong_thang:
-            d["so_ca"] += 1
+        # mỗi ca lịch được xác nhận đếm 1 lần, vào tháng của ngày bắt đầu ca đó (ca qua đêm nối sang ngày 1 tháng sau)
+        d["so_ca"] += sum(1 for m, _, _ in cac_ca_khop(c, lich, ca_mau) if trong_thang(m["ngay"]))
         for ngay, gio in gio_ngay.items():
             d["gio_cong"] += gio
             d["tien_thuong"] += gio * gia_tai_ngay(don_gia.get(nv_id, []), ngay)
-        for ngay, gio in gio_dem_theo_ngay(*khoang).items():
+        for ngay, gio in gio_dem.items():
             if trong_thang(ngay):
                 d["gio_dem"] += gio
                 d["phu_cap"] += gio * gia_tai_ngay(don_gia.get(nv_id, []), ngay) * phu_cap_dem / 100

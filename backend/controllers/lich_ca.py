@@ -5,6 +5,7 @@ API lịch ca: ca mẫu, ngưỡng kiểm tra, xếp lịch tuần, giờ công,
 from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from typing import Optional
 from models.quay import NGAY_GIU_MAY
 from core.db import get_connection
 from core.phu_thuoc import (
@@ -17,7 +18,7 @@ from core.phu_thuoc import (
     yeu_cau_dang_nhap,
     yeu_cau_may_quay,
 )
-from models.lich import doc_nguong, gio_cong_nhan_vien_dang_lam, kiem_tra_tuan
+from models.lich import doc_nguong, gio_cong_nhan_vien_dang_lam, kiem_tra_tuan, luu_mien_ra
 from models import doi_ca
 from models import off
 
@@ -126,6 +127,8 @@ class NguongInput(BaseModel):
     ngay_bao_het_han_may: int = 30
     so_ngay_off_thang: int = 2
     ngay_bao_truoc_off: int = 3
+    # Không gửi = giữ giá trị đang lưu; 0 = tắt (mọi lượt ra trễ đều cần xác nhận)
+    phut_mien_xac_nhan_ra: Optional[int] = None
 
 
 @router.get("/api/cai-dat/nguong")
@@ -139,9 +142,11 @@ def xem_nguong(_: int = Depends(yeu_cau_dang_nhap)):
 
 @router.put("/api/cai-dat/nguong")
 def sua_nguong(data: NguongInput, _: int = Depends(yeu_cau_dang_nhap)):
-    gia_tri = data.model_dump()
+    gia_tri = data.model_dump(exclude={"phut_mien_xac_nhan_ra"})
     if data.phut_vao_som < 0:  # 0 = chỉ được vào đúng giờ ca
         raise HTTPException(status_code=400, detail="Số phút vào sớm không được âm")
+    if data.phut_mien_xac_nhan_ra is not None and data.phut_mien_xac_nhan_ra < 0:
+        raise HTTPException(status_code=400, detail="Số phút ra trễ miễn xác nhận không được âm")
     if min(v for k, v in gia_tri.items() if k != "phut_vao_som") <= 0:
         raise HTTPException(status_code=400, detail="Các ngưỡng phải lớn hơn 0")
     if data.ngay_bao_het_han_may >= NGAY_GIU_MAY:
@@ -149,7 +154,14 @@ def sua_nguong(data: NguongInput, _: int = Depends(yeu_cau_dang_nhap)):
     conn = get_connection()
     try:
         for khoa, so in gia_tri.items():
-            conn.execute("UPDATE cai_dat SET gia_tri = ? WHERE khoa = ?", (so, khoa))
+            conn.execute("INSERT INTO cai_dat (khoa, gia_tri) VALUES (?, ?) "
+                         "ON CONFLICT(khoa) DO UPDATE SET gia_tri = excluded.gia_tri", (khoa, so))
+        if data.phut_mien_xac_nhan_ra is not None:
+            # Ngưỡng ra trễ áp dụng theo giờ Vào: ghi thêm lịch sử để lương các lượt cũ không đổi
+            try:
+                luu_mien_ra(conn, data.phut_mien_xac_nhan_ra, _bay_gio())
+            except ValueError as loi:
+                raise HTTPException(status_code=400, detail=str(loi))
         conn.commit()
         return {"ok": True}
     finally:

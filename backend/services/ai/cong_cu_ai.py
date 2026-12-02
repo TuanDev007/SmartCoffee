@@ -1,8 +1,8 @@
 """
-7 tool CHỈ ĐỌC của trợ lý Moki (SPEC mục AI Dashboard).
+8 tool CHỈ ĐỌC của trợ lý Moki (SPEC mục AI Dashboard).
 
 - Tool không truy vấn thẳng database: chỉ gọi các hàm backend mà các trang web cũng dùng
-  (ho_so.ds_nhan_vien, sua_cong.ca_trong_thang / ca_thieu_ra, lich.gio_cong_nhan_vien_dang_lam,
+  (ho_so.ds_nhan_vien, sua_cong.ca_trong_thang / ca_thieu_ra / ca_chua_vao, lich.gio_cong_nhan_vien_dang_lam,
   luong.bang_luong_thang, lich.kiem_tra_tuan, lich.di_tre_khoang).
 - Mỗi tool trả {"component", "data", "cho_ai"}:
     component + data -> frontend vẽ ở workspace (chỉ component trong DANH_MUC_COMPONENT)
@@ -63,12 +63,19 @@ KHAI_BAO_TOOL = [
           ["tu_ngay", "den_ngay"]),
     _tool("tong_gio_cong", "Tổng giờ đã làm thật và giờ theo lịch của từng nhân viên đang làm trong một tháng.",
           {"thang": THANG}, ["thang"]),
-    _tool("ca_chua_ra", "Các ca đã bấm Vào ca nhưng chưa bấm Ra ca (quên ra ca hoặc đang trong ca). "
+    _tool("ca_chua_ra", "Các ca ĐÃ bấm Vào ca nhưng chưa bấm Ra ca (quên ra ca hoặc đang trong ca). "
+                        "Không gồm ca có lịch mà chưa bấm Vào (việc đó dùng ca_chua_vao). "
                         "CHỈ truyền tu_ngay, den_ngay khi câu hỏi nêu rõ tháng / tuần / khoảng ngày. "
                         "Câu hỏi không nêu thời gian (vd 'có ai quên ra ca không?') thì KHÔNG truyền gì: "
                         "trả mọi ca chưa Ra ca.",
           {"tu_ngay": {"type": "string", "description": "Ngày vào ca từ YYYY-MM-DD (tuỳ chọn)"},
            "den_ngay": {"type": "string", "description": "Ngày vào ca đến YYYY-MM-DD (tuỳ chọn)"}}),
+    _tool("ca_chua_vao", "Các ca có trong LỊCH, đã kết thúc, mà nhân viên CHƯA bấm Vào ca (không có chấm công nào). "
+                         "Khác ca_chua_ra (đã Vào nhưng chưa Ra). Ca chưa kết thúc không tính. "
+                         "Hỏi một ngày (vd hôm qua) thì truyền tu_ngay = den_ngay = ngày đó. "
+                         "Câu hỏi không nêu thời gian thì KHÔNG truyền gì: trả mọi ca chưa Vào.",
+          {"tu_ngay": {"type": "string", "description": "Ngày bắt đầu ca từ YYYY-MM-DD (tuỳ chọn)"},
+           "den_ngay": {"type": "string", "description": "Ngày bắt đầu ca đến YYYY-MM-DD (tuỳ chọn)"}}),
     _tool("bang_luong", "Bảng lương một tháng: giờ công, phụ cấp đêm, số tiền từng người và tổng tiền.",
           {"thang": THANG}, ["thang"]),
     _tool("kiem_tra_lich", "Tìm LỖI của lịch ca một tuần: lệch giờ, trùng giờ, quá giờ, thiếu vị trí, "
@@ -136,7 +143,7 @@ def _co(ds, khoa) -> list:
     return _top(ds, khoa, n=len(ds))
 
 
-# ---------- 7 tool ----------
+# ---------- 8 tool ----------
 
 
 def _doc_vi_tri(gia_tri):
@@ -154,6 +161,14 @@ def _danh_sach_nhan_vien(conn, trang_thai="dang_lam", vi_tri=None, nhan_vien=Non
         # nên lấy mọi vị trí (danh sách đủ hơn, không sai) và báo lại cho model.
         luu_y = f"vi_tri '{vi_tri}' không hợp lệ nên đã lấy MỌI vị trí"
     vi_tri = _doc_vi_tri(vi_tri) if vi_tri is not None else None
+    # Lần chạy thật: hỏi "Thu ngân đơn giá bao nhiêu?" model gửi nhan_vien="Thu ngân" (là vị trí, không phải tên).
+    # Vẫn ưu tiên tìm theo tên; chỉ khi KHÔNG ai có tên khớp thì mới hiểu là lọc theo vị trí và báo lại cho model.
+    vi_tri_trong_ten = _doc_vi_tri(nhan_vien) if nhan_vien else None
+    if (vi_tri_trong_ten and vi_tri in (None, vi_tri_trong_ten)
+            and not any(_bo_dau(nhan_vien) in _bo_dau(nv["ho_ten"]) for nv in ds_nhan_vien(conn))):
+        vi_tri, nhan_vien = vi_tri_trong_ten, None
+        luu_y = "; ".join(filter(None, [luu_y, f"'{VI_TRI[vi_tri]}' là vị trí, không phải tên nhân viên, "
+                                                f"nên đã lọc theo vị trí {VI_TRI[vi_tri]}"]))
     ten = _tim_nhan_vien(conn, nhan_vien)["ho_ten"] if nhan_vien else None
     if ten:
         trang_thai = "tat_ca"  # hỏi một người cụ thể thì lấy cả khi đã nghỉ
@@ -247,23 +262,50 @@ def _tong_gio_cong(conn, thang):
     return "HoursChart", {"thang": thang, "nhan_vien": data}, {"thang": thang, "tom_tat": tom_tat, "nhan_vien": data}
 
 
+def _khoang_ngay_tuy_chon(tu_ngay, den_ngay) -> tuple:
+    """(tu, den) dạng "YYYY-MM-DD" khi lọc theo ngày; (None, None) khi không lọc."""
+    if not (tu_ngay or den_ngay):
+        return None, None
+    if not (tu_ngay and den_ngay):
+        raise LoiTool("Lọc theo ngày thì cần cả tu_ngay và den_ngay")
+    tu, den = _ngay(tu_ngay, "tu_ngay").isoformat(), _ngay(den_ngay, "den_ngay").isoformat()
+    if den < tu:
+        raise LoiTool("den_ngay phải sau hoặc bằng tu_ngay")
+    return tu, den
+
+
+def _theo_nguoi(data) -> dict:
+    dem = {}
+    for c in data:
+        dem[c["ho_ten"]] = dem.get(c["ho_ten"], 0) + 1
+    return dem
+
+
 def _ca_chua_ra(conn, tu_ngay=None, den_ngay=None):
     ds = sua_cong.ca_thieu_ra(conn, datetime.now(VN_TZ), doc_nguong(conn)["gio_qua_han_ra_ca"])
+    tu, den = _khoang_ngay_tuy_chon(tu_ngay, den_ngay)
     cho_ai = {}
-    if tu_ngay or den_ngay:
-        if not (tu_ngay and den_ngay):
-            raise LoiTool("Lọc theo ngày thì cần cả tu_ngay và den_ngay")
-        tu, den = _ngay(tu_ngay, "tu_ngay").isoformat(), _ngay(den_ngay, "den_ngay").isoformat()
-        if den < tu:
-            raise LoiTool("den_ngay phải sau hoặc bằng tu_ngay")
+    if tu:
         ds = [c for c in ds if tu <= c["gio_vao"][:10] <= den]  # lọc theo ngày vào ca
         cho_ai = {"tu_ngay": tu, "den_ngay": den}
     data = _ds_ca(ds)
-    theo_nguoi = {}
-    for c in data:
-        theo_nguoi[c["ho_ten"]] = theo_nguoi.get(c["ho_ten"], 0) + 1
+    theo_nguoi = _theo_nguoi(data)
     return "ShiftTable", data, {**cho_ai, "so_ca": len(data), "so_nguoi": len(theo_nguoi),
                                 "so_ca_theo_nguoi": theo_nguoi, "ca": data[:SO_DONG_CHO_AI]}
+
+
+def _ca_chua_vao(conn, tu_ngay=None, den_ngay=None):
+    tu, den = _khoang_ngay_tuy_chon(tu_ngay, den_ngay)
+    ds = sua_cong.ca_chua_vao(conn, datetime.now(VN_TZ), tu, den)
+    # Dạng ShiftTable (danh mục chỉ 5 component); chưa có giờ vào nên ghi ngày vào cột Ca theo lịch
+    data = [{"ho_ten": c["ho_ten"], "ngay": c["ngay"], "gio_vao": None, "gio_ra": None, "so_gio": None,
+             "ca_lich": f"{c['ngay'][8:10]}/{c['ngay'][5:7]} {c['ca_lich']}", "trang_thai": "Chưa Vào ca"}
+            for c in ds]
+    theo_nguoi = _theo_nguoi(data)
+    cho_ai = {"tu_ngay": tu, "den_ngay": den} if tu else {}
+    return "ShiftTable", data, {**cho_ai, "so_ca": len(data), "so_nguoi": len(theo_nguoi),
+                                "so_ca_theo_nguoi": theo_nguoi, "ca": data[:SO_DONG_CHO_AI],
+                                "con_nua": max(0, len(data) - SO_DONG_CHO_AI)}
 
 
 def _bang_luong(conn, thang, tai_khoan_id):
@@ -342,6 +384,7 @@ CAC_TOOL = {
     "cham_cong": _cham_cong,
     "tong_gio_cong": _tong_gio_cong,
     "ca_chua_ra": _ca_chua_ra,
+    "ca_chua_vao": _ca_chua_vao,
     "bang_luong": _bang_luong,
     "kiem_tra_lich": _kiem_tra_lich,
     "di_tre": _di_tre,

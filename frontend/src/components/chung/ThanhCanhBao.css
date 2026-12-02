@@ -15,7 +15,8 @@
   background: #c0392b;
 }
 
-.thanh-canh-bao.may_het_han {
+.thanh-canh-bao.may_het_han,
+.thanh-canh-bao.cong_ton {
   background: #f4c542;
   color: #3d2f00;
 }

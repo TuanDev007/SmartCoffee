@@ -26,6 +26,7 @@ export default function NguongKiemTra() {
           phut_tre_cho_phep: Number(nguong.phut_tre_cho_phep),
           phut_vao_som: Number(nguong.phut_vao_som),
           gio_qua_han_ra_ca: Number(nguong.gio_qua_han_ra_ca),
+          phut_mien_xac_nhan_ra: Number(nguong.phut_mien_xac_nhan_ra),
           ngay_bao_het_han_may: Number(nguong.ngay_bao_het_han_may),
           so_ngay_off_thang: Number(nguong.so_ngay_off_thang),
           ngay_bao_truoc_off: Number(nguong.ngay_bao_truoc_off),
@@ -69,6 +70,11 @@ export default function NguongKiemTra() {
         {o(
           "gio_qua_han_ra_ca",
           "Hết ca quá bao nhiêu giờ mà chưa Ra ca thì coi là quên Ra ca",
+        )}
+        {o(
+          "phut_mien_xac_nhan_ra",
+          "Ra trễ được tự tính, không cần xác nhận (phút, 0 = tắt; áp dụng cho lượt Vào từ lúc lưu)",
+          "0",
         )}
         {o(
           "ngay_bao_het_han_may",

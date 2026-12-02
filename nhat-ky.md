@@ -14,10 +14,15 @@ Agent (Claude Code, Codex...) đọc mục này trước; mỗi lần xong việ
 - Hướng lâu dài người dùng đã chọn cho Moki (làm từng phần, mỗi phần viết SPEC duyệt trước): có mặt ở mọi trang, làm việc thay mình (bước 9 đề xuất + xác nhận), tự nhắc việc, chỉ cách dùng app; thêm dữ liệu đơn off / đổi ca, lịch ca chi tiết, cài đặt + máy quầy.
 
 **Lỗi còn mở:**
-- Moki: hỏi "Thu ngân đơn giá bao nhiêu?" thì model gửi "Thu ngân" làm tên nhân viên, tool báo không có người này.
+- F-01 (ca chưa Ra chặn nhập công ngày sau) đã sửa 02/12/2026, chưa commit; backend cổng 8000 cần khởi động lại mới có code mới.
+- Chưa ghi nhận lỗi nào khác (lỗi "Thu ngân đơn giá" đã sửa 02/12/2026, chưa commit).
+- Chấm công nhiều ca liền nhau + xác nhận giờ Ra đã làm 02/12/2026, chưa commit. 02/12/2026: đã chạy `core.db` trên database thật (người dùng cho phép), đã thêm 4 cột xác nhận; bản sao lưu trước khi chạy: `backend/cafe.backup-truoc-core-db-2026-12-02.db`. Backend đã khởi động lại. Đã có ngưỡng "Ra trễ được tự tính" trong Cài đặt (mặc định 0 = tắt): chủ quán đặt vd 15 phút thì 104/168 lượt ra trễ tháng 11 không còn chờ xác nhận. Card "Xác nhận giờ làm thêm" làm 02/12/2026, chưa commit; backend cổng 8000 cần khởi động lại mới có code mới.
+- Ca thiếu check in-out / Lịch sử ca / Moki `ca_chua_vao` đã làm 02/12/2026, chưa commit. Backend đang chạy ở cổng 8000 cần khởi động lại mới có code mới. Ảnh mốc Playwright cũ không còn đúng (giao diện card đã đổi), cần chụp lại.
+
+- Quyết định PM R-01..R-06, R-08 + nhắc công tồn cuối tháng: đã làm 02/12/2026, chưa commit. **Database thật cần cập nhật** (bảng `lich_su_nguong`, cột `nhan_vien.ngay_lam_cuoi`): người dùng sao lưu `cafe.db` rồi tự chạy `.venv\Scripts\python -m core.db` trong thư mục `backend`; agent không chạy. Chưa chạy thì app vẫn đọc được, nhưng đổi ngưỡng ra trễ và cho nghỉ việc báo "Database cần cập nhật". Backend cổng 8000 cần khởi động lại.
 
 **Kiểm tra trước khi sửa:**
-- Backend: 99 test, chạy trong thư mục `backend`: `.venv\Scripts\python -m tests.test_x`.
+- Backend: 173 test (pytest), chạy trong thư mục `backend`: `.venv\Scripts\python -m pytest` (cài lần đầu: `.venv\Scripts\python -m pip install -r requirements-dev.txt`).
 - Giao diện: Playwright, xem lệnh trong `AGENTS.md` mục 5.
 
 ## 27/11/2026
@@ -1192,3 +1197,240 @@ Câu hỏi gợi ý để tự trả lời:
 
 ### Còn chưa hiểu
 - ...
+
+## 02/12/2026 (chạy test backend bằng pytest)
+### Đã làm
+- `backend/requirements-dev.txt` (mới): `-r requirements.txt` + `pytest`, chỉ dùng khi phát triển; `requirements.txt` của app giữ nguyên. Đã cài vào `backend/.venv` (pytest 9.2.0).
+- `backend/pytest.ini` (mới): pytest tìm test trong `tests/`, thêm thư mục `backend` vào đường dẫn import.
+- `backend/tests/conftest.py` (mới): suốt lượt chạy test, `DB_PATH` và thư mục `uploads/` được trỏ sang thư mục tạm; chạy xong so mã băm `cafe.db` và danh sách file `uploads/` với lúc đầu, khác là báo lỗi.
+- `backend/tests/test_tro_ly_ai.py`: phần tạo DB tạm và tráo `get_connection` chuyển vào fixture `db_tam` (dùng `tmp_path` + `monkeypatch`): mỗi test có DB riêng, pytest tự dọn, hết test thì hàm kết nối được trả lại. Các `assert` giữ nguyên. Khối `__main__` tự làm việc của fixture để lệnh cũ vẫn chạy.
+- 11 file `test_*.py`: dòng "Chạy" ở đầu file ghi lệnh pytest, kèm lệnh cũ.
+- `AGENTS.md`: cây thư mục và lệnh chạy test mới.
+- Kiểm tra:
+  - `.venv\Scripts\python -m pytest` (trong `backend`): 102 đạt, 0 trượt.
+  - Lệnh cũ `.venv\Scripts\python -m tests.test_x` cho cả 11 file trên PowerShell: đều đạt.
+  - Mã băm SHA-256 `cafe.db` trước/sau giống nhau; `uploads/` không thêm file.
+  - Lỗi gặp: chạy lệnh cũ trong Git Bash bị `UnicodeEncodeError` ở dòng `print` cuối (terminal đó không in được tiếng Việt); test đã chạy xong trước dòng đó. Trên PowerShell không bị.
+- Chưa commit.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. pytest tự tìm test bằng cách nào (tên file, tên hàm), và vì sao không cần gọi từng hàm như khối `__main__`?
+2. Fixture là gì? `tmp_path` và `monkeypatch` tự "dọn dẹp" sau mỗi test ra sao?
+3. Vì sao tách `requirements-dev.txt` riêng thay vì thêm `pytest` vào `requirements.txt`?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 02/12/2026 (sửa lỗi Moki "Thu ngân đơn giá bao nhiêu?")
+### Đã làm
+- Tái hiện với qwen3:8b thật (3/3 lần lỗi): model gọi `danh_sach_nhan_vien` với `nhan_vien = "Thu ngân"`. Bộ lọc `_bo_loc_doan` giữ lại vì câu hỏi có chữ "thu ngân"; `_tim_nhan_vien` không thấy ai tên vậy nên báo "Không có nhân viên tên 'Thu ngân'".
+- `backend/services/ai/cong_cu_ai.py`, hàm `_danh_sach_nhan_vien`: nếu `nhan_vien` là tên một vị trí (có dấu / không dấu) và KHÔNG có nhân viên nào tên khớp thì lọc theo vị trí đó và thêm `luu_y` báo cho model. Có người tên trùng vị trí thì vẫn tìm theo tên như cũ; `vi_tri` đã là vị trí khác thì không đoán, vẫn báo lỗi như cũ. Không đổi tool khác, lời dặn hay cách tính đơn giá.
+- `backend/tests/test_tro_ly_ai.py`: thêm 2 test hồi quy: gọi tool với `nhan_vien` = "Pha chế" / "thu ngan" (lọc theo vị trí, có `luu_y`), có người tên "Thu Ngân" thì vẫn tìm theo tên, `vi_tri` khác thì vẫn báo lỗi; vòng lặp Moki với model giả gửi y tham số lần chạy thật thì không còn lỗi.
+- Kiểm tra:
+  - `.venv\Scripts\python -m pytest` (trong `backend`): 104 đạt, 0 trượt. Lệnh cũ `.venv\Scripts\python -m tests.test_tro_ly_ai`: 25 bài đạt.
+  - qwen thật, mỗi câu 3 lần, đối chiếu dữ liệu (Nam thu ngân 24.000; Lan 25.000, Huy 26.000 pha chế; Minh, Trang, Yến, Việt 22.000):
+    - "Thu ngân đơn giá bao nhiêu?": 3/3 ra 24.000 đ/giờ (lần 1 nêu tên Nam). Model vẫn gửi `nhan_vien` = "Thu ngân" / "thu ngan", code tự đổi sang lọc vị trí.
+    - "Pha chế đơn giá bao nhiêu?": 3/3 Lan 25.000, Huy 26.000.
+    - "Đơn giá giờ cao nhất là ai?", "Ai có đơn giá cao nhất?": 6/6 Huy 26.000 đ.
+    - "Đơn giá của Lan?": 3/3 25.000 đ.
+  - Database: nội dung mọi bảng trong `cafe.db` trước/sau khi thử giống hệt. Riêng mã băm cả file `cafe.db` tự đổi khoảng mỗi 20–40 giây cả khi không chạy gì (nội dung bảng không đổi), nên so theo nội dung bảng mới đúng.
+- Chưa commit.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao sửa ở tầng tool (code) chắc chắn hơn là dặn thêm model "Thu ngân là vị trí"?
+2. Vì sao phải ưu tiên tìm theo tên trước, chỉ khi không ai khớp mới đổi sang lọc vị trí?
+3. Test hồi quy là gì, và vì sao test này dùng model giả thay vì gọi qwen thật?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 02/12/2026 (conftest so nội dung database thay vì cả file)
+### Đã làm
+- Lý do: mã băm cả file `cafe.db` tự đổi khoảng mỗi 20–40 giây dù dữ liệu không đổi, nên lớp an toàn trong `conftest.py` có thể báo lỗi oan.
+- `backend/tests/conftest.py`: thêm hàm `noi_dung_db` mở `cafe.db` chế độ chỉ đọc, lấy mã băm của schema (câu lệnh tạo mọi bảng, index, trigger, view) và mã băm dữ liệu từng bảng (các dòng sắp theo thứ tự cố định). Chạy test xong, khác ở mục nào thì báo lỗi nêu đúng tên mục đó (vd `don_gia`, `(schema)`). Kiểm tra `uploads/` giữ như cũ.
+- Tự kiểm tra trên bản sao `cafe.db` trong thư mục tạm (không đụng file thật):
+  - Chỉ đổi cách lưu (`VACUUM`, đổi `user_version` ở phần đầu file): file đổi, nội dung không khác -> không báo.
+  - Sửa 1 ô `don_gia`, thêm 1 dòng `ca_mau`, xóa 1 dòng `tin_nhan_ai`: báo đúng bảng đó.
+  - Thêm cột, thêm index: báo `(schema)`.
+- `.venv\Scripts\python -m pytest` (trong `backend`): 104 đạt, 0 trượt. Mã băm file và nội dung `cafe.db` trước/sau giống nhau.
+- Chưa commit.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao hai file database có thể khác nhau từng byte mà dữ liệu bên trong vẫn y hệt?
+2. Schema là gì, và vì sao phải so cả schema chứ không chỉ dữ liệu từng bảng?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 02/12/2026 (ca chưa Vào, Lịch sử ca, Moki ca_chua_vao)
+### Đã làm
+- Theo SPEC mới (người dùng sửa, chưa commit). Chưa commit.
+- `backend/models/sua_cong.py`: thêm `ca_chua_vao` (ca theo lịch đã kết thúc, kể cả ca qua đêm, mà không có bản ghi chấm công khớp), `ca_thieu_check` (ca chưa Vào + ca thiếu Ra), `lich_su_ca` (ca trong tháng + ca lịch chưa có công, không lặp dòng), `nhap_cong_ca_lich` (nhập giờ thực tế cho ca chưa có bản ghi, nguồn `sua_tay`, ghi `lich_su_sua`).
+- `backend/controllers/cham_cong.py`: `GET /api/sua-cong/ca-thieu` (thay `thieu-ra-ca`), `GET /api/sua-cong/thang` trả `lich_su_ca`, thêm `POST /api/sua-cong/lich/{lich_ca_id}`; bỏ `POST /api/sua-cong` (thêm ca tay).
+- Moki: tool thứ 8 `ca_chua_vao` (từ ngày, đến ngày tùy chọn) trong `cong_cu_ai.py`; lời dặn trong `tro_ly_ai.py` phân biệt chưa Vào với đã Vào chưa Ra.
+- Frontend `components/cham_cong/`: card ca thiếu bỏ nút "+ Thêm ca tay", lọc tháng theo ngày bắt đầu ca, cột Trạng thái (file mới `NhanTrangThai.jsx`); Lịch sử ca có dòng ca chưa Vào và nút "Nhập giờ"; hộp thoại nhập giờ để trống, không lấy giờ lịch. `BieuDoGioLam.jsx`, `moki/ShiftTable.jsx` sửa theo.
+- Test: thêm 5 test trong `test_sua_cong.py`, 1 test trong `test_tro_ly_ai.py`. `.venv\Scripts\python -m pytest`: 110 đạt. `npx vite build` chạy được. Thử trên trình duyệt với backend riêng cổng 8010.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao ca qua đêm (vd 22:00–06:00) phải đợi tới 06:00 hôm sau mới tính là "đã kết thúc"?
+2. "Ghép" bản ghi chấm công với ca lịch dựa vào những điều kiện nào, và vì sao cần ghép để Lịch sử ca không bị lặp dòng?
+3. Vì sao không tự lấy giờ lịch làm giờ công thực tế khi nhân viên quên chấm?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 02/12/2026 (sửa 2 finding Codex review: F-01, F-02)
+### Đã làm
+- Chưa commit.
+- F-01 (ca sau chưa Vào bị mất khi ca đầu thiếu Ra): `backend/models/lich.py` sửa quy tắc ghép chung `cham_cong_khop`: mỗi lần chấm công chỉ thuộc tối đa 1 ca, là ca bắt đầu gần giờ vào nhất (dùng lại `ca_khop`). Hàm nhận thêm `lich`, `ca_mau`; sửa theo `cham_cong_gan_nhat`, `doi_chieu_cham_cong`, `tinh_gio_cong`, `kiem_tra_lich`, `ds_di_tre` (bảng lương, kiểm tra lịch, sửa công dùng cùng một quy tắc).
+- `backend/models/sua_cong.py`: thêm `_lich` (đọc mọi ca lịch kèm ca mẫu), đổi `_cham_cong_hop_le` thành `_cham_cong` (chọn trạng thái). `ca_chua_vao` ghép theo quy tắc mới. Nhập giờ cho ca lịch chặn thêm trường hợp giờ vào gần ca khác hơn (bản ghi sẽ thuộc ca khác).
+- F-02 (Lịch sử ca lặp dòng với ca đã hủy): `lich_su_ca` ghép bản ghi đã hủy với ca lịch của nó, chỉ hiện 1 dòng (dòng đã hủy, gắn `lich_ca_id` + `chua_vao`). Ca đó vẫn tính là chưa Vào ở card ca thiếu và Moki.
+- Frontend (`components/cham_cong/`): dòng đã hủy có `chua_vao` hiện "Chưa Vào ca" và nút "Nhập giờ" (người dùng chọn); hộp thoại nhập giờ luôn để trống.
+- Test: thêm 2 test trong `test_sua_cong.py`, 1 test trong `test_lich.py`; đổi lại 1 test cũ (ca Khuya xếp lại cho Lan). `.venv\Scripts\python -m pytest`: 113 đạt. So quy tắc cũ/mới trên dữ liệu thật tháng 11, 12 (chỉ đọc): không ca nào đổi kết quả.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao một lần chấm công chưa có giờ Ra lại có thể "chạm" nhiều ca trong ngày, và quy tắc "ca bắt đầu gần giờ vào nhất" giải quyết thế nào?
+2. Vì sao sửa ở hàm ghép dùng chung (lich.py) thay vì chỉ sửa danh sách ca chưa Vào?
+3. Vì sao bản ghi đã hủy vẫn hiện trong Lịch sử nhưng không được tính là đã Vào ca?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 02/12/2026 (một lượt chấm công nhiều ca, xác nhận giờ Ra)
+### Đã làm
+- Theo SPEC mới (cập nhật 02/12/2026). PM đã chọn: khoảng nghỉ chưa xác nhận thì chỉ tính ca đầu; đã xác nhận thì nhận cả 2 ca nhưng chỉ tính giờ trong ca (không tính khoảng nghỉ); ra giữa ca liền sau vẫn khớp cả 2 ca (về sớm). Chưa commit.
+- `backend/models/lich.py`: thêm `cac_ca_khop` (một lượt nối các ca liền nhau; qua khoảng nghỉ chỉ khi giờ Ra đã xác nhận), `chuoi_ca_lien`, `phut_cho_xac_nhan_ra`; `phan_loai_cham_cong` trả nhiều khoảng tính công, phần giờ Ra vượt ca cuối chỉ tính khi đã xác nhận; `cham_cong_khop` (vắng, thiếu Vào, ca chưa Vào) dùng cùng quy tắc.
+- `backend/models/luong.py`: cộng nhiều khoảng, số ca = số ca lịch được xác nhận. `backend/models/quay.py`: làm liền nhiều ca thì Ra ca được tới hết ca cuối (cảnh báo ra sớm giữ như cũ).
+- `backend/core/db.py`: bảng `ca_lam` thêm 4 cột `ra_xac_nhan`, `nguoi_xac_nhan_ra`, `thoi_diem_xac_nhan_ra`, `ly_do_xac_nhan_ra` (thêm vào `COT_THEM_SAU` để database cũ được bổ sung cột).
+- `backend/models/sua_cong.py` + `controllers/cham_cong.py`: `xac_nhan_ra` và `POST /api/sua-cong/{id}/xac-nhan-ra` (bắt buộc lý do, ghi `lich_su_sua`); sửa giờ thì hủy xác nhận cũ; dòng Lịch sử ca có `can_xac_nhan_ra`, `phut_vuot_lich`, tên các ca nối bằng " + ".
+- Frontend `components/cham_cong/`: trạng thái "Cần xác nhận giờ Ra (+15 phút)", nút "Xác nhận Ra", hộp thoại xác nhận có lý do.
+- Test: 13 test mới (5 tình huống PM yêu cầu, ca qua đêm ra trễ, quầy, cập nhật schema database cũ...), sửa 2 test cũ theo quy tắc mới (ra trễ chỉ tính khi đã xác nhận). `.venv\Scripts\python -m pytest`: 126 đạt; `npx vite build` được. Thử giao diện trên bản sao database trong thư mục tạm.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao ca 06–12 và 12–18 được tự nối, còn 06–12 và 18–22 thì phải chờ chủ quán xác nhận?
+2. Vì sao lưu đúng "giờ Ra đã được xác nhận" giúp tự biết khi nào phải xác nhận lại sau khi sửa giờ?
+3. Thêm cột vào bảng đã có dữ liệu (ALTER TABLE) khác tạo bảng mới thế nào, và vì sao phải chạy lại `core.db`?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 02/12/2026 (đối chiếu quy tắc PM chốt: ra trong khoảng nghỉ 06–14)
+### Đã làm
+- Đối chiếu `models/lich.py`, `models/luong.py`, `models/sua_cong.py` với SPEC mới (mục khoảng nghỉ giữa ca, ví dụ 06:00–14:00): code đã đúng, không phải sửa logic. Chưa commit.
+- Thêm 4 test hồi quy: `test_luong.py` (06–14 trước xác nhận 6 giờ, sau 8 giờ, vẫn 1 ca), `test_lich.py` (06–14 ca Tối vẫn vắng trước và sau xác nhận; 06–15 ca liền nhau khớp 2 ca, 9 giờ, ca Chiều về sớm 180 phút, không chờ xác nhận), `test_sua_cong.py` (06–14 trên DB tạm: chờ 120 phút, ca Tối "Chưa Vào", xác nhận xong 8 giờ, ca Tối vẫn "Chưa Vào").
+- `frontend/src/components/cham_cong/HopThoaiSuaCa.jsx`: sửa câu hướng dẫn trong hộp thoại xác nhận giờ Ra cho đúng cả hai trường hợp (ra trước giờ bắt đầu ca sau = làm thêm; ra qua giờ bắt đầu ca sau = nhận ca đó, không tính khoảng nghỉ).
+- `.venv\Scripts\python -m pytest`: 130 đạt; `npx vite build` được. Nội dung `cafe.db` thật trước/sau giống nhau, không chạy `core.db`.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao lượt 06–14 xác nhận xong được tính 12–14 (làm thêm), còn lượt 06–22 xác nhận xong vẫn không tính 12–18?
+2. Test hồi quy giúp gì khi code đã chạy đúng sẵn?
+
+- ...
+
+### Còn chưa hiểu
+- ...
+
+## 02/12/2026 (chạy core.db trên database thật, thử giao diện)
+### Đã làm
+- Người dùng cho phép: sao lưu `backend/cafe.db` thành `backend/cafe.backup-truoc-core-db-2026-12-02.db`, rồi chạy `.venv\Scripts\python -m core.db`. Bảng `ca_lam` có thêm 4 cột xác nhận giờ Ra, vẫn 169 bản ghi. Khởi động lại backend cổng 8000.
+- Mở thử trên trình duyệt (chỉ xem, không lưu gì): Sửa công, Lịch sử ca, hộp thoại Xác nhận Ra, Bảng lương tháng 12 đều tải được, không lỗi console.
+- `frontend/src/components/cham_cong/HopThoaiSuaCa.jsx`: câu cũ "Giờ Ra vượt ca được tự duyệt 13 phút" hiểu nhầm là đã duyệt; sửa thành "Giờ Ra vượt ca 13 phút, phần này chưa được tính lương". Chưa commit.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao phải sao lưu database trước khi chạy lệnh thêm cột (ALTER TABLE)?
+2. Vì sao cột "Số giờ" trong Lịch sử ca (3,05) khác số giờ trong Bảng lương (2,83) của cùng một lượt chấm?
+
+### Còn chưa hiểu
+- ...
+
+## 02/12/2026 (ngưỡng ra trễ miễn xác nhận + card "Xác nhận giờ làm thêm")
+### Đã làm
+- `SPEC.md` (người dùng cho phép): thêm quy tắc ngưỡng ra trễ miễn xác nhận N phút (`phut_mien_xac_nhan_ra`, mặc định 0 = tắt, riêng với ngưỡng đi trễ Z): N phút đầu tự tính, chỉ phần vượt N chờ xác nhận; áp dụng cả khoảng nghỉ giữa ca, trừ khi giờ Ra đã qua giờ bắt đầu ca sau; thêm card "Xác nhận giờ làm thêm". Chưa commit.
+- `backend/models/lich.py`: hàm mới `phut_vuot_ca` (tổng phút vượt + phút được miễn); `phut_cho_xac_nhan_ra` trừ phần miễn; `phan_loai_cham_cong` tự tính phần miễn khi chưa xác nhận; `doc_nguong` có thêm ngưỡng mới (database thiếu dòng thì coi là 0).
+- `backend/models/sua_cong.py`: `_c_tinh` nhận ngưỡng; hàm mới `ca_cho_xac_nhan_ra` cho card. `controllers/cham_cong.py`: `GET /api/sua-cong/cho-xac-nhan`. `controllers/lich_ca.py`: lưu ngưỡng mới (cho phép 0, chặn số âm; chưa có dòng thì thêm). `core/db.py`: giá trị mặc định 0.
+- Frontend: ô ngưỡng trong `lich_ca/NguongKiemTra.jsx`; card mới `cham_cong/XacNhanLamThem.jsx` gắn vào `HopThoaiSuaCong.jsx`; câu trong `HopThoaiSuaCa.jsx` đổi thành "Còn X phút Ra trễ chưa được tính lương".
+- Test: 4 test trong `test_lich.py`, 2 test trong `test_sua_cong.py`. `.venv\Scripts\python -m pytest`: 136 đạt; `npx vite build` được; nội dung `cafe.db` thật trước/sau giống nhau.
+- Thử giao diện trên bản sao database (đã xóa): lưu ngưỡng 15, card hiện lượt Ra trễ 45 phút "+30 phút", xác nhận xong rời card, vẫn trong Lịch sử ca, bảng lương 3,58 giờ.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Ngưỡng 15 phút, ra trễ 40 phút: trước và sau khi xác nhận được tính bao nhiêu phút, vì sao?
+2. Vì sao khi giờ Ra đã qua giờ bắt đầu ca sau thì không miễn phút nào?
+3. `INSERT ... ON CONFLICT DO UPDATE` khác `UPDATE` thế nào khi database cũ chưa có dòng cài đặt?
+
+### Còn chưa hiểu
+- ...
+
+## 02/12/2026 (sửa F-01: ca chưa Ra chỉ tính tối đa 24 giờ khi so trùng)
+### Đã làm
+- `backend/models/sua_cong.py`, hàm `_kiem_tra_gio`: ca hợp lệ chưa có giờ Ra (ca cũ đem so và ca đang sửa để trống giờ Ra) khi so trùng chỉ coi là kéo dài tới bây giờ, tối đa 24 giờ từ giờ Vào. Trước đây coi là kéo dài tới bây giờ nên ca 02/11 chưa Ra của Minh chặn nhập công ngày 01/12. Không tự điền giờ Ra, không đổi cách tính công/lương. Chưa commit.
+- `backend/tests/test_sua_cong.py`: 3 test mới (ca 02/11 chưa Ra không chặn nhập công 01/12 và giờ Ra vẫn trống; ca chưa Ra trong 24 giờ vẫn chặn khi trùng, qua 24 giờ thì được; ca đang sửa để trống giờ Ra cũng giới hạn 24 giờ, giờ Ra vẫn trống, trong 24 giờ vẫn chặn).
+- `.venv\Scripts\python -m pytest`: 139 đạt; `python -m tests.test_sua_cong`: 25 đạt. Nội dung `cafe.db` thật trước/sau giống nhau.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao coi ca chưa Ra là "kéo dài tới bây giờ" lại chặn nhầm ca của nhiều ngày sau?
+2. Giới hạn 24 giờ ở đây khác gì với việc tự điền giờ Ra cho ca đó?
+
+### Còn chưa hiểu
+- ...
+
+## 02/12/2026 (quyết định PM: R-01..R-06, R-08, nhắc công tồn cuối tháng)
+### Đã làm
+- R-01 `models/lich.py`: nối ca liền nhau qua nửa đêm (Khuya 22–06 ngày 02/11 + Sáng 06–12 ngày 03/11, lượt 22:00–12:00 khớp cả hai, Sáng không còn "Chưa Vào"); ca hôm sau có khoảng nghỉ thì không nối. Đọc thêm lịch 1 ngày sau. `models/luong.py`: số ca đếm theo tháng của ngày bắt đầu từng ca.
+- R-02 `models/quay.py`, `controllers/cham_cong.py`: hỏi "ra sớm" theo giờ hết ca cuối của chuỗi ca liền nhau (đọc thêm lịch ngày mai).
+- R-03/R-08: bảng mới `lich_su_nguong` (`core/db.py`); ngưỡng ra trễ dùng giá trị có hiệu lực tại giờ Vào (`lich_su_mien_ra`, `mien_ra_tai`, `luu_mien_ra` trong `models/lich.py`); `PUT /api/cai-dat/nguong` không gửi trường thì giữ giá trị cũ. Ô ngưỡng trong Cài đặt ghi "áp dụng cho lượt Vào từ lúc lưu".
+- R-04 `models/sua_cong.py`: chỉ sửa giờ Vào thì giữ xác nhận giờ Ra.
+- R-05: ca "Chưa Vào" bị lượt khác phủ giờ có `phu_boi` (câu hướng dẫn), `NutCa.jsx` hiện câu thay cho nút "Nhập giờ"; API nhập giờ báo lỗi chỉ tới lượt đó.
+- R-06: cột mới `nhan_vien.ngay_lam_cuoi`; hộp thoại mới `nhan_su/HopThoaiNghiViec.jsx` (nút "Cho nghỉ" bắt buộc nhập ngày làm cuối), form Sửa của người đã nghỉ có ô này; kiểm tra trong `models/ho_so.py` (bắt buộc, không trước ngày vào, không tương lai, không trước ca hợp lệ cuối). Người đã nghỉ xác nhận giờ Ra được trong tháng làm cuối (cờ `xac_nhan_duoc`).
+- Nhắc công tồn: `trong_ba_ngay_cuoi_thang`, `dem_cong_ton` (`models/sua_cong.py`), thêm mục `cong_ton` vào `/api/thong-bao/canh-bao`; `ThanhCanhBao.jsx` có nút "Mở Sửa công" (sang Xếp ca, `BieuDoGioLam.jsx` tự mở popup).
+- `SPEC.md`: ghi các quyết định trên, thêm `ngay_lam_cuoi` và bảng `lich_su_nguong` vào mô hình dữ liệu.
+- Test: file mới `tests/test_quyet_dinh_pm.py` (27 test, gồm 3 ngày cuối tháng 30 ngày, 31 ngày, tháng 2 và tháng 2 nhuận; lương lượt cũ không đổi khi đổi ngưỡng), thêm 1 test R-02 trong `test_quay.py`; sửa 2 test cũ theo luật mới. `.venv\Scripts\python -m pytest`: 167 đạt; `npx vite build` được.
+- Thử giao diện trên bản sao database (đã xóa), giả ngày 29/12: thanh vàng hiện, nút "Mở Sửa công" mở đúng popup; hộp thoại Cho nghỉ báo lỗi khi ngày làm cuối trước ngày vào làm.
+- Tự rà lại và sửa: API hồ sơ (`GET /api/nhan-vien/{id}`) thiếu `ngay_lam_cuoi`, mở Sửa từ popup hồ sơ sẽ mất ngày; đã thêm.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao lưu lịch sử ngưỡng (thêm dòng, không sửa) lại giữ được lương các tháng đã qua?
+2. `calendar.monthrange` giúp tính "3 ngày cuối tháng" đúng cho tháng 2 năm nhuận thế nào?
+3. Vì sao người đã nghỉ chỉ được xác nhận giờ Ra trong tháng của ngày làm cuối?
+
+### Còn chưa hiểu
+- ...
+
+## 02/12/2026 (R-06: tháng cuối và ngày làm cuối theo ngày của giờ Ra)
+### Đã làm
+- Quyết định PM: luôn dùng ngày lịch của giờ Ra thực tế để xác định tháng cuối và ngày làm cuối, kể cả ca qua tháng / qua năm (vd 31/12 → 01/01 thì ngày làm cuối từ 01/01). Không cắt giờ, lương vẫn chia theo ngày. Chưa commit.
+- `backend/models/sua_cong.py`: `_loi_xac_nhan_nv` so tháng của ngày Ra (trước đây là ngày Vào); `xac_nhan_ra` và cờ `xac_nhan_duoc` truyền ngày Ra.
+- `backend/controllers/nhan_vien.py`: mốc kiểm tra ngày làm cuối là ngày của giờ Ra của lượt hợp lệ cuối (lượt chưa Ra dùng ngày Vào). `models/ho_so.py`: câu báo "Nhân viên có lượt chấm công Ra ngày …".
+- `HopThoaiNghiViec.jsx`: câu hướng dẫn ghi rõ tính theo ngày Ra ca. `SPEC.md`: cập nhật quy tắc người đã nghỉ và dòng `ngay_lam_cuoi`.
+- Test mới trong `tests/test_quyet_dinh_pm.py`: ca 30/11 → 01/12 và 31/12 → 01/01 (xác nhận được, lương chia đúng tháng/năm trước và sau xác nhận, thanh nhắc đếm đúng); ngày làm cuối 31/12 thì lượt Ra 01/01 bị chặn; kiểm tra ngày làm cuối qua tháng và qua năm; API dùng ngày Ra, lượt chưa Ra dùng ngày Vào. `.venv\Scripts\python -m pytest`: 173 đạt; `npx vite build` được.
+
+### Tôi hiểu được
+Câu hỏi gợi ý để tự trả lời:
+1. Vì sao lượt Vào 31/12, Ra 01/01 lại tính là thuộc tháng 01 khi xét người đã nghỉ, nhưng lương vẫn có 2 giờ ở tháng 12?
+2. `COALESCE(gio_ra, gio_vao)` trong câu SQL làm gì với lượt chưa có giờ Ra?
+
+### Còn chưa hiểu
+- ...
+

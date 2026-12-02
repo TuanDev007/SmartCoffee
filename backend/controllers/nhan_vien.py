@@ -3,6 +3,7 @@ API nhân sự: danh sách, thêm / sửa / xóa nhân viên, cấp PIN, hồ s�
 """
 
 import secrets
+import sqlite3
 from datetime import datetime
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
@@ -18,6 +19,8 @@ from models.ho_so import (
     THU_MUC_FILE,
     ds_nhan_vien,
     kiem_tra_file,
+    kiem_tra_ngay_lam_cuoi,
+    ngay_lam_cuoi,
     kiem_tra_thong_tin,
     ten_file_luu,
     truong_thieu,
@@ -49,6 +52,7 @@ class SuaNhanVienInput(ThongTinHoSo):
     sdt: str = ""
     vi_tri: Literal["pha_che", "phuc_vu", "thu_ngan"]
     trang_thai: str  # 'dang_lam' hoặc 'nghi'
+    ngay_lam_cuoi: str | None = None  # "YYYY-MM-DD", bắt buộc khi trang_thai = 'nghi'
 
 
 def _ho_so_sach(data: ThongTinHoSo) -> tuple:
@@ -128,16 +132,44 @@ def sua_nhan_vien(nhan_vien_id: int, data: SuaNhanVienInput, _: int = Depends(ye
     conn = get_connection()
     try:
         ton_tai = conn.execute(
-            "SELECT id FROM nhan_vien WHERE id = ?", (nhan_vien_id,)
+            "SELECT id, ngay_vao FROM nhan_vien WHERE id = ?", (nhan_vien_id,)
         ).fetchone()
         if ton_tai is None:
             raise HTTPException(status_code=404, detail="Không tìm thấy nhân viên")
 
-        conn.execute(
-            "UPDATE nhan_vien SET ho_ten=?, sdt=?, vi_tri=?, trang_thai=?, "
-            "so_cccd=?, dia_chi=?, ngan_hang=?, so_tai_khoan=? WHERE id=?",
-            (data.ho_ten, data.sdt, data.vi_tri, data.trang_thai, *ho_so, nhan_vien_id),
-        )
+        # Nghỉ việc: bắt buộc ngày làm cuối (dùng để biết tháng làm cuối); quay lại làm thì xóa ngày đó
+        ngay_cuoi = None
+        if data.trang_thai == "nghi":
+            ca_cuoi = conn.execute(
+                # ngày của giờ Ra thực tế (lượt chưa Ra thì ngày Vào), giờ lưu theo giờ Việt Nam
+                "SELECT MAX(substr(COALESCE(gio_ra, gio_vao), 1, 10)) FROM ca_lam "
+                "WHERE nhan_vien_id = ? AND trang_thai = 'hop_le'",
+                (nhan_vien_id,)).fetchone()[0]
+            try:
+                ngay_cuoi = kiem_tra_ngay_lam_cuoi(data.ngay_lam_cuoi, ton_tai["ngay_vao"], ca_cuoi,
+                                                   datetime.now(VN_TZ).date())
+            except ValueError as loi:
+                raise HTTPException(status_code=400, detail=str(loi))
+
+        gia_tri = (data.ho_ten, data.sdt, data.vi_tri, data.trang_thai, *ho_so)
+        try:
+            conn.execute(
+                "UPDATE nhan_vien SET ho_ten=?, sdt=?, vi_tri=?, trang_thai=?, "
+                "so_cccd=?, dia_chi=?, ngan_hang=?, so_tai_khoan=?, ngay_lam_cuoi=? WHERE id=?",
+                (*gia_tri, ngay_cuoi, nhan_vien_id),
+            )
+        except sqlite3.OperationalError as loi:
+            # Database cũ chưa có cột ngay_lam_cuoi: vẫn sửa được người đang làm; cho nghỉ việc thì phải cập nhật DB
+            if "no such column" not in str(loi):
+                raise
+            if data.trang_thai == "nghi":
+                raise HTTPException(status_code=400,
+                                    detail="Database cần cập nhật (chạy python -m core.db) trước khi cho nghỉ việc")
+            conn.execute(
+                "UPDATE nhan_vien SET ho_ten=?, sdt=?, vi_tri=?, trang_thai=?, "
+                "so_cccd=?, dia_chi=?, ngan_hang=?, so_tai_khoan=? WHERE id=?",
+                (*gia_tri, nhan_vien_id),
+            )
         conn.commit()
         return {"ok": True}
     finally:
@@ -208,6 +240,7 @@ def ho_so_nhan_vien(nhan_vien_id: int, _: int = Depends(yeu_cau_dang_nhap)):
         if row is None:
             raise HTTPException(status_code=404, detail="Không tìm thấy nhân viên")
         nv = dict(row)
+        nv["ngay_lam_cuoi"] = ngay_lam_cuoi(conn, nhan_vien_id)
         nv["lich_su_don_gia"] = [dict(r) for r in conn.execute(
             "SELECT gia_gio, ap_dung_tu FROM don_gia WHERE nhan_vien_id = ? "
             "ORDER BY ap_dung_tu DESC, id DESC", (nhan_vien_id,))]

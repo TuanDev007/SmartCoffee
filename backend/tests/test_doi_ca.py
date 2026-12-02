@@ -1,5 +1,5 @@
 r"""
-Tự kiểm tra đổi ca (doi_ca.py). Chạy (trong thư mục backend): .venv\Scripts\python -m tests.test_doi_ca
+Tự kiểm tra đổi ca (doi_ca.py). Chạy (trong thư mục backend): .venv\Scripts\python -m pytest tests\test_doi_ca.py  (hoặc: .venv\Scripts\python -m tests.test_doi_ca)
 """
 
 import sqlite3

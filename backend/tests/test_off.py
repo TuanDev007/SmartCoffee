@@ -1,5 +1,5 @@
 r"""
-Tự kiểm tra xin off (off.py). Chạy (trong thư mục backend): .venv\Scripts\python -m tests.test_off
+Tự kiểm tra xin off (off.py). Chạy (trong thư mục backend): .venv\Scripts\python -m pytest tests\test_off.py  (hoặc: .venv\Scripts\python -m tests.test_off)
 """
 
 import sqlite3

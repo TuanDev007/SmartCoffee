@@ -1,5 +1,5 @@
 r"""
-Tự kiểm tra hàm sinh PIN. Chạy (trong thư mục backend): .venv\Scripts\python -m tests.test_pin
+Tự kiểm tra hàm sinh PIN. Chạy (trong thư mục backend): .venv\Scripts\python -m pytest tests\test_pin.py  (hoặc: .venv\Scripts\python -m tests.test_pin)
 Dùng database tạm trong RAM, không đụng tới cafe.db.
 """
 

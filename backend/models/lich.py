@@ -11,6 +11,7 @@ sáng hôm sau. Ca thuộc ô lịch của ngày bắt đầu, nhưng SỐ GIỜ
 ngày thật (22:00-06:00 thứ Hai = 2 giờ thứ Hai + 6 giờ thứ Ba).
 """
 
+import sqlite3
 from datetime import date, datetime, timedelta, timezone
 
 from core.db import VI_TRI
@@ -66,21 +67,33 @@ def gia_tai_ngay(cac_muc_gia: list, ngay: str) -> int:
     return gia
 
 
-def cham_cong_khop(cham_cong: list, muc: dict, bat_dau: datetime, ket_thuc: datetime) -> list:
-    """Các lần chấm công khớp một mục lịch: cùng người, vào ca cùng ngày, có thời gian chạm vào ca.
-    Dùng chung cho "vắng" (kiểm tra lịch) và "thiếu Vào ca" (giờ công) để hai chỗ luôn khớp nhau."""
-    return [
-        c for c in cham_cong
-        if c["nhan_vien_id"] == muc["nhan_vien_id"]
-        and c["gio_vao"].date().isoformat() == muc["ngay"]
-        and c["gio_vao"] < ket_thuc
-        and (c["gio_ra"] is None or c["gio_ra"] > bat_dau)
-    ]
+def ngay_sau(ngay: str, so_ngay: int = 1) -> str:
+    """"YYYY-MM-DD" cộng thêm so_ngay ngày (số âm = lùi lại)."""
+    return (date.fromisoformat(ngay) + timedelta(days=so_ngay)).isoformat()
+
+
+def cham_cong_khop(cham_cong: list, muc: dict, lich: list, ca_mau: dict) -> list:
+    """Các lần chấm công xác nhận một mục lịch (xem cac_ca_khop): cùng người, vào ca cùng ngày
+    (hoặc ngày hôm trước, khi làm liền từ ca qua đêm sang); mỗi lần chấm công bắt đầu từ ca gần giờ vào nhất,
+    chỉ nối sang các ca liền nhau theo lịch (hoặc ca cùng ngày sau khoảng nghỉ khi giờ Ra đã được chủ quán
+    xác nhận). Vd lần Vào ca sáng chưa Ra không làm ca tối cùng ngày thành "đã Vào".
+    Dùng chung cho "vắng" (kiểm tra lịch), "thiếu Vào ca" (giờ công) và ca chưa Vào (sửa công) để các chỗ luôn khớp nhau.
+    lich phải gồm mọi ca của người đó từ ngày hôm trước tới ngày của muc; cham_cong gồm cả ngày hôm trước."""
+    ngay_vao_duoc = (muc["ngay"], ngay_sau(muc["ngay"], -1))
+    ket_qua = []
+    for c in cham_cong:
+        if c["nhan_vien_id"] != muc["nhan_vien_id"] or c["gio_vao"].date().isoformat() not in ngay_vao_duoc:
+            continue
+        # cùng người, cùng ngày, cùng ca mẫu = cùng mục lịch
+        if any(m["ngay"] == muc["ngay"] and m["ca_mau_id"] == muc["ca_mau_id"]
+               for m, _, _ in cac_ca_khop(c, lich, ca_mau)):
+            ket_qua.append(c)
+    return ket_qua
 
 
 def ca_khop(c: dict, lich: list, ca_mau: dict):
-    """Ca trong lịch mà lần chấm công `c` thuộc về: (mục lịch, bắt đầu, kết thúc); None nếu không khớp.
-    Cùng điều kiện với cham_cong_khop(); nhiều ca khớp thì lấy ca bắt đầu gần giờ vào nhất."""
+    """Ca ĐẦU trong lịch mà lần chấm công `c` thuộc về: (mục lịch, bắt đầu, kết thúc); None nếu không khớp.
+    Cùng người, cùng ngày vào ca, có thời gian chạm vào ca; chạm nhiều ca thì lấy ca bắt đầu gần giờ vào nhất."""
     cac_ca = []
     for muc in lich:
         if muc["nhan_vien_id"] != c["nhan_vien_id"] or muc["ngay"] != c["gio_vao"].date().isoformat():
@@ -93,39 +106,114 @@ def ca_khop(c: dict, lich: list, ca_mau: dict):
     return min(cac_ca, key=lambda x: abs((c["gio_vao"] - x[1]).total_seconds()))
 
 
-def bat_dau_ca_khop(c: dict, lich: list, ca_mau: dict):
-    """Giờ bắt đầu của ca khớp với lần chấm công `c`; None nếu không khớp ca nào."""
-    khop = ca_khop(c, lich, ca_mau)
-    return khop[1] if khop else None
+def _ca_tu_ngay(muc: dict, lich: list, ca_mau: dict) -> list:
+    """Mọi ca cùng người với `muc`, ngày bắt đầu là ngày của `muc` hoặc ngày hôm sau (để nối ca qua nửa đêm),
+    sắp theo giờ bắt đầu: [(mục lịch, bắt đầu, kết thúc)]."""
+    cac_ngay = (muc["ngay"], ngay_sau(muc["ngay"]))
+    ds = [(m, *khoang_ca(m["ngay"], ca_mau[m["ca_mau_id"]])) for m in lich
+          if m["nhan_vien_id"] == muc["nhan_vien_id"] and m["ngay"] in cac_ngay]
+    return sorted(ds, key=lambda x: x[1])
+
+
+def chuoi_ca_lien(dau: tuple, lich: list, ca_mau: dict) -> list:
+    """Ca `dau` (mục lịch, bắt đầu, kết thúc) và các ca liền sau nó theo lịch
+    (giờ kết thúc ca trước = giờ bắt đầu ca sau, kể cả ca ngày hôm sau, vd Khuya 22–06 + Sáng 06–12).
+    Dùng cho ca đang mở (chưa có giờ Ra)."""
+    chuoi = [dau]
+    for m, bd, kt in _ca_tu_ngay(dau[0], lich, ca_mau):
+        if bd == chuoi[-1][2]:
+            chuoi.append((m, bd, kt))
+    return chuoi
+
+
+def cac_ca_khop(c: dict, lich: list, ca_mau: dict) -> list:
+    """Các ca lịch mà lần chấm công `c` xác nhận: [(mục lịch, bắt đầu, kết thúc)] theo giờ; [] nếu ngoài lịch.
+    - Ca đầu: ca_khop() (ca bắt đầu gần giờ vào nhất).
+    - Nối thêm ca liền sau (kết thúc ca trước = bắt đầu ca sau) khi giờ Ra qua giờ bắt đầu ca đó
+      (ra giữa ca sau vẫn khớp, chỉ là về sớm). Ca liền sau có thể thuộc ngày hôm sau (ca qua đêm nối ca sáng).
+    - Ca cùng ngày sau một khoảng nghỉ chưa xếp lịch: chỉ nối khi giờ Ra đã được chủ quán xác nhận
+      (c["ra_da_xac_nhan"]). Ca ngày hôm sau có khoảng nghỉ ở giữa thì không nối.
+    - Chưa có giờ Ra: chỉ ca đầu."""
+    dau = ca_khop(c, lich, ca_mau)
+    if dau is None:
+        return []
+    ds = [dau]
+    if c["gio_ra"] is None:
+        return ds
+    for m, bd, kt in _ca_tu_ngay(dau[0], lich, ca_mau):
+        if bd < ds[-1][2]:
+            continue  # ca đầu, ca trước nó, hoặc ca chồng giờ
+        if c["gio_ra"] <= bd:
+            break
+        if bd == ds[-1][2] or (c.get("ra_da_xac_nhan") and m["ngay"] == dau[0]["ngay"]):
+            ds.append((m, bd, kt))
+        else:
+            break  # có khoảng nghỉ, giờ Ra chưa xác nhận: không tự nối
+    return ds
+
+
+def phut_vuot_ca(c: dict, lich: list, ca_mau: dict) -> tuple:
+    """(tổng phút giờ Ra vượt ca cuối được TỰ khớp, số phút đầu được miễn xác nhận).
+    Miễn tối đa c["phut_mien_ra"] phút (ngưỡng ra trễ miễn xác nhận, mặc định 0 = tắt);
+    giờ Ra đã qua giờ bắt đầu một ca sau khoảng nghỉ thì không miễn phút nào. (0, 0) nếu không vượt / ngoài lịch / chưa Ra."""
+    ds = cac_ca_khop({**c, "ra_da_xac_nhan": False}, lich, ca_mau)
+    if not ds or c["gio_ra"] is None or c["gio_ra"] <= ds[-1][2]:
+        return 0, 0
+    cuoi = ds[-1][2]
+    tong = round((c["gio_ra"] - max(c["gio_vao"], cuoi)).total_seconds() / 60)
+    qua_ca_sau = any(cuoi <= bd < c["gio_ra"] for _, bd, _ in _ca_tu_ngay(ds[0][0], lich, ca_mau))
+    return tong, 0 if qua_ca_sau else min(tong, c.get("phut_mien_ra", 0))
+
+
+def phut_cho_xac_nhan_ra(c: dict, lich: list, ca_mau: dict) -> int:
+    """Số phút giờ Ra vượt ca cuối được tự khớp (vượt ca lịch, hoặc phủ qua khoảng nghỉ giữa ca), trừ phần được miễn.
+    > 0 nghĩa là cần chủ quán xác nhận giờ Ra (dù đã xác nhận hay chưa). 0 nếu không vượt / đã miễn hết / ngoài lịch / chưa Ra."""
+    tong, mien = phut_vuot_ca(c, lich, ca_mau)
+    return tong - mien
 
 
 def phan_loai_cham_cong(c: dict, lich: list, ca_mau: dict):
-    """Một lần chấm công được tính công thế nào. Trả về (loại, khoảng tính công):
-    - ("ngoai_lich", None): không khớp ca nào trong lịch -> 0 giờ
-    - ("thieu_ra_ca", None): chưa bấm Ra ca -> 0 giờ
-    - ("tinh_cong", (tu, den)): tính từ max(giờ vào, giờ bắt đầu ca) tới giờ ra.
-      Đến sớm không được tính; vào trễ tính từ giờ vào thật; ra trễ vẫn tính."""
-    bat_dau = bat_dau_ca_khop(c, lich, ca_mau)
-    if bat_dau is None:
-        return "ngoai_lich", None
+    """Một lần chấm công được tính công thế nào. Trả về (loại, các khoảng tính công):
+    - ("ngoai_lich", []): không khớp ca nào trong lịch -> 0 giờ
+    - ("thieu_ra_ca", []): chưa bấm Ra ca -> 0 giờ
+    - ("tinh_cong", [(tu, den), ...]): phần giờ nằm trong từng ca khớp (cac_ca_khop):
+      đến sớm không tính; vào trễ tính từ giờ vào thật; khoảng nghỉ giữa ca không tính.
+      Phần giờ Ra vượt ca cuối tính đủ khi giờ Ra đã được xác nhận; chưa xác nhận thì chỉ tính số phút được miễn
+      (phut_vuot_ca), phần còn lại chờ xác nhận."""
+    ds = cac_ca_khop(c, lich, ca_mau)
+    if not ds:
+        return "ngoai_lich", []
     if c["gio_ra"] is None:
-        return "thieu_ra_ca", None
-    tu = max(c["gio_vao"], bat_dau)
-    return "tinh_cong", (tu, max(tu, c["gio_ra"]))
+        return "thieu_ra_ca", []
+    khoang = []
+    for _, bd, kt in ds:
+        tu, den = max(c["gio_vao"], bd), min(c["gio_ra"], kt)
+        if tu < den:
+            khoang.append((tu, den))
+    cuoi = ds[-1][2]
+    if c["gio_ra"] > cuoi:
+        tu = max(c["gio_vao"], cuoi)
+        if c.get("ra_da_xac_nhan"):
+            khoang.append((tu, c["gio_ra"]))
+        else:
+            mien = phut_vuot_ca(c, lich, ca_mau)[1]
+            if mien:
+                khoang.append((tu, min(c["gio_ra"], tu + timedelta(minutes=mien))))
+    return "tinh_cong", khoang
 
 
-def cham_cong_gan_nhat(cham_cong: list, muc: dict, bat_dau: datetime, ket_thuc: datetime):
-    """Lần chấm công khớp mục lịch, có giờ vào gần giờ bắt đầu ca nhất; None nếu không có."""
-    khop = cham_cong_khop(cham_cong, muc, bat_dau, ket_thuc)
+def cham_cong_gan_nhat(cham_cong: list, muc: dict, bat_dau: datetime, lich: list, ca_mau: dict):
+    """Lần chấm công thuộc mục lịch, có giờ vào gần giờ bắt đầu ca nhất; None nếu không có."""
+    khop = cham_cong_khop(cham_cong, muc, lich, ca_mau)
     return min(khop, key=lambda x: abs((x["gio_vao"] - bat_dau).total_seconds())) if khop else None
 
 
 def doi_chieu_cham_cong(muc: dict, bat_dau: datetime, ket_thuc: datetime,
-                        cham_cong: list, phut_cho_phep: int):
+                        cham_cong: list, phut_cho_phep: int, lich: list, ca_mau: dict):
     """So một mục lịch (đã kết thúc) với chấm công.
     Trả None nếu vắng; ngược lại (phút trễ, phút về sớm), 0 nếu không quá ngưỡng.
     Dùng chung cho Kiểm tra lịch (theo tuần) và bảng lương (đếm số lần trễ theo tháng)."""
-    c = cham_cong_gan_nhat(cham_cong, muc, bat_dau, ket_thuc)
+    c = cham_cong_gan_nhat(cham_cong, muc, bat_dau, lich, ca_mau)
     if c is None:
         return None
     phut_tre = (c["gio_vao"] - bat_dau).total_seconds() / 60
@@ -147,10 +235,10 @@ def ds_di_tre(ca_mau: dict, lich: list, cham_cong: list, phut_cho_phep: int,
         bat_dau, ket_thuc = khoang_ca(muc["ngay"], ca_mau[muc["ca_mau_id"]])
         if ket_thuc > bay_gio:
             continue
-        kq = doi_chieu_cham_cong(muc, bat_dau, ket_thuc, cham_cong, phut_cho_phep)
+        kq = doi_chieu_cham_cong(muc, bat_dau, ket_thuc, cham_cong, phut_cho_phep, lich, ca_mau)
         if kq and kq[0]:
             ds.append({**muc, "phut_tre": kq[0],
-                       "cham_cong": cham_cong_gan_nhat(cham_cong, muc, bat_dau, ket_thuc)})
+                       "cham_cong": cham_cong_gan_nhat(cham_cong, muc, bat_dau, lich, ca_mau)})
     return ds
 
 
@@ -188,9 +276,10 @@ def tinh_gio_cong(ca_mau: dict, lich: list, cham_cong: list, nhan_vien_ids: list
             if trong_khoang(c["gio_vao"].date().isoformat()):
                 dong[loai] += 1
             continue
-        for ngay, gio in chia_theo_ngay(*khoang).items():
-            if trong_khoang(ngay):
-                dong["gio_da_lam"] += gio
+        for tu_den in khoang:
+            for ngay, gio in chia_theo_ngay(*tu_den).items():
+                if trong_khoang(ngay):
+                    dong["gio_da_lam"] += gio
     for muc in lich:
         dong = kq.get(muc["nhan_vien_id"])
         if dong is None:
@@ -200,7 +289,7 @@ def tinh_gio_cong(ca_mau: dict, lich: list, cham_cong: list, nhan_vien_ids: list
             if trong_khoang(ngay):
                 dong["gio_theo_lich"] += gio
         if (trong_khoang(muc["ngay"]) and ket_thuc <= bay_gio
-                and not cham_cong_khop(cham_cong, muc, bat_dau, ket_thuc)):
+                and not cham_cong_khop(cham_cong, muc, lich, ca_mau)):
             dong["thieu_vao_ca"] += 1
     for dong in kq.values():
         dong["gio_da_lam"] = round(dong["gio_da_lam"], 1)
@@ -213,7 +302,7 @@ def kiem_tra_lich(
     ca_mau: dict,  # {id: {ten, gio_bat_dau, gio_ket_thuc, can_pha_che, can_phuc_vu, can_thu_ngan}}
     lich: list,  # [{ngay, ca_mau_id, nhan_vien_id}], nên gồm cả ngày trước thứ Hai (ca đêm)
     nhan_vien: dict,  # {id: {ho_ten, vi_tri, trang_thai}}
-    cham_cong: list,  # [{nhan_vien_id, gio_vao: datetime, gio_ra: datetime | None}], chỉ ca hợp lệ
+    cham_cong: list,  # [{nhan_vien_id, gio_vao: datetime, gio_ra: datetime | None, ra_da_xac_nhan}], chỉ ca hợp lệ
     don_gia: dict,  # {nhan_vien_id: [(ap_dung_tu, gia_gio), ...]}
     nguong: dict,  # {lech_gio_tuan, gio_toi_da_ngay, phut_tre_cho_phep}
     bay_gio: datetime,
@@ -301,7 +390,7 @@ def kiem_tra_lich(
         if not trong_tuan(m["ngay"]) or m["ket_thuc"] > bay_gio:
             continue  # ca ngoài tuần, hoặc chưa kết thúc thì chưa so được
         thong_tin = {"ten": ten(m["nhan_vien_id"]), "ngay": m["ngay"], "ca": m["ca"]["ten"]}
-        kq = doi_chieu_cham_cong(m, m["bat_dau"], m["ket_thuc"], cham_cong, nguong["phut_tre_cho_phep"])
+        kq = doi_chieu_cham_cong(m, m["bat_dau"], m["ket_thuc"], cham_cong, nguong["phut_tre_cho_phep"], lich, ca_mau)
         if kq is None:
             vang.append(thong_tin)
             continue
@@ -342,28 +431,78 @@ def cac_ngay_trong_tuan(thu_hai: date) -> list:
 
 
 CAC_NGUONG = ("lech_gio_tuan", "gio_toi_da_ngay", "phut_tre_cho_phep", "phut_vao_som", "gio_qua_han_ra_ca",
-              "ngay_bao_het_han_may", "so_ngay_off_thang", "ngay_bao_truoc_off")
+              "ngay_bao_het_han_may", "so_ngay_off_thang", "ngay_bao_truoc_off", "phut_mien_xac_nhan_ra")
 
 
 def doc_nguong(conn) -> dict:
     """Các ngưỡng lịch & chấm công (bảng cai_dat còn chứa cài đặt khác, vd phụ cấp đêm, khóa PIN)."""
-    return {r["khoa"]: r["gia_tri"] for r in conn.execute("SELECT khoa, gia_tri FROM cai_dat")
-            if r["khoa"] in CAC_NGUONG}
+    # Database cũ chưa có dòng phut_mien_xac_nhan_ra (chưa chạy core.db): coi như 0 = tắt.
+    # Đây là giá trị đang dùng (hiện trong Cài đặt); tính công dùng lich_su_mien_ra theo giờ Vào.
+    return {"phut_mien_xac_nhan_ra": 0,
+            **{r["khoa"]: r["gia_tri"] for r in conn.execute("SELECT khoa, gia_tri FROM cai_dat")
+               if r["khoa"] in CAC_NGUONG}}
+
+
+KHOA_MIEN_RA = "phut_mien_xac_nhan_ra"
+
+
+def lich_su_mien_ra(conn) -> list:
+    """Các lần đổi ngưỡng ra trễ miễn xác nhận: [(hiệu lực từ: datetime, số phút)] theo thời gian.
+    Database cũ chưa có bảng lich_su_nguong (chưa chạy core.db): coi như chưa đổi lần nào (= 0)."""
+    try:
+        rows = conn.execute("SELECT hieu_luc_tu, gia_tri FROM lich_su_nguong WHERE khoa = ? ORDER BY hieu_luc_tu, id",
+                            (KHOA_MIEN_RA,)).fetchall()
+    except sqlite3.OperationalError as loi:
+        if "no such table" in str(loi):
+            return []
+        raise
+    return [(datetime.fromisoformat(r["hieu_luc_tu"]), int(r["gia_tri"])) for r in rows]
+
+
+def mien_ra_tai(lich_su: list, gio_vao: datetime) -> int:
+    """Ngưỡng ra trễ miễn xác nhận có hiệu lực tại giờ Vào của một lượt chấm công; chưa có lần đổi nào = 0 (tắt)."""
+    phut = 0
+    for hieu_luc_tu, gia_tri in lich_su:
+        if hieu_luc_tu <= gio_vao:
+            phut = gia_tri
+    return phut
+
+
+def luu_mien_ra(conn, phut: int, bay_gio: datetime) -> None:
+    """Lưu ngưỡng ra trễ miễn xác nhận mới. Chỉ thêm dòng lịch sử khi giá trị đổi (không sửa / xóa dòng cũ);
+    cai_dat giữ giá trị đang dùng để hiện trong Cài đặt. Không tự commit.
+    Database cũ chưa có bảng lich_su_nguong: báo lỗi ValueError, không tự tạo bảng."""
+    lich_su = lich_su_mien_ra(conn)
+    if mien_ra_tai(lich_su, bay_gio) != phut:
+        try:
+            conn.execute("INSERT INTO lich_su_nguong (khoa, gia_tri, hieu_luc_tu) VALUES (?, ?, ?)",
+                         (KHOA_MIEN_RA, phut, bay_gio.isoformat()))
+        except sqlite3.OperationalError as loi:
+            if "no such table" in str(loi):
+                raise ValueError("Database cần cập nhật (chạy python -m core.db) trước khi đổi ngưỡng ra trễ")
+            raise
+    conn.execute("INSERT INTO cai_dat (khoa, gia_tri) VALUES (?, ?) "
+                 "ON CONFLICT(khoa) DO UPDATE SET gia_tri = excluded.gia_tri", (KHOA_MIEN_RA, phut))
 
 
 def _doc_lich_va_cham_cong(conn, tu: str, den: str):
-    """Đọc ca mẫu, lịch và chấm công hợp lệ (theo ngày vào ca) trong khoảng [tu, den],
-    lấy thêm 1 ngày trước `tu` để có phần sau nửa đêm của ca đêm hôm trước."""
-    tu_som = (date.fromisoformat(tu) - timedelta(days=1)).isoformat()
+    """Đọc ca mẫu, lịch và chấm công hợp lệ (theo ngày vào ca) trong khoảng [tu, den].
+    Lấy thêm 1 ngày trước `tu` (phần sau nửa đêm của ca đêm hôm trước) và lịch 1 ngày sau `den`
+    (để ca qua đêm cuối khoảng nối được với ca sáng hôm sau)."""
+    tu_som = ngay_sau(tu, -1)
+    lich_su_mien = lich_su_mien_ra(conn)
     ca_mau = {r["id"]: dict(r) for r in conn.execute("SELECT * FROM ca_mau")}
     lich = [dict(r) for r in conn.execute(
-        "SELECT ngay, ca_mau_id, nhan_vien_id FROM lich_ca WHERE ngay BETWEEN ? AND ?", (tu_som, den))]
+        "SELECT ngay, ca_mau_id, nhan_vien_id FROM lich_ca WHERE ngay BETWEEN ? AND ?", (tu_som, ngay_sau(den)))]
     cham_cong = [
         {"nhan_vien_id": r["nhan_vien_id"],
          "gio_vao": datetime.fromisoformat(r["gio_vao"]),
-         "gio_ra": datetime.fromisoformat(r["gio_ra"]) if r["gio_ra"] else None}
+         "gio_ra": datetime.fromisoformat(r["gio_ra"]) if r["gio_ra"] else None,
+         "ra_da_xac_nhan": bool(r["ra_da_xac_nhan"]),
+         "phut_mien_ra": mien_ra_tai(lich_su_mien, datetime.fromisoformat(r["gio_vao"]))}
         for r in conn.execute(
-            "SELECT nhan_vien_id, gio_vao, gio_ra FROM ca_lam "
+            "SELECT nhan_vien_id, gio_vao, gio_ra, (ra_xac_nhan IS NOT NULL AND ra_xac_nhan = gio_ra) AS ra_da_xac_nhan "
+            "FROM ca_lam "
             "WHERE trang_thai = 'hop_le' AND substr(gio_vao, 1, 10) BETWEEN ? AND ?", (tu_som, den))
     ]
     return ca_mau, lich, cham_cong

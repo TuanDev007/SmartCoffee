@@ -10,6 +10,7 @@ from services.auth import TEN_COOKIE, hash_value, tao_phien, verify_value, xoa_p
 from core.db import get_connection
 from core.phu_thuoc import DangNhapInput, _bay_gio, _xac_thuc_chu_quan, yeu_cau_dang_nhap
 from models.lich import doc_nguong
+from models.sua_cong import dem_cong_ton, trong_ba_ngay_cuoi_thang
 
 router = APIRouter()
 
@@ -80,12 +81,22 @@ def xem_canh_bao(_: int = Depends(yeu_cau_dang_nhap)):
     """Trang quản lý gọi mỗi 1 phút. Tiện thể kiểm tra máy quầy sắp hết hạn."""
     conn = get_connection()
     try:
-        bao_may_sap_het_han(conn, _bay_gio(), doc_nguong(conn)["ngay_bao_het_han_may"])
-        return [
+        bay_gio = _bay_gio()
+        nguong = doc_nguong(conn)
+        bao_may_sap_het_han(conn, bay_gio, nguong["ngay_bao_het_han_may"])
+        ds = [
             dict(r) for r in conn.execute(
                 "SELECT id, loai, noi_dung, tao_luc FROM thong_bao WHERE gui_cho = 'chu_quan' "
                 "AND da_xem = 0 AND loai IN ('xam_nhap', 'may_het_han', 'don_off', 'doi_ca') ORDER BY id")
         ]
+        # Nhắc công tồn: chỉ 3 ngày cuối tháng, tính lại mỗi lần (không lưu, không có "Đã xem"); hết tồn thì tự mất
+        if trong_ba_ngay_cuoi_thang(bay_gio.date()):
+            so_ton = dem_cong_ton(conn, bay_gio, nguong["gio_qua_han_ra_ca"])
+            if so_ton:
+                ds.append({"id": None, "loai": "cong_ton", "tao_luc": bay_gio.isoformat(),
+                           "noi_dung": f"Sắp sang tháng mới: còn {so_ton} lượt công chưa xử lý "
+                                       "(chưa Vào, thiếu Ra hoặc chờ xác nhận giờ Ra)."})
+        return ds
     finally:
         conn.close()
 

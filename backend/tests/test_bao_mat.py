@@ -1,5 +1,5 @@
 r"""
-Tự kiểm tra chặn đoán mật khẩu chủ quán (bao_mat.py). Chạy (trong thư mục backend): .venv\Scripts\python -m tests.test_bao_mat
+Tự kiểm tra chặn đoán mật khẩu chủ quán (bao_mat.py). Chạy (trong thư mục backend): .venv\Scripts\python -m pytest tests\test_bao_mat.py  (hoặc: .venv\Scripts\python -m tests.test_bao_mat)
 """
 
 import sqlite3
