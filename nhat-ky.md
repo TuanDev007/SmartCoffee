@@ -4,26 +4,43 @@
 Agent (Claude Code, Codex...) đọc mục này trước; mỗi lần xong việc thì sửa lại cho đúng.
 
 **Các bước trong SPEC ("Kế hoạch các bước"):**
-- Bước 1–6: đã làm và đã commit (bước 6 làm trước bước 4–5).
-- Bước 7 (AI Dashboard, trợ lý Moki): đã làm và đã commit (`317b2c4`, `73e1481`), đã sửa nhiều lỗi trả lời sai. Nhật ký chưa ghi lần kiểm đủ tiêu chí "Xong khi" của bước 7.
-- Bước 8 (chạy thử + demo): chưa làm.
-- Bước 9 (AI nhắc ngày lễ): chưa làm.
+- Bước 1–6: đã làm và đã commit; bước 6 được làm trước bước 4–5.
+- Bước 7 (AI Dashboard, Moki): đã làm và đã commit (`317b2c4`, `73e1481`), đã sửa nhiều lỗi trả lời sai. Chưa ghi nhận lần kiểm đầy đủ các tiêu chí "Xong khi" trong SPEC.
+- **Bước 8 (chạy thử + demo): bước kế tiếp, chưa hoàn thành.** Cần để một người chưa quen app tự làm trọn luồng xếp ca → vào ca → ra ca → hỏi Moki → xuất lương mà không cần hướng dẫn.
+- Bước 9 (AI nhắc ngày lễ): chưa bắt đầu; chỉ làm sau khi 8 bước lõi ổn.
 
-**Đang chờ người dùng duyệt (chưa viết code, chưa sửa SPEC):**
-- "Moki ở mọi trang": nút Moki tròn ở góc dưới bên phải các trang Nhân sự, Xếp ca, Cài đặt. Máy tính mở ngăn chat bên phải (~400px), điện thoại mở toàn màn hình; một hội thoại chung với trang Dashboard AI; bảng kết quả hiện trong khung chat, có nút "Mở to"; giữ trang Dashboard AI để xem to; Moki biết trang đang xem và đang mở gì.
-- Hướng lâu dài người dùng đã chọn cho Moki (làm từng phần, mỗi phần viết SPEC duyệt trước): có mặt ở mọi trang, làm việc thay mình (bước 9 đề xuất + xác nhận), tự nhắc việc, chỉ cách dùng app; thêm dữ liệu đơn off / đổi ca, lịch ca chi tiết, cài đặt + máy quầy.
+**Phần đã hoàn thành gần đây:**
+- Các quyết định PM về ca nhiều lượt, xác nhận giờ Ra, ngưỡng phút ra trễ, ca qua đêm, nhân viên nghỉ việc và nhắc công tồn đã được triển khai trong commit `576d8c5`.
+- Đã chạy migration trên database thật theo cho phép của người dùng. Có bản sao lưu `backend/cafe.backup-truoc-migration-r06-2026-12-02.db`; bản sao lưu không đưa vào Git.
+- Báo cáo trước commit ghi nhận 173 test backend đạt và frontend build thành công. Lần cập nhật nhật ký này không chạy lại test.
 
-**Lỗi còn mở:**
-- F-01 (ca chưa Ra chặn nhập công ngày sau) đã sửa 02/12/2026, chưa commit; backend cổng 8000 cần khởi động lại mới có code mới.
-- Chưa ghi nhận lỗi nào khác (lỗi "Thu ngân đơn giá" đã sửa 02/12/2026, chưa commit).
-- Chấm công nhiều ca liền nhau + xác nhận giờ Ra đã làm 02/12/2026, chưa commit. 02/12/2026: đã chạy `core.db` trên database thật (người dùng cho phép), đã thêm 4 cột xác nhận; bản sao lưu trước khi chạy: `backend/cafe.backup-truoc-core-db-2026-12-02.db`. Backend đã khởi động lại. Đã có ngưỡng "Ra trễ được tự tính" trong Cài đặt (mặc định 0 = tắt): chủ quán đặt vd 15 phút thì 104/168 lượt ra trễ tháng 11 không còn chờ xác nhận. Card "Xác nhận giờ làm thêm" làm 02/12/2026, chưa commit; backend cổng 8000 cần khởi động lại mới có code mới.
-- Ca thiếu check in-out / Lịch sử ca / Moki `ca_chua_vao` đã làm 02/12/2026, chưa commit. Backend đang chạy ở cổng 8000 cần khởi động lại mới có code mới. Ảnh mốc Playwright cũ không còn đúng (giao diện card đã đổi), cần chụp lại.
+**Tài liệu còn thiếu, chưa chặn Bước 8:**
+- Chưa có `README.md` hướng dẫn cài/chạy backend và frontend, chạy test, mở app trên điện thoại và sao lưu/cập nhật database.
+- Chưa có tài liệu quy trình Claude làm → Codex review thủ công, cách phản hồi finding và mẫu báo cáo PM.
+- `TECHNICAL-DEBT.md` chỉ cần nếu muốn tách riêng các việc hoãn lại khỏi nhật ký.
 
-- Quyết định PM R-01..R-06, R-08 + nhắc công tồn cuối tháng: đã làm và đã commit `576d8c5` (02/12/2026, chưa push). Đã chạy `core.db` trên database thật (người dùng cho phép), bản sao lưu trước khi chạy: `backend/cafe.backup-truoc-migration-r06-2026-12-02.db`. Backend cổng 8000 đã khởi động lại.
+**Git và việc còn lại:**
+- Trước lần cập nhật này, nhánh `main` ở commit `bac0720` (ngay sau `576d8c5`), working tree sạch; chưa push và chưa cấu hình remote.
+- Sau lần cập nhật này, chỉ `nhat-ky.md` có thay đổi chưa commit.
+- Chưa ghi nhận lỗi đang mở trong các báo cáo gần nhất. Bước tiếp theo là kiểm đủ các tiêu chí Bước 7 còn thiếu ghi nhận, rồi chuẩn bị demo Bước 8.
 
-**Kiểm tra trước khi sửa:**
-- Backend: 173 test (pytest), chạy trong thư mục `backend`: `.venv\Scripts\python -m pytest` (cài lần đầu: `.venv\Scripts\python -m pip install -r requirements-dev.txt`).
-- Giao diện: Playwright, xem lệnh trong `AGENTS.md` mục 5.
+## 02/12/2026 (đồng bộ trạng thái dự án)
+### Đã làm
+- Đọc lại các bước trong `SPEC.md`, lịch sử commit và trạng thái Git.
+- Sửa phần "Đang làm tới đâu" vì nội dung cũ vẫn ghi các thay đổi đã commit là chưa commit.
+- Xác nhận dự án đang ở Bước 8: Bước 7 đã triển khai nhưng chưa ghi nhận kiểm đủ tiêu chí; Bước 8 chưa hoàn thành; Bước 9 chưa bắt đầu.
+- Ghi lại tài liệu còn thiếu: README hướng dẫn chạy dự án và tài liệu quy trình review thủ công giữa Claude Code với Codex.
+- Trước khi sửa, nhánh `main` ở `bac0720`, working tree sạch; lần cập nhật này chưa commit.
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Bước 7 đã có code nhưng vì sao vẫn cần ghi nhận kiểm tra theo tiêu chí "Xong khi"?
+2. README và tài liệu AI-WORKFLOW giúp người khác dùng dự án theo hai cách nào?
+
+### Còn chưa hiểu
+-
 
 ## 27/11/2026
 ### Đã làm
