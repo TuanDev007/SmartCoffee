@@ -3,8 +3,6 @@
    Bảng màu PDF: One Point Black #000000, Pure White #fafafa, Warm White #f1eee7,
    Coffee Brown #614537, Ink Blue Black #232e30, Warm Beige #d4bfac, Neutral Grey #aaa9a5.
    Giữ tên biến cũ để các file CSS khác không phải đổi. */
-@import "./fonts.css"; /* font Gustavo (phải đứng đầu file) */
-
 :root {
   /* ---------- Màu ---------- */
   --nen: #f1eee7; /* Warm White: nền trang (màu chủ đạo ~60%) */
@@ -63,9 +61,8 @@
     0 4px 12px rgba(97, 69, 55, 0.16); /* viền sáng phía trên + 2 lớp bóng nhỏ */
 
   /* ---------- Chữ ---------- */
-  /* Be Vietnam Pro cho mọi chữ, trừ tiêu đề h1/h2 dùng Gustavo Medium (không dùng Lucida Bright vì thiếu chữ Việt) */
+  /* Be Vietnam Pro cho mọi chữ, kể cả tiêu đề (gói @fontsource đóng gói cùng app, không cần mạng) */
   --font: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-tieu-de: "Gustavo", "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   /* Cấp chữ PDF (cỡ/chiều cao dòng): H1 60/75, H2 32/40, BODY 16/26, CAPTION 12/20.
      H1, H2 là cỡ cho ấn phẩm in nên thu nhỏ cho web, giữ tỉ lệ chiều cao dòng 1.25.
      Giãn chữ PDF tính theo 1/1000 em: -20 = -0.02em, 60 = 0.06em. */

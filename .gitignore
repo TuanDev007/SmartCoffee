@@ -14,5 +14,6 @@ frontend/test-results/
 frontend/playwright-report/
 frontend/e2e/*-snapshots/
 
-# Font dùng thử ONE POINT (chưa có giấy phép phù hợp): chỉ thử giao diện trên localhost, không commit
-design-assets/one-point-branding-preview/
+# Tài liệu thiết kế ONE POINT (font dùng thử, PDF branding): chỉ giữ ở máy, không đưa lên Git.
+# App dùng font Be Vietnam Pro từ gói @fontsource, không cần file font trong thư mục này.
+design-assets/

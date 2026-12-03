@@ -64,7 +64,7 @@ for (const [ten, url, lam] of TRANG_THAI) {
   test(ten, async ({ page }) => {
     await page.goto(url);
     await page.waitForLoadState("networkidle");
-    await page.evaluate(() => document.fonts.ready); // font Gustavo tải xong mới chụp (đổi font làm xô chữ)
+    await page.evaluate(() => document.fonts.ready); // font tải xong mới chụp (đổi font làm xô chữ)
     if (lam) {
       await lam(page);
       await page.waitForTimeout(500);

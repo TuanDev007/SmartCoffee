@@ -1,0 +1,2 @@
+# File .bat phải dùng xuống dòng CRLF thì cmd của Windows mới chạy đúng
+*.bat text eol=crlf

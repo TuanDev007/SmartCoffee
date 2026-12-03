@@ -40,9 +40,8 @@ h4 {
   margin: 0;
 }
 
-/* Cấp chữ ONE POINT. Tiêu đề h1, h2 dùng Gustavo Medium thật (500), không để trình duyệt làm đậm giả. */
+/* Cấp chữ ONE POINT. Tiêu đề h1, h2 dùng Be Vietnam Pro Medium (500) như phần chữ còn lại. */
 h1 {
-  font-family: var(--font-tieu-de);
   font-size: var(--co-h1);
   line-height: var(--dong-h1);
   font-weight: 500;
@@ -51,7 +50,6 @@ h1 {
 }
 
 h2 {
-  font-family: var(--font-tieu-de);
   font-size: var(--co-h2);
   line-height: var(--dong-h2);
   font-weight: 500;

@@ -28,8 +28,8 @@ test("branding-font-tieng-viet", async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
   const kq = await page.evaluate(async () => {
     const cau = "Đăng nhập tài khoản chủ quán ữ ỹ ặ ơ ư";
-    // ép trình duyệt tải Gustavo Medium (tiêu đề) và Be Vietnam Pro Light (chú thích) rồi xem đã tải xong chưa
-    await document.fonts.load("500 16px Gustavo", cau);
+    // ép trình duyệt tải Be Vietnam Pro Medium (tiêu đề) và Light (chú thích) rồi xem đã tải xong chưa
+    await document.fonts.load('500 16px "Be Vietnam Pro"', cau);
     await document.fonts.load('300 12px "Be Vietnam Pro"', cau);
     const daTai = (ten) =>
       [...document.fonts]
@@ -38,15 +38,15 @@ test("branding-font-tieng-viet", async ({ page }) => {
     return {
       fontThan: getComputedStyle(document.body).fontFamily,
       fontH1: getComputedStyle(document.querySelector("h1")).fontFamily,
-      gustavo: daTai("Gustavo"),
+      khongPhaiBeVietnam: [...document.fonts].filter((f) => f.family.replace(/"/g, "") !== "Be Vietnam Pro").length,
       beVietnam: daTai("Be Vietnam Pro"),
-      coTheVe: document.fonts.check("500 16px Gustavo", cau),
+      coTheVe: document.fonts.check('500 16px "Be Vietnam Pro"', cau),
     };
   });
   expect(kq.fontThan.startsWith('"Be Vietnam Pro"')).toBe(true); // chữ thân: Be Vietnam Pro
-  expect(kq.fontH1.startsWith("Gustavo")).toBe(true); // tiêu đề: Gustavo
-  expect(kq.gustavo).toEqual(["500"]); // chỉ khai báo / tải bản Medium
-  expect(kq.beVietnam).toContain("300");
+  expect(kq.fontH1.startsWith('"Be Vietnam Pro"')).toBe(true); // tiêu đề cũng Be Vietnam Pro
+  expect(kq.khongPhaiBeVietnam).toBe(0); // không còn khai báo font nào khác (Gustavo đã bỏ)
+  expect(kq.beVietnam).toEqual(expect.arrayContaining(["300", "500"]));
   expect(kq.coTheVe).toBe(true);
 });
 
@@ -59,8 +59,8 @@ test("branding-mau-va-cap-chu", async ({ page }, testInfo) => {
   expect((await kieu(page, "body")).nen).toBe("rgb(241, 238, 231)");
   const h1 = await kieu(page, "h1");
   expect([h1.co, h1.dong]).toEqual(co.h1);
-  expect(h1.font.startsWith("Gustavo")).toBe(true);
-  expect(h1.dam).toBe("500"); // Gustavo Medium thật
+  expect(h1.font.startsWith('"Be Vietnam Pro"')).toBe(true);
+  expect(h1.dam).toBe("500"); // Be Vietnam Pro Medium
   expect(h1.mau).toBe("rgb(0, 0, 0)");
   expect(parseFloat(h1.gian)).toBeCloseTo(-0.02 * co.h1[0], 2); // giãn chữ -0.02em
 
@@ -92,7 +92,7 @@ test("branding-mau-va-cap-chu", async ({ page }, testInfo) => {
   await expect(page.locator(".tin.assistant")).toBeVisible();
   const h2 = await kieu(page, ".dau-chat h2");
   expect([h2.co, h2.dong, h2.dam]).toEqual([...co.h2, "500"]);
-  expect(h2.font.startsWith("Gustavo")).toBe(true);
+  expect(h2.font.startsWith('"Be Vietnam Pro"')).toBe(true);
   const tin = await kieu(page, ".tin.assistant");
   expect([tin.co, tin.dong]).toEqual([16, 26]);
   // Tin chủ quán: chữ tối Ink Blue Black trên nền Coffee Brown nhạt, trong suốt (SPEC "Giao diện chat")
@@ -108,7 +108,7 @@ test("branding-mau-va-cap-chu", async ({ page }, testInfo) => {
   // Chữ bảng / nút / ô nhập dùng body nhỏ 14/22
   const thanTrang = await kieu(page, "body");
   expect([thanTrang.co, thanTrang.dong]).toEqual([14, 22]);
-  expect(tin.font.startsWith('"Be Vietnam Pro"')).toBe(true); // tin chat không dùng Gustavo
+  expect(tin.font.startsWith('"Be Vietnam Pro"')).toBe(true); // tin chat dùng Be Vietnam Pro
 });
 
 // Card nội dung là kính trong + có bóng nổi (kể cả từng card con trong Cài đặt); popup vẫn nền đục
