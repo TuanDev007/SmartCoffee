@@ -15,8 +15,9 @@ Sau đó bấm đúp **`setup.bat`** ở thư mục gốc. File này sẽ:
 1. Kiểm tra phiên bản Python, Node.js, npm; thiếu thì báo cách cài rồi dừng.
 2. Tạo môi trường ảo `backend\.venv` (nếu chưa có) và cài `backend\requirements.txt`.
 3. Chạy `npm ci` trong `frontend` (cài đúng phiên bản theo `package-lock.json`).
-4. Dùng database `backend\cafe.db` nếu đã có, không ghi đè. Chưa có thì báo (app chưa đăng nhập được); tạo dữ liệu giả bằng
-   `backend\.venv\Scripts\python backend\seed.py` (lệnh này XÓA dữ liệu cũ rồi tạo lại).
+4. Dùng database `backend\cafe.db` nếu đã có, tuyệt đối không ghi đè. Chưa có (lỡ xóa) thì lấy lại bản demo đã commit
+   trong Git; không lấy được (thiếu Git) thì báo cách tạo dữ liệu giả bằng `backend\.venv\Scripts\python backend\seed.py`
+   (lệnh này XÓA dữ liệu cũ rồi tạo lại, setup không tự chạy).
 5. Mở 2 cửa sổ riêng: backend (cổng 8000) và frontend (cổng 5173). Đóng 2 cửa sổ này là tắt app.
 
 Mở trình duyệt: http://localhost:5173 — tài khoản demo `admin01` / `123456` (chỉ dùng cho demo).
@@ -24,6 +25,12 @@ Màn hình quầy cho nhân viên: http://localhost:5173/quay (điện thoại c
 
 App hiện không cần file `.env`. Cấu hình AI có giá trị mặc định trong code, muốn đổi thì đặt biến môi trường
 `MOKI_MODEL` (mặc định `qwen3:8b`) và `OLLAMA_URL` (mặc định `http://127.0.0.1:11434/api/chat`).
+
+## Database demo
+
+`backend\cafe.db` đi kèm repo là **dữ liệu demo giả** (nhân viên, lịch, chấm công, chat, tài khoản `admin01`), không có
+dữ liệu thật của quán. File được commit nguyên trạng, kể cả các dòng phiên đăng nhập demo trong bảng `phien_dang_nhap`.
+Không dùng file này làm database thật: dùng thật thì tạo database mới và đổi mật khẩu.
 
 ## Trợ lý Moki (tùy chọn)
 

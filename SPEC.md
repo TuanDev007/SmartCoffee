@@ -205,6 +205,8 @@ Trợ lý AI tên **Moki**, xưng "em", gọi chủ quán là "anh/chị". Chủ
 
 Các bảng dưới đây đủ cho v1; bảng lương được tính từ ca làm, không lưu riêng.
 
+**Database đi kèm repo:** `backend/cafe.db` được commit nguyên trạng để người clone có sẵn dữ liệu chạy thử. Toàn bộ là **dữ liệu demo giả** (PM xác nhận ngày 03/12/2026): nhân viên, lịch, chấm công, chat và tài khoản demo `admin01` / `123456`; không có dữ liệu thật của quán. File được đưa lên nguyên trạng, kể cả các dòng trong `phien_dang_nhap` (phiên đăng nhập demo lúc phát triển). Không dùng file này làm database thật; dùng thật phải tạo database mới và đổi mật khẩu. `setup.bat` chỉ lấy lại bản đã commit khi máy chưa có `backend/cafe.db`, không bao giờ ghi đè file đang có. Các file backup và database khác vẫn không commit.
+
 | Bảng | Trường chính | Ghi chú |
 | --- | --- | --- |
 | `tai_khoan` | id, ten_dang_nhap, mat_khau_hash, sai_lien_tiep, khoa_den | Tài khoản chủ quán; mật khẩu lưu hash. Dữ liệu giả tạo sẵn `admin01` / `123456`: chỉ dùng cho demo, dùng thật phải đổi mật khẩu |

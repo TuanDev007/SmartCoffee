@@ -4,6 +4,9 @@
 node_modules/
 __pycache__/
 *.db
+# Ngoại lệ duy nhất: database demo đi kèm repo (dữ liệu giả, xem SPEC "Mô hình dữ liệu").
+# Backup (cafe.backup-*.db) và database khác vẫn bị bỏ qua.
+!backend/cafe.db
 
 # File hồ sơ nhân viên (ảnh CCCD, hợp đồng): dữ liệu cá nhân, không commit
 backend/uploads/

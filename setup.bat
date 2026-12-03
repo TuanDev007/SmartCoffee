@@ -65,12 +65,21 @@ echo [OK] Thư viện frontend
 
 rem ---------- 5. Database va .env ----------
 echo.
+rem Da co cafe.db thi dung nguyen, tuyet doi khong ghi de. Chua co thi lay lai ban demo da commit trong Git.
 if exist "backend\cafe.db" (
   echo [OK] Dùng database có sẵn backend\cafe.db ^(không ghi đè^)
-) else (
-  echo [CHÚ Ý] Chưa có backend\cafe.db: app mở được nhưng chưa có dữ liệu, chưa đăng nhập được.
-  echo   Tạo dữ liệu giả bằng lệnh: backend\.venv\Scripts\python backend\seed.py
+  goto :xong_db
 )
+git ls-files --error-unmatch backend/cafe.db >nul 2>&1
+if errorlevel 1 goto :khong_co_db
+git checkout HEAD -- backend/cafe.db
+if errorlevel 1 goto :khong_co_db
+echo [OK] Chưa có backend\cafe.db: đã lấy database demo đã commit trong Git
+goto :xong_db
+:khong_co_db
+echo [CHÚ Ý] Chưa có backend\cafe.db và không lấy được bản trong Git ^(thiếu Git hoặc không phải bản clone^).
+echo   Tải lại repo bằng git clone, hoặc tạo dữ liệu giả: backend\.venv\Scripts\python backend\seed.py
+:xong_db
 rem App hien khong doc file .env: cau hinh AI (MOKI_MODEL, OLLAMA_URL) co gia tri mac dinh trong code.
 
 rem ---------- 6. Moki (AI) la phan tuy chon ----------
