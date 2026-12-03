@@ -1,7 +1,8 @@
 """
 Tạo và kết nối database SQLite cho Smart Cafe mini.
 
-File database nằm ở backend/cafe.db (không commit, xem .gitignore).
+File database nằm ở backend/cafe.db. Đây là database demo (dữ liệu giả) PM cho phép đưa lên Git, xem SPEC
+"Mô hình dữ liệu"; các database khác và file backup không commit (xem .gitignore).
 Có các bảng theo SPEC.md mục "Mô hình dữ liệu".
 """
 

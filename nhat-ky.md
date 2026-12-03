@@ -1,36 +1,31 @@
 # Nhật ký Smart Cafe mini
 
-## Đang làm tới đâu (cập nhật 03/12/2026)
+## Đang làm tới đâu (cập nhật 04/12/2026)
 Agent (Claude Code, Codex...) đọc mục này trước; mỗi lần xong việc thì sửa lại cho đúng.
+
+**Git:**
+- Làm trên nhánh `son-hung`, remote `origin` = https://github.com/TuanDev007/SmartCoffee.git (repo public). Chỉ push `son-hung`; không đụng `main`/`dev`.
+- Toàn bộ code, giao diện, SPEC và nhật ký trước đây đã commit trong `e5e34c9`; Be Vietnam Pro + `setup.bat` + `README.md` ở `2879edb`; database demo `backend/cafe.db` ở `1806d94` (SHA-256 `30dee60e29f4ddbf3fb60433a7707f871edb7504279689378a3911367f6b4df8`). Mục 04/12 bên dưới ghi commit mới nhất.
+- `README.md` và `setup.bat` đã có ở thư mục gốc. `backend/cafe.db` là database demo duy nhất được commit (ngoại lệ ghi trong AGENTS.md); backup, `.env`, cookie test, `uploads/`, `design-assets/` không đưa lên Git.
 
 **Các bước trong SPEC ("Kế hoạch các bước"):**
 - Bước 1–6: đã làm và đã commit; bước 6 được làm trước bước 4–5.
-- Bước 7 (AI Dashboard, Moki): đã làm và đã commit (`317b2c4`, `73e1481`), đã sửa nhiều lỗi trả lời sai. Chưa ghi nhận lần kiểm đầy đủ các tiêu chí "Xong khi" trong SPEC.
-- **Bước 8 (Hồ sơ & tài liệu/DMS):** đã đưa bố cục trang vào SPEC theo yêu cầu của PM; chưa triển khai code và SPEC còn cần PM chốt các phần mở rộng.
-- Bước 9 (chạy thử + demo): chưa hoàn thành; để một người chưa quen app tự làm trọn luồng xếp ca → vào ca → ra ca → hỏi Moki → xuất lương mà không cần hướng dẫn.
-- Bước 10 (AI nhắc ngày lễ): chưa bắt đầu; làm sau khi 9 bước trước ổn.
+- Bước 7 (AI Dashboard, Moki): code đã làm (`317b2c4`, `73e1481`, giao diện chat/workspace trong `e5e34c9`). CHƯA kiểm đủ tiêu chí "Xong khi": chưa ghi nhận lần chạy đủ 6 câu hỏi mẫu, câu hỏi về lịch và câu hỏi về doanh thu theo SPEC.
+- Bước 8 (Hồ sơ & tài liệu/DMS): mới có trong SPEC; chưa có trang hay code DMS. Hiện chỉ có popup hồ sơ sẵn có ở trang Nhân sự.
+- Bước 9 (chạy thử + demo): chưa làm.
+- Bước 10 (AI nhắc ngày lễ): chưa bắt đầu; schema mới có bảng `ngay_le` và `he_so_le`.
 
-**Phần đã hoàn thành gần đây:**
-- Các quyết định PM về ca nhiều lượt, xác nhận giờ Ra, ngưỡng phút ra trễ, ca qua đêm, nhân viên nghỉ việc và nhắc công tồn đã được triển khai trong commit `576d8c5`.
-- Đã chạy migration trên database thật theo cho phép của người dùng. Có bản sao lưu `backend/cafe.backup-truoc-migration-r06-2026-12-02.db`; bản sao lưu không đưa vào Git.
-- Báo cáo trước commit ghi nhận 173 test backend đạt và frontend build thành công. Lần cập nhật nhật ký này không chạy lại test.
-- Theo yêu cầu PM, DMS được đưa vào Bước 8 trước demo, không để sau demo. SPEC hiện ghi trang lưới nhân viên → lọc theo ID → thư mục số → ba card mặc định Hợp đồng lao động / CCCD / Bảo hiểm xã hội; card tự tạo thuộc nhân viên đang mở. Mỗi card có lịch sử tải/cập nhật mới nhất trước; bấm mục mở popup file, JPG/PNG xem trực tiếp; không có card chung "Tài liệu khác".
-- Khi chủ quán thêm nhân sự, card nổi bo góc có icon người dùng, tên và ID tự xuất hiện trên trang Hồ sơ & tài liệu; không tạo thủ công.
-- Hướng card nội dung toàn app tham khảo ba ảnh PM gửi: kính mờ xanh xám sáng, bo góc mềm, viền sáng mảnh, bóng nhiều lớp tạo độ nổi; giữ chữ rõ và nhận diện Smart Cafe.
-- Sidebar desktop theo ảnh PM gửi: khối kính trong suốt nổi, cách mép trái; cao gần bằng màn hình, chừa 12px trên/dưới. Thu gọn 56px còn icon hoặc mở rộng 180px hiện icon và tên; chữ 13px, icon 18px. Mục đang chọn có khung xanh kính trong và icon nổi nhẹ. Workspace rộng bên phải chiếm phần lớn màn hình, có chỗ hiển thị nhiều card/dữ liệu và tự chừa không gian khi sidebar mở.
+**Kiểm tra gần nhất:**
+- pytest 174/174, `npm run build` được (04/12/2026).
+- Playwright lần cuối 76/76 (03/12/2026), chạy bằng `npx playwright test --project=may-tinh --project=dien-thoai --no-deps`, dùng cookie đã lưu, lớp `e2e/chan-ghi.js` chặn mọi lệnh ghi. Cookie đã hết hạn khoảng 00:25 ngày 04/12/2026; chạy lại cần người dùng quyết định cách đăng nhập.
+- Chưa thử trên điện thoại thật.
 
-**Tài liệu còn thiếu, không chặn triển khai DMS:**
-- Chưa có `README.md` hướng dẫn cài/chạy backend và frontend, chạy test, mở app trên điện thoại và sao lưu/cập nhật database.
-- Chưa có tài liệu quy trình Claude làm → Codex review thủ công, cách phản hồi finding và mẫu báo cáo PM.
-- `TECHNICAL-DEBT.md` chỉ cần nếu muốn tách riêng các việc hoãn lại khỏi nhật ký.
-
-**Git và việc còn lại:**
-- Nhật ký trạng thái đã commit tại `e4d39eb`. Trước khi bắt đầu sửa SPEC, nhánh `main` ở `e4d39eb`, working tree sạch; chưa push và chưa cấu hình remote.
-- Hiện `SPEC.md` và `nhat-ky.md` có thay đổi chưa commit.
-- 03/12/2026: đã làm lại giao diện card kính mờ + font Be Vietnam Pro (chỉ CSS/font, chưa commit). Ảnh mốc Playwright đã chụp lại theo giao diện mới (41 đạt). Chưa thử trên điện thoại thật.
-- 03/12/2026: sidebar nổi + workspace rộng trên máy tính, sau đó chỉnh sidebar thành card kính trong; bản hiện tại mở 180px / gọn 56px, chữ 13px, icon 18px, cao gần hết màn hình, mục đang chọn dạng kính nổi (chỉ `Layout.jsx` / `Layout.css`, chưa commit). Ảnh mốc Playwright đã chụp lại theo sidebar mới (41 đạt).
-- Theo yêu cầu mới, SPEC đã ghi hướng làm lại giao diện chat Moki: bỏ card bao ngoài, mỗi tin nhắn thành card kính riêng, ô nhập là hộp riêng ở cuối vùng chat; đã làm (chưa commit). Sau đó: workspace chỉ hiện khi có bảng/biểu đồ, trượt vào từ phải, có nút thu gọn / mở lại, card bo tròn không bị cắt bóng; khi không có workspace thì chat giãn hết chiều rộng sau sidebar; hình Moki (component `HinhMoki`, 4 trạng thái) ở đầu chat và màn trống; đã sửa F-01 (giảm chuyển động tắt animation workspace cả trên điện thoại); đã áp dụng nhận diện ONE POINT (màu, font Gustavo bản dùng thử chỉ trên localhost, cấp chữ) cho toàn app; card nội dung trở lại kính trong + bóng nổi, card con trong Cài đặt tách thành card kính riêng (chỉ CSS, chưa commit). Quy tắc font mới: tiêu đề h1/h2 dùng Gustavo Medium 500, chữ còn lại dùng Be Vietnam Pro (chưa commit). Nút chức năng chuyển sang kính nổi, kể cả Sửa/Xóa theo dòng bảng (chưa commit); chữ đỏ nút Xóa/Hủy trên kính sáng chỉ ~4.0–4.24:1, người dùng chọn giữ nguyên màu. Dashboard AI: workspace là card nền lớn chứa tối đa 3 card kết quả, xóa card không xóa chat, F5 thu gọn và khôi phục tối đa 3 card; tin chủ quán nâu nhạt, chữ tối; đã sửa 2 lỗi Codex review (card bị từ chối / xóa trước khi có id hiện lại sau F5). Card đã xóa chỉ nhớ trên trình duyệt (localStorage), chưa đồng bộ giữa máy tính và điện thoại (chưa commit). Tag vị trí trang Xếp ca đổi theo phương án A: Pha chế nâu đặc, Phục vụ trắng viền Ink Blue Black, Thu ngân be viền Coffee Brown (chưa commit). 04/12 (nhánh son-hung): toàn bộ chữ chuyển sang Be Vietnam Pro, bỏ Gustavo và cấu hình Vite đọc thư mục font; thêm `setup.bat` + README; sau đó theo quyết định của người dùng/PM đã đưa nguyên `backend/cafe.db` (database demo, kể cả bảng `phien_dang_nhap`) lên nhánh, hash SHA-256 `30dee60e29f4ddbf3fb60433a7707f871edb7504279689378a3911367f6b4df8`. Playwright lần cuối 76/76 đạt, chạy bằng `npx playwright test --project=may-tinh --project=dien-thoai --no-deps` (dùng cookie đã lưu, không đăng nhập mới; lớp `e2e/chan-ghi.js` chặn mọi lệnh ghi). Cookie hiện hết hạn khoảng 00:25 ngày 04/12/2026; hết hạn thì cần người dùng quyết định cách đăng nhập lại. Thư mục `design-assets/` (font dùng thử, PDF branding) chỉ giữ ở máy, bị `.gitignore` chặn; app không còn dùng font trong đó. Lỗi còn mở: log backend có 2 lần `DELETE /api/ai/lich-su` trong lúc chạy Playwright, chưa rõ nguồn.
-- Chưa ghi nhận lỗi code đang mở trong các báo cáo gần nhất. Việc tiếp theo: Claude triển khai giao diện chat Moki theo SPEC, Codex review; phần DMS vẫn chưa bắt đầu code.
+**Lỗi / việc còn mở:**
+- Log backend có 2 lần `DELETE /api/ai/lich-su` trong lúc chạy Playwright, chưa rõ nguồn.
+- Card workspace đã xóa chỉ nhớ trên trình duyệt (localStorage), chưa đồng bộ giữa máy tính và điện thoại.
+- Chữ đỏ nút Xóa/Hủy trên nền kính sáng chỉ ~4.0–4.24:1; người dùng chọn giữ nguyên.
+- Chưa có tài liệu quy trình Claude làm → Codex review và mẫu báo cáo PM.
+- Việc tiếp theo: chờ PM chọn (kiểm đủ tiêu chí bước 7, hoặc bắt đầu bước 8 DMS).
 
 ## 03/12/2026 (sidebar nổi và workspace rộng)
 ### Đã làm
@@ -648,6 +643,25 @@ Agent (Claude Code, Codex...) đọc mục này trước; mỗi lần xong việ
 1. Vì sao cần dòng `!backend/cafe.db` đứng SAU dòng `*.db` trong `.gitignore`?
 2. Đánh dấu `*.db binary` trong `.gitattributes` giúp tránh lỗi gì khi máy bật `core.autocrlf`?
 3. Vì sao setup dùng `git checkout HEAD -- backend/cafe.db` chỉ khi file chưa có, thay vì luôn chép đè?
+
+### Còn chưa hiểu
+-
+
+## 04/12/2026 (đồng bộ nhật ký, setup.bat tự cài Python/Node bằng winget)
+### Đã làm
+- `nhat-ky.md`: viết lại "Đang làm tới đâu" theo Git thật (nhánh `son-hung`, `e5e34c9` / `2879edb` / `1806d94`), bỏ các ghi chú cũ sai (thiếu README, chưa push DB, chưa cấu hình remote, "(chưa commit)"); tách bước 7–10 thành phần đã code và phần chưa đạt tiêu chí.
+- `AGENTS.md` mục Git và docstring `backend/core/db.py`: ghi ngoại lệ duy nhất `backend/cafe.db` là database demo được commit; database khác và backup vẫn không commit. `SPEC.md`: chỉ sửa câu phạm vi "Không làm ở v1" (repo public để chia sẻ mã và database demo, app chạy localhost/LAN).
+- `setup.bat`: phát hiện đủ Python 3.10+ và Node 20+ (kèm npm) trước khi hỏi; thiếu thì hỏi MỘT lần rồi cài bằng winget trong cùng lượt (`Python.Python.3.13 --scope user`, `OpenJS.NodeJS.LTS`, `--source winget`, không tự đồng ý điều khoản); cài xong báo đóng cửa sổ và chạy lại setup để nạp PATH mới (mã thoát 2). Không có winget / chọn K hoặc Enter / winget lỗi thì dừng sạch (mã 1), chỉ link python.org và nodejs.org, không đụng database. `chcp 65001 >nul <nul` để `chcp` không nuốt câu trả lời khi chạy có chuyển hướng đầu vào. `README.md` mô tả lại phần cài.
+- Thử trên bản sao tạm có Git riêng, winget giả (chỉ ghi tham số, không cài gì), PATH thu hẹp: thiếu cả hai + C (gọi 2 lệnh winget đúng tham số, mã 2); thiếu cả hai + K và + Enter (không gọi, mã 1); chỉ thiếu Python / chỉ thiếu Node (1 lệnh, mã 2); winget lỗi khi cài Node / Python (báo lỗi + link, mã 1); không có winget (mã 1). Các lần dừng: không tạo `.venv`, không `npm ci`, không mở cổng. Chạy đầy đủ với PATH thật: tạo venv bằng Python 3.13.17, cài `requirements.txt`, `npm ci`, backend `/docs` 200, frontend 200, proxy 401; xóa DB trên bản sao thì lấy lại bản commit, hash đúng. Đã tắt server thử.
+- Kiểm tra: pytest 174/174, `npm run build` được; hash `backend/cafe.db` thật không đổi.
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Vì sao sau khi winget cài Python/Node, cửa sổ cmd đang mở vẫn không thấy lệnh `python`/`node` mà phải mở setup lại?
+2. Trong file .bat, vì sao `%errorlevel%` đặt trong khối `( ... )` có thể cho giá trị sai, và cách lưu ra biến trước khi dùng?
+3. Thử setup bằng "winget giả" và PATH thu hẹp giúp kiểm được những gì mà không cần cài thật lên máy?
 
 ### Còn chưa hiểu
 -

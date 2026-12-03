@@ -5,14 +5,17 @@ Backend Python (FastAPI + SQLite), frontend React (Vite). Nghiệp vụ chi ti�
 
 ## Cài và chạy nhanh trên Windows
 
-Cần cài sẵn (setup không tự cài, không cần quyền admin):
+Bấm đúp **`setup.bat`** ở thư mục gốc. App cần **Python 3.10 trở lên** và **Node.js 20 trở lên** (kèm npm).
+File này sẽ:
 
-- **Python 3.10 trở lên**: https://www.python.org/downloads/ (lúc cài tick "Add python.exe to PATH")
-- **Node.js 20 trở lên** (kèm npm): https://nodejs.org/ (bản LTS)
-
-Sau đó bấm đúp **`setup.bat`** ở thư mục gốc. File này sẽ:
-
-1. Kiểm tra phiên bản Python, Node.js, npm; thiếu thì báo cách cài rồi dừng.
+1. Kiểm tra cả Python và Node.js trước. Nếu thiếu (một hoặc cả hai), setup hỏi **một lần** "Cài bằng winget?":
+   - Chọn `C`: cài bằng winget (nguồn chính thức của Microsoft) trong cùng lượt: Python 3.13 (gói `Python.Python.3.13`,
+     cài cho riêng tài khoản, không cần quyền admin) và/hoặc Node.js LTS (gói `OpenJS.NodeJS.LTS`, trình cài có thể hiện
+     hộp thoại xin quyền admin, có thể từ chối). winget tự hỏi bạn đồng ý điều khoản; setup không đồng ý thay.
+     Cài xong, **đóng cửa sổ và bấm đúp `setup.bat` thêm một lần** để cửa sổ mới nhận PATH mới rồi chạy tiếp.
+   - Setup **dừng** (không đụng database, chưa cài thư viện, chưa mở server) khi: máy không có winget, bạn chọn `K`,
+     hoặc winget cài lỗi. Khi đó cài tay từ trang chính thức rồi bấm đúp `setup.bat` lần nữa:
+     Python https://www.python.org/downloads/ (tick "Add python.exe to PATH"), Node.js https://nodejs.org/ (bản LTS).
 2. Tạo môi trường ảo `backend\.venv` (nếu chưa có) và cài `backend\requirements.txt`.
 3. Chạy `npm ci` trong `frontend` (cài đúng phiên bản theo `package-lock.json`).
 4. Dùng database `backend\cafe.db` nếu đã có, tuyệt đối không ghi đè. Chưa có (lỡ xóa) thì lấy lại bản demo đã commit

@@ -35,7 +35,12 @@ Trả lời người dùng bằng tiếng Việt.
 
 ## 4. Git
 - KHÔNG commit, push, merge hay tạo branch khi chưa được người dùng cho phép.
-- Không commit: `.env`, `.venv/`, `node_modules/`, `__pycache__/`, file database `*.db`.
+- Không commit: `.env`, `.venv/`, `node_modules/`, `__pycache__/`, file database `*.db`, file backup (vd `backend/cafe.backup-*.db`),
+  cookie đăng nhập của test (`frontend/e2e/.cookie.json`), `backend/uploads/`, kết quả chạy test và dữ liệu runtime khác,
+  thư mục `design-assets/` (font dùng thử, PDF branding).
+- Ngoại lệ duy nhất: `backend/cafe.db` là database demo (dữ liệu giả) PM cho phép đưa lên Git, đã commit nguyên trạng
+  (`.gitignore` có dòng `!backend/cafe.db`). Không sửa, làm sạch hay thay file này trong commit nếu PM chưa yêu cầu;
+  mọi database khác vẫn không commit.
 
 ## 5. Cấu trúc và cách chạy
 ```

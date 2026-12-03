@@ -23,7 +23,7 @@ v1 cho chủ quán cà phê nhỏ quản lý nhân viên, chấm công bằng m�
 - Nhiều chi nhánh, tăng ca
 - Hệ thống tự xếp lịch ca (chủ quán tự xếp, hệ thống chỉ kiểm tra)
 - Bảo hiểm, thuế TNCN
-- Đưa lên internet cho khách thật
+- Đưa lên internet cho khách thật. Repo GitHub public chỉ để chia sẻ mã nguồn và database demo; app chạy trên máy cá nhân (localhost, điện thoại cùng WiFi mở màn hình quầy qua LAN) bằng `setup.bat`, chưa triển khai phục vụ khách thật.
 
 ## Quyết định nghiệp vụ đã chốt
 
