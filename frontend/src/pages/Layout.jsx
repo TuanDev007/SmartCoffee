@@ -51,19 +51,22 @@ const MUC_MENU = [
   { den: "/cai-dat", ten: "Cài đặt", icon: ICON_CAI_DAT },
 ];
 
-// Khung chung cho các trang sau khi đăng nhập: sidebar bên trái + nội dung bên phải.
-// Sidebar thu gọn được: khi thu gọn chỉ hiện icon, rê chuột vào icon thấy tên mục.
+// Khung chung cho các trang sau khi đăng nhập: sidebar nổi bên trái + workspace bên phải.
+// Máy tính: sidebar luôn hiện, nút ☰ đổi giữa mở rộng (icon + tên mục) và thu gọn (chỉ icon,
+// rê chuột vào icon thấy tên mục). Sidebar nằm trong bố cục nên workspace tự co / giãn, không bị che.
 // Màn hình hẹp (điện thoại): sidebar là ngăn kéo trượt ra đè lên nội dung
 const MAN_HEP = "(max-width: 700px)";
 
 export default function Layout() {
   const [hep, setHep] = useState(() => window.matchMedia(MAN_HEP).matches);
-  // Máy tính: nhớ đóng/mở trong localStorage để F5 vẫn giữ. Điện thoại: luôn bắt đầu đóng.
+  // Máy tính: nhớ mở rộng / thu gọn trong localStorage để F5 vẫn giữ. Điện thoại: luôn bắt đầu đóng.
   const [moMayTinh, setMoMayTinh] = useState(
     () => localStorage.getItem("sidebarMo") !== "0",
   );
   const [moDienThoai, setMoDienThoai] = useState(false);
   const mo = hep ? moDienThoai : moMayTinh;
+  const an = hep && !mo; // chỉ ngăn kéo điện thoại đang đóng mới thật sự ẩn
+  const nhanNut = hep ? "Đóng menu" : mo ? "Thu gọn menu" : "Mở rộng menu";
   const navigate = useNavigate();
   const viTri = useLocation();
 
@@ -102,8 +105,8 @@ export default function Layout() {
 
   return (
     <div className={mo ? "khung" : "khung menu-dong"}>
-      {/* Menu đóng: nút tròn ☰ nổi ở góc trái trên (máy tính và điện thoại giống nhau) */}
-      {!mo && (
+      {/* Điện thoại, menu đóng: nút tròn ☰ nổi ở góc trái trên */}
+      {hep && !mo && (
         <button
           className="nut-mo-menu"
           onClick={() => datMo(true)}
@@ -118,16 +121,18 @@ export default function Layout() {
         <div className="nen-ngan-keo" onClick={() => datMo(false)} />
       )}
 
-      <nav className={mo ? "sidebar" : "sidebar dong"} aria-hidden={!mo}>
+      {/* Ngăn kéo điện thoại đang đóng thì ẩn khỏi trình đọc màn hình và phím Tab;
+          sidebar thu gọn trên máy tính vẫn bấm được */}
+      <nav className={mo ? "sidebar" : "sidebar dong"} aria-hidden={an}>
         <div className="sidebar-dau">
           <span className="sidebar-ten">Smart Cafe mini</span>
           <button
             className="nut-icon"
-            onClick={() => datMo(false)}
-            aria-label="Đóng menu"
-            aria-expanded="true"
-            title="Đóng menu"
-            tabIndex={mo ? 0 : -1}
+            onClick={() => datMo(!mo)}
+            aria-label={nhanNut}
+            aria-expanded={mo}
+            title={nhanNut}
+            tabIndex={an ? -1 : 0}
           >
             <Icon duongVe={ICON_MENU} />
           </button>
@@ -138,20 +143,24 @@ export default function Layout() {
             key={muc.den}
             to={muc.den}
             className="muc-menu"
-            tabIndex={mo ? 0 : -1}
+            tabIndex={an ? -1 : 0}
+            title={mo ? undefined : muc.ten}
+            aria-label={muc.ten}
           >
             <Icon duongVe={muc.icon} />
-            {muc.ten}
+            <span className="muc-ten">{muc.ten}</span>
           </NavLink>
         ))}
 
         <button
           className="muc-menu cuoi"
           onClick={dangXuat}
-          tabIndex={mo ? 0 : -1}
+          tabIndex={an ? -1 : 0}
+          title={mo ? undefined : "Đăng xuất"}
+          aria-label="Đăng xuất"
         >
           <Icon duongVe={ICON_DANG_XUAT} />
-          Đăng xuất
+          <span className="muc-ten">Đăng xuất</span>
         </button>
       </nav>
       <main className="noi-dung">

@@ -25,6 +25,8 @@
 .o-ngay input {
   font: inherit;
   padding: 6px 10px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--vien-dam);
+  background: var(--card);
+  color: var(--chu);
   border-radius: 8px;
 }

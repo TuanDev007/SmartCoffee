@@ -13,7 +13,7 @@
 }
 
 .bang-thong-tin dt {
-  color: #6b7280;
+  color: var(--chu-phu);
 }
 
 .danh-sach-gon {

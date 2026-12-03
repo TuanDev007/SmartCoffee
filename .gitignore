@@ -13,3 +13,6 @@ frontend/e2e/.cookie.json
 frontend/test-results/
 frontend/playwright-report/
 frontend/e2e/*-snapshots/
+
+# Font dùng thử ONE POINT (chưa có giấy phép phù hợp): chỉ thử giao diện trên localhost, không commit
+design-assets/one-point-branding-preview/

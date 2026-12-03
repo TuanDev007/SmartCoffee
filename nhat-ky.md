@@ -1,34 +1,121 @@
 # Nhật ký Smart Cafe mini
 
-## Đang làm tới đâu (cập nhật 02/12/2026)
+## Đang làm tới đâu (cập nhật 03/12/2026)
 Agent (Claude Code, Codex...) đọc mục này trước; mỗi lần xong việc thì sửa lại cho đúng.
 
 **Các bước trong SPEC ("Kế hoạch các bước"):**
 - Bước 1–6: đã làm và đã commit; bước 6 được làm trước bước 4–5.
 - Bước 7 (AI Dashboard, Moki): đã làm và đã commit (`317b2c4`, `73e1481`), đã sửa nhiều lỗi trả lời sai. Chưa ghi nhận lần kiểm đầy đủ các tiêu chí "Xong khi" trong SPEC.
-- **Bước 8 (chạy thử + demo): bước kế tiếp, chưa hoàn thành.** Cần để một người chưa quen app tự làm trọn luồng xếp ca → vào ca → ra ca → hỏi Moki → xuất lương mà không cần hướng dẫn.
-- Bước 9 (AI nhắc ngày lễ): chưa bắt đầu; chỉ làm sau khi 8 bước lõi ổn.
+- **Bước 8 (Hồ sơ & tài liệu/DMS):** đã đưa bố cục trang vào SPEC theo yêu cầu của PM; chưa triển khai code và SPEC còn cần PM chốt các phần mở rộng.
+- Bước 9 (chạy thử + demo): chưa hoàn thành; để một người chưa quen app tự làm trọn luồng xếp ca → vào ca → ra ca → hỏi Moki → xuất lương mà không cần hướng dẫn.
+- Bước 10 (AI nhắc ngày lễ): chưa bắt đầu; làm sau khi 9 bước trước ổn.
 
 **Phần đã hoàn thành gần đây:**
 - Các quyết định PM về ca nhiều lượt, xác nhận giờ Ra, ngưỡng phút ra trễ, ca qua đêm, nhân viên nghỉ việc và nhắc công tồn đã được triển khai trong commit `576d8c5`.
 - Đã chạy migration trên database thật theo cho phép của người dùng. Có bản sao lưu `backend/cafe.backup-truoc-migration-r06-2026-12-02.db`; bản sao lưu không đưa vào Git.
 - Báo cáo trước commit ghi nhận 173 test backend đạt và frontend build thành công. Lần cập nhật nhật ký này không chạy lại test.
+- Theo yêu cầu PM, DMS được đưa vào Bước 8 trước demo, không để sau demo. SPEC hiện ghi trang lưới nhân viên → lọc theo ID → thư mục số → ba card mặc định Hợp đồng lao động / CCCD / Bảo hiểm xã hội; card tự tạo thuộc nhân viên đang mở. Mỗi card có lịch sử tải/cập nhật mới nhất trước; bấm mục mở popup file, JPG/PNG xem trực tiếp; không có card chung "Tài liệu khác".
+- Khi chủ quán thêm nhân sự, card nổi bo góc có icon người dùng, tên và ID tự xuất hiện trên trang Hồ sơ & tài liệu; không tạo thủ công.
+- Hướng card nội dung toàn app tham khảo ba ảnh PM gửi: kính mờ xanh xám sáng, bo góc mềm, viền sáng mảnh, bóng nhiều lớp tạo độ nổi; giữ chữ rõ và nhận diện Smart Cafe.
+- Sidebar desktop theo ảnh PM gửi: khối kính trong suốt nổi, cách mép trái; cao gần bằng màn hình, chừa 12px trên/dưới. Thu gọn 56px còn icon hoặc mở rộng 180px hiện icon và tên; chữ 13px, icon 18px. Mục đang chọn có khung xanh kính trong và icon nổi nhẹ. Workspace rộng bên phải chiếm phần lớn màn hình, có chỗ hiển thị nhiều card/dữ liệu và tự chừa không gian khi sidebar mở.
 
-**Tài liệu còn thiếu, chưa chặn Bước 8:**
+**Tài liệu còn thiếu, không chặn triển khai DMS:**
 - Chưa có `README.md` hướng dẫn cài/chạy backend và frontend, chạy test, mở app trên điện thoại và sao lưu/cập nhật database.
 - Chưa có tài liệu quy trình Claude làm → Codex review thủ công, cách phản hồi finding và mẫu báo cáo PM.
 - `TECHNICAL-DEBT.md` chỉ cần nếu muốn tách riêng các việc hoãn lại khỏi nhật ký.
 
 **Git và việc còn lại:**
-- Trước lần cập nhật này, nhánh `main` ở commit `bac0720` (ngay sau `576d8c5`), working tree sạch; chưa push và chưa cấu hình remote.
-- Sau lần cập nhật này, chỉ `nhat-ky.md` có thay đổi chưa commit.
-- Chưa ghi nhận lỗi đang mở trong các báo cáo gần nhất. Bước tiếp theo là kiểm đủ các tiêu chí Bước 7 còn thiếu ghi nhận, rồi chuẩn bị demo Bước 8.
+- Nhật ký trạng thái đã commit tại `e4d39eb`. Trước khi bắt đầu sửa SPEC, nhánh `main` ở `e4d39eb`, working tree sạch; chưa push và chưa cấu hình remote.
+- Hiện `SPEC.md` và `nhat-ky.md` có thay đổi chưa commit.
+- 03/12/2026: đã làm lại giao diện card kính mờ + font Be Vietnam Pro (chỉ CSS/font, chưa commit). Ảnh mốc Playwright đã chụp lại theo giao diện mới (41 đạt). Chưa thử trên điện thoại thật.
+- 03/12/2026: sidebar nổi + workspace rộng trên máy tính, sau đó chỉnh sidebar thành card kính trong; bản hiện tại mở 180px / gọn 56px, chữ 13px, icon 18px, cao gần hết màn hình, mục đang chọn dạng kính nổi (chỉ `Layout.jsx` / `Layout.css`, chưa commit). Ảnh mốc Playwright đã chụp lại theo sidebar mới (41 đạt).
+- Theo yêu cầu mới, SPEC đã ghi hướng làm lại giao diện chat Moki: bỏ card bao ngoài, mỗi tin nhắn thành card kính riêng, ô nhập là hộp riêng ở cuối vùng chat; đã làm (chưa commit). Sau đó: workspace chỉ hiện khi có bảng/biểu đồ, trượt vào từ phải, có nút thu gọn / mở lại, card bo tròn không bị cắt bóng; khi không có workspace thì chat giãn hết chiều rộng sau sidebar; hình Moki (component `HinhMoki`, 4 trạng thái) ở đầu chat và màn trống; đã sửa F-01 (giảm chuyển động tắt animation workspace cả trên điện thoại); đã áp dụng nhận diện ONE POINT (màu, font Gustavo bản dùng thử chỉ trên localhost, cấp chữ) cho toàn app; card nội dung trở lại kính trong + bóng nổi, card con trong Cài đặt tách thành card kính riêng (chỉ CSS, chưa commit). Quy tắc font mới: tiêu đề h1/h2 dùng Gustavo Medium 500, chữ còn lại dùng Be Vietnam Pro (chưa commit). Nút chức năng chuyển sang kính nổi, kể cả Sửa/Xóa theo dòng bảng (chưa commit); chữ đỏ nút Xóa/Hủy trên kính sáng chỉ ~4.0–4.24:1, người dùng chọn giữ nguyên màu. Dashboard AI: workspace là card nền lớn chứa tối đa 3 card kết quả, xóa card không xóa chat, F5 thu gọn và khôi phục tối đa 3 card; tin chủ quán nâu nhạt, chữ tối; đã sửa 2 lỗi Codex review (card bị từ chối / xóa trước khi có id hiện lại sau F5). Card đã xóa chỉ nhớ trên trình duyệt (localStorage), chưa đồng bộ giữa máy tính và điện thoại (chưa commit). Tag vị trí trang Xếp ca đổi theo phương án A: Pha chế nâu đặc, Phục vụ trắng viền Ink Blue Black, Thu ngân be viền Coffee Brown (chưa commit). Playwright lần cuối 75/76 đạt (ảnh `ho-so` máy tính lúc khớp lúc không, lệch 25 điểm ảnh ở mép nút kính sau popup), chạy bằng `npx playwright test --project=may-tinh --project=dien-thoai --no-deps` (dùng cookie đã lưu, không đăng nhập mới; lớp `e2e/chan-ghi.js` chặn mọi lệnh ghi). Cookie hiện hết hạn khoảng 00:25 ngày 04/12/2026; hết hạn thì cần người dùng quyết định cách đăng nhập lại. Font trong `design-assets/one-point-branding-preview/` là bản dùng thử, không commit. Lỗi còn mở: log backend có 2 lần `DELETE /api/ai/lich-su` trong lúc chạy Playwright, chưa rõ nguồn.
+- Chưa ghi nhận lỗi code đang mở trong các báo cáo gần nhất. Việc tiếp theo: Claude triển khai giao diện chat Moki theo SPEC, Codex review; phần DMS vẫn chưa bắt đầu code.
+
+## 03/12/2026 (sidebar nổi và workspace rộng)
+### Đã làm
+- Cập nhật SPEC theo ý PM: sidebar desktop là khối kính trong suốt nổi, cách mép trái, cao gần bằng hai card nội dung xếp dọc thay vì kéo hết màn hình.
+- Chốt kích thước rộng 220px / thu gọn 72px; workspace lớn bên phải tự chừa chỗ, không bị che. Giữ các chức năng menu và ngăn kéo điện thoại hiện có.
+- Chưa sửa code hoặc chạy test; chờ Claude chỉnh giao diện theo SPEC.
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Vì sao workspace nên tự co khi sidebar mở rộng thay vì để sidebar che nội dung?
+2. Vì sao sidebar có chiều cao giới hạn cần cuộn bên trong nếu danh sách menu dài?
+
+### Còn chưa hiểu
+-
+
+## 03/12/2026 (giao diện chat Moki bằng card riêng)
+### Đã làm
+- Bổ sung vào SPEC yêu cầu bỏ khung lớn bao quanh chat; mỗi tin nhắn của chủ quán và mỗi câu trả lời của Moki là card kính nổi riêng.
+- Ghi rõ ô nhập là hộp chữ bo góc riêng ở cuối vùng chat, lịch sử cuộn phía trên; giữ nguyên nút gửi, phím tắt và hành vi Moki hiện có.
+- Chưa sửa code hoặc chạy test; chuyển Claude triển khai giao diện theo SPEC.
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Vì sao nên để lịch sử chat cuộn riêng phía trên ô nhập?
+2. Khi mỗi tin nhắn là một card riêng, cần giữ gì để phân biệt lời chủ quán với lời Moki?
+
+### Còn chưa hiểu
+-
+
+## 03/12/2026 (điều chỉnh chiều cao sidebar theo màn hình)
+### Đã làm
+- Cập nhật SPEC theo quyết định mới của PM: sidebar desktop cao gần bằng màn hình, chừa 12px phía trên và dưới; thay quy tắc trước đó cao gần bằng hai card.
+- Kích thước ngang và cỡ chữ/icon được chốt tiếp ở mục nhật ký bên dưới.
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Khi menu cao hơn khoảng trống màn hình, vì sao nên cuộn bên trong sidebar?
+2. Sidebar cao theo màn hình khác gì sidebar cao theo nội dung menu?
+
+### Còn chưa hiểu
+-
+
+## 03/12/2026 (thu gọn chiều rộng và kích thước menu sidebar)
+### Đã làm
+- Cập nhật SPEC theo PM: sidebar mở rộng 180px, thu gọn 56px; chữ menu 13px và icon 18px.
+- Giữ chiều cao gần hết màn hình, khoảng hở trên/dưới 12px, cùng kiểu card kính trong và workspace tự co.
+- Chưa sửa code; chuyển Claude chỉnh giao diện hiện có theo SPEC.
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Khi sidebar thu gọn còn 56px, điều gì giúp người dùng vẫn nhận ra và bấm đúng mục?
+2. Vì sao workspace cần co lại khi sidebar được mở rộng?
+
+### Còn chưa hiểu
+-
+
+## 03/12/2026 (card kính nổi cho mục sidebar đang chọn)
+### Đã làm
+- Ghi vào SPEC yêu cầu mục sidebar đang chọn có khung xanh kính trong, viền và bóng nhẹ; icon cũng có điểm nhấn nổi.
+- Áp dụng yêu cầu cho cả sidebar mở rộng và thu gọn, giữ phân biệt rõ với mục chưa chọn.
+- Chưa sửa code hoặc chạy test; chuyển Claude chỉnh CSS trạng thái đang chọn.
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Vì sao mục đang chọn cần khác biệt nhưng vẫn cùng phong cách kính của sidebar?
+2. Khi sidebar chỉ còn icon, điều gì cho biết mục nào đang được chọn?
+
+### Còn chưa hiểu
+-
 
 ## 02/12/2026 (đồng bộ trạng thái dự án)
 ### Đã làm
 - Đọc lại các bước trong `SPEC.md`, lịch sử commit và trạng thái Git.
 - Sửa phần "Đang làm tới đâu" vì nội dung cũ vẫn ghi các thay đổi đã commit là chưa commit.
-- Xác nhận dự án đang ở Bước 8: Bước 7 đã triển khai nhưng chưa ghi nhận kiểm đủ tiêu chí; Bước 8 chưa hoàn thành; Bước 9 chưa bắt đầu.
+- Tại thời điểm rà soát, Bước 7 đã triển khai nhưng chưa ghi nhận kiểm đủ tiêu chí; demo chưa làm. Sau đó PM quyết định đưa DMS vào trước demo.
 - Ghi lại tài liệu còn thiếu: README hướng dẫn chạy dự án và tài liệu quy trình review thủ công giữa Claude Code với Codex.
 - Trước khi sửa, nhánh `main` ở `bac0720`, working tree sạch; lần cập nhật này chưa commit.
 
@@ -38,6 +125,487 @@ Agent (Claude Code, Codex...) đọc mục này trước; mỗi lần xong việ
 ### Câu hỏi gợi ý
 1. Bước 7 đã có code nhưng vì sao vẫn cần ghi nhận kiểm tra theo tiêu chí "Xong khi"?
 2. README và tài liệu AI-WORKFLOW giúp người khác dùng dự án theo hai cách nào?
+
+### Còn chưa hiểu
+-
+
+## 02/12/2026 (đặc tả trang Hồ sơ & tài liệu)
+### Đã làm
+- Theo yêu cầu PM, đưa DMS vào Bước 8 của `SPEC.md`, trước chạy thử/demo; demo chuyển thành Bước 9, AI nhắc ngày lễ thành Bước 10.
+- Đặc tả bố cục: lưới icon nhân viên, tên và ID; bấm vào mở thư mục số; trong thư mục mặc định có card Hợp đồng lao động, CCCD, Bảo hiểm xã hội. Chủ quán tạo card mới ngay trong thư mục đang mở; card chỉ thuộc nhân viên đó; không có card chung "Tài liệu khác".
+- Ghi rõ trang dùng React, FastAPI, SQLite và đăng nhập hiện tại; chưa viết code.
+- Đổi mô hình dự kiến sang bảng `loai_tai_lieu` để lưu loại card do chủ quán tạo; file tham chiếu tới loại card thay vì dùng danh sách loại cố định.
+- Thêm bảng `ho_so_cap_nhat` để gom file theo lần tải, sắp xếp lịch sử mới nhất trước và mở đúng file trong popup.
+- Sửa/xóa loại card đã có file; chia sẻ; thùng rác; nhật ký truy cập; thống kê dung lượng và tìm kiếm nâng cao chưa chốt.
+- `SPEC.md` và mục trạng thái này đang thay đổi, chưa commit.
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Vì sao mỗi nhân viên có một thư mục số trên giao diện, nhưng file vật lý vẫn do backend lưu?
+2. Vì sao loại giấy tờ `bao_hiem_xh` cần được ghi thống nhất trong SPEC và dữ liệu backend?
+
+### Còn chưa hiểu
+-
+
+## 02/12/2026 (tham chiếu giao diện DMS)
+### Đã làm
+- Ghi vào `SPEC.md` hướng giao diện tham khảo ba ảnh PM gửi: tông xanh xám sáng, card sáng bo góc, bóng đổ nhẹ, icon đơn giản và bố cục thoáng.
+- Chỉ áp dụng hướng thiết kế này cho trang Hồ sơ & tài liệu; không chép các chức năng trong ảnh.
+- Không sửa code. `SPEC.md` và `nhat-ky.md` chưa commit.
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Vì sao ảnh tham khảo giúp chốt phong cách mà không có nghĩa là phải chép nguyên chức năng của ứng dụng mẫu?
+2. Bóng đổ nhẹ và khoảng cách thoáng giúp card dễ đọc trên điện thoại như thế nào?
+
+### Còn chưa hiểu
+-
+
+## 03/12/2026 (icon thư mục tự sinh khi thêm nhân sự)
+### Đã làm
+- Bổ sung vào `SPEC.md`: thêm nhân sự thì icon/thư mục của người đó tự xuất hiện trên trang Hồ sơ & tài liệu, không cần tạo thủ công.
+- Thêm tiêu chí này vào điều kiện nghiệm thu Bước 8.
+- Không sửa code hoặc chạy test; SPEC và nhật ký chưa commit.
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Vì sao icon thư mục nên tự tạo từ danh sách nhân viên thay vì tạo thủ công?
+2. Tiêu chí nghiệm thu nào xác nhận nhân viên mới xuất hiện đúng trong trang Hồ sơ & tài liệu?
+
+### Còn chưa hiểu
+-
+
+## 03/12/2026 (card nhân viên trên trang Hồ sơ & tài liệu)
+### Đã làm
+- Làm rõ card nhân viên là card nổi bo góc có icon người dùng mặc định; họ tên và mã ID nằm bên dưới icon.
+- Ghi rõ card tự xuất hiện ở trang Hồ sơ & tài liệu ngay sau khi thêm nhân sự tại trang Nhân sự; bấm card mở thư mục tài liệu của người đó.
+- Cập nhật tiêu chí nghiệm thu Bước 8 cho đúng bố cục và hành vi này.
+- Không sửa code, không chạy test; `SPEC.md` và `nhat-ky.md` chưa commit.
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Vì sao card nhân viên được tạo từ bản ghi nhân sự thay vì chủ quán phải tạo hai lần?
+2. Tiêu chí nào xác nhận card mở đúng thư mục của đúng nhân viên?
+
+### Còn chưa hiểu
+-
+
+## 03/12/2026 (lọc nhân viên theo ID trong DMS)
+### Đã làm
+- Thêm bộ lọc theo mã ID vào trang Hồ sơ & tài liệu trong SPEC.
+- Ghi tiêu chí xóa bộ lọc sẽ hiện lại toàn bộ card nhân viên.
+- Không sửa code hoặc chạy test; SPEC và nhật ký chưa commit.
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Vì sao lọc danh sách card ở frontend không tạo hay xóa thư mục nhân viên?
+2. Khi xóa điều kiện lọc, dữ liệu nào cần hiện lại trên trang?
+
+### Còn chưa hiểu
+-
+
+## 03/12/2026 (hướng card kính mờ cho toàn app)
+### Đã làm
+- Cập nhật `SPEC.md`: phong cách kính mờ, bo góc mềm và bóng nhiều lớp áp dụng cho card nội dung toàn Smart Cafe, không chỉ trang DMS.
+- Đã kiểm tra kiến trúc hiện tại: `Card.jsx` là component dùng chung; kiểu dáng card nằm chủ yếu trong `.card` ở `global.css`. Một số khu vực như nhóm Cài đặt có CSS riêng.
+- Chưa sửa CSS/component hoặc chạy test.
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Vì sao đổi `.card` trong CSS chung có thể làm thay đổi giao diện nhiều trang cùng lúc?
+2. Vì sao cần kiểm tra các card có CSS riêng sau khi đổi kiểu dùng chung?
+
+### Còn chưa hiểu
+-
+
+## 03/12/2026 (giao diện card kính mờ + font Be Vietnam Pro)
+### Đã làm
+- Chỉ sửa giao diện và font, không đổi nghiệp vụ, API, dữ liệu. Chưa commit.
+- Font: cài gói `@fontsource/be-vietnam-pro` (font đóng gói cùng app, không cần mạng), nạp độ đậm 400/500/600/700 trong `src/main.jsx`; `reset.css` đặt font cho cả trang và cho nút / ô nhập.
+- `tokens.css`: thêm biến kính mờ (`--kinh-nen`, `--kinh-mo`, `--kinh-vien`, `--bong-card`, `--bo-goc-card` 20px). Giữ màu navy `#3a506b` và xanh ngọc `#5bc0be`.
+- `global.css`: `.card` chuyển lớp làm mờ sang `.card::before`, nên popup `position: fixed` nằm trong card không còn bị lệch; viền sáng, bóng 3 lớp, bo 20px; modal vẫn nền trắng đục, có bóng sâu hơn; dòng bảng khi rê chuột sáng lên thay vì xám.
+- `CaiDat.css`: nhóm cài đặt giữ kiểu riêng (nền đục, card con phẳng) nhưng đồng bộ viền/bóng/bo góc. Sửa lỗi có từ trước: popup "Thêm ca mẫu" bị luật card con làm mất khoảng đệm và góc bo (`:not(.modal)`).
+- `Dashboard.css`: khung chat trên điện thoại dùng `position: relative` (thay `static`) để lớp kính bám đúng card.
+- Kiểm tra: `npm run build` được; mở bằng trình duyệt trong app và đo bằng JS các popup Hồ sơ, Thêm nhân viên, Cho nghỉ việc, Bảng lương, Sửa công, Lịch sử sửa và Sửa ca (lồng trong Sửa công), Thêm ca mẫu: lớp nền tối phủ kín màn hình, hộp thoại nằm giữa, popup lồng nằm trên. Playwright: 40 ảnh khác ảnh mốc cũ (đúng dự đoán vì đổi font); đã xem ảnh mới của Dashboard, Nhân sự, Hồ sơ, Sửa công, Thêm ca mẫu ở máy tính / điện thoại, rồi chụp lại ảnh mốc theo giao diện mới; chạy lại `npx playwright test`: 41 đạt.
+- Theo review: sửa các chú thích cũ nói `.card` dùng `backdrop-filter` trực tiếp (`global.css`, `CaiDat.css`, `NhanVien.jsx`, `HopThoaiSuaCong.jsx`, chỉ sửa chú thích); gỡ cấu hình chạy thử tạm trong `D:\Claudeapp\.claude\launch.json`.
+- Chưa kiểm tra: điện thoại thật (Safari iPhone), popup mã PIN (chỉ hiện sau khi cấp PIN mới, sẽ ghi dữ liệu nên không bấm).
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Vì sao `backdrop-filter` đặt thẳng lên card làm popup `position: fixed` bên trong bị lệch, còn đặt ở `::before` thì không?
+2. Font đóng gói bằng `@fontsource` khác gì với tải từ Google Fonts khi máy quầy mất mạng?
+3. `isolation: isolate` giúp lớp `::before` có `z-index: -1` nằm dưới chữ nhưng vẫn trong card thế nào?
+
+### Còn chưa hiểu
+-
+
+## 03/12/2026 (triển khai giao diện sidebar nổi và workspace rộng)
+### Đã làm
+- Theo SPEC "Sidebar và workspace": chỉ sửa `frontend/src/pages/Layout.jsx` và `Layout.css`, không đổi nghiệp vụ, API, card kính mờ hay font. Chưa commit.
+- Máy tính: sidebar thành khung nổi cách mép trái / trên / dưới 12px, bo góc 20px, có bóng, đứng yên khi cuộn (sticky). Nút ☰ trong sidebar đổi giữa mở rộng (220px, icon + tên mục) và thu gọn (72px, chỉ icon; rê chuột vào icon thấy tên). Trạng thái lưu trong `localStorage` (`sidebarMo`) nên F5 vẫn giữ. Sidebar nằm trong bố cục nên workspace tự co / giãn, không bị che; nút tròn ☰ nổi chỉ còn dùng trên điện thoại.
+- Điện thoại (≤ 700px): giữ ngăn kéo như cũ. Lỗi gặp khi làm: `align-self: flex-start` (để sticky chạy trên máy tính) làm ngăn kéo `fixed` chỉ cao 296px; sửa bằng `align-self: stretch` trong phần điện thoại.
+- Kiểm tra: đo bằng JS ở 1024px: mở rộng thì sidebar 220px, workspace bắt đầu ở x = 232 (rộng 792px); thu gọn thì 72px, workspace ở x = 84 (rộng 940px); cuộn trang sidebar vẫn ở y = 12. Điện thoại 375px: ngăn kéo cao đủ 812px, có nền tối. Playwright: 20 ảnh điện thoại và ảnh quầy / đăng nhập không đổi; 18 ảnh máy tính có sidebar khác mốc (đúng dự kiến), đã xem ảnh Xếp ca và focus bàn phím. `npm run build` được.
+- Chưa kiểm tra: điện thoại thật; Playwright chưa có ảnh riêng cho trạng thái thu gọn.
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Vì sao sidebar nằm trong bố cục flex thì workspace tự co lại, còn sidebar `position: fixed` thì sẽ che nội dung?
+2. `position: sticky` cần điều kiện gì để sidebar đứng yên khi cuộn trang?
+
+### Còn chưa hiểu
+-
+
+## 03/12/2026 (sidebar thành card kính trong, không kéo hết chiều cao)
+### Đã làm
+- Theo yêu cầu mới trong SPEC "Sidebar và workspace": chỉ sửa `frontend/src/pages/Layout.css` (không cần sửa `Layout.jsx`). Không đổi nghiệp vụ, API, DMS, font hay card khác. Chưa commit.
+- Máy tính (từ 701px): sidebar dùng cùng biến kính với card nội dung (`--kinh-nen`, `--kinh-mo`, `--kinh-vien`, `--bong-card`, `--bo-goc-card`); chữ và icon đổi sang màu tối của card, mục đang chọn vẫn nền xanh ngọc. Vẫn 220px / 72px, cách mép trái và trên 12px, đứng yên khi cuộn.
+- Chiều cao: `min(460px, 100vh - 24px)` (⚠️ 460px là mình ước lượng theo "gần bằng hai card xếp dọc" trong ảnh PM); màn thấp hơn thì sidebar co lại và cuộn bên trong (`overflow-y: auto`).
+- Điện thoại: không đổi; ngăn kéo navy, chữ sáng, cao hết màn hình như cũ (kiểu kính chỉ nằm trong khối `@media (min-width: 701px)`).
+- Kiểm tra bằng trình duyệt trong app: 1024×768 sidebar 220 × 460px (thu gọn 72 × 460px), workspace bắt đầu ở x = 232 / 84, không bị che; cuộn trang sidebar vẫn ở y = 12; màn 1024×220 sidebar cao 194px, cuộn trong sidebar tới được Đăng xuất; điện thoại 375px ngăn kéo cao 812px, nền navy.
+- Playwright: so với ảnh mốc cũ có 18 ảnh máy tính đổi (bang-luong, ca-mau, cai-dat, cai-dat-bao-mat, cai-dat-quay, dashboard, focus-ban-phim, focus-o-nhap, ho-so, hover-dong-bang, hover-nut, hover-nut-chinh, kiem-tra-lich, menu, nhan-vien, sua-cong, them-nv, xep-ca); 20 ảnh điện thoại và quầy / đăng nhập máy tính không đổi. Đã chụp lại ảnh mốc, chạy lại 41 đạt; `npm run build` được.
+- Chưa kiểm tra: điện thoại thật; Playwright chưa có ảnh trạng thái thu gọn.
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Vì sao đặt kiểu kính của sidebar trong `@media (min-width: 701px)` thì ngăn kéo điện thoại không bị đổi?
+2. `min(460px, calc(100vh - 24px))` chọn chiều cao thế nào khi màn hình cao và khi màn hình thấp?
+3. Vì sao cần `overflow-y: auto` để menu cuộn bên trong sidebar thay vì bị cắt mất?
+
+### Còn chưa hiểu
+-
+
+## 03/12/2026 (sidebar 180px / 56px, chữ 13px, icon 18px)
+### Đã làm
+- Theo SPEC mới mục "Sidebar và workspace": chỉ sửa `frontend/src/pages/Layout.css` (CSS đủ, không sửa `Layout.jsx`). Không đổi nghiệp vụ, API, DMS, font hay card khác. Chưa commit.
+- Máy tính (khối `@media (min-width: 701px)`): mở 180px, thu gọn 56px; chữ menu 13px; icon 18px (CSS đè `width/height="20"` của `Icon.jsx`, chỉ trong sidebar); lề ngang sidebar 8px và mục menu 10px 11px để cột 56px vừa icon nằm giữa. Vẫn kiểu card kính trong; cao `calc(100vh - 24px)` nên cách mép trên / dưới 12px; menu dài thì cuộn bên trong.
+- Điện thoại: không đổi (ngăn kéo navy 260px, chữ 14px, icon 20px).
+- Lỗi gặp: dev server Vite đọc đúng lúc file `Layout.css` đang được ghi nên nạp bản rỗng, trang mất hết kiểu sidebar; lưu lại file và tải lại trang thì hết.
+- Kiểm tra bằng trình duyệt trong app ở 1024×768: mở rộng sidebar 180 × 744px tại (12, 12), workspace từ x = 192 (rộng 817px); thu gọn 56 × 744px, workspace từ x = 68 (rộng 941px), icon nằm giữa cột; chữ 13px, icon 18 × 18; không mục nào tràn chữ; cuộn trang sidebar vẫn ở y = 12. Điện thoại 375px: ngăn kéo cao 812px, nền navy, như cũ.
+- Playwright: so với ảnh mốc trước khi sửa có 18 ảnh máy tính đổi (bang-luong, ca-mau, cai-dat, cai-dat-bao-mat, cai-dat-quay, dashboard, focus-ban-phim, focus-o-nhap, ho-so, hover-dong-bang, hover-nut, hover-nut-chinh, kiem-tra-lich, menu, nhan-vien, sua-cong, them-nv, xep-ca); 20 ảnh điện thoại và quầy / đăng nhập máy tính không đổi. Đã chụp lại ảnh mốc, chạy lại 41 đạt; `npm run build` được.
+- Chưa kiểm tra: điện thoại thật; Playwright chưa có ảnh trạng thái thu gọn (đã kiểm tra bằng trình duyệt).
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Vì sao CSS `width: 18px` đè được thuộc tính `width="20"` viết trong thẻ `<svg>`?
+2. Vì sao phải giảm lề ngang của sidebar thì cột thu gọn 56px mới vừa icon?
+
+### Còn chưa hiểu
+-
+
+## 03/12/2026 (mục đang chọn trong sidebar dạng kính nổi)
+### Đã làm
+- Theo SPEC mục "Sidebar và workspace" (mục đang chọn): chỉ sửa `frontend/src/pages/Layout.css`, trong khối máy tính `@media (min-width: 701px)`. Không đổi điều hướng, chức năng, mục chưa chọn hay card khác. Chưa commit.
+- `.muc-menu.active`: nền xanh ngọc chuyển dần `--nhan` → `--nhan-dam` hơi trong, làm mờ nền sau (`backdrop-filter`), viền sáng + vệt sáng phía trên vẽ bằng `box-shadow inset` (không đổi kích thước mục), bóng gần / xa nhẹ, chữ trắng có `text-shadow` cho rõ. Icon trong mục có `drop-shadow` để nổi cùng khung.
+- Điện thoại: giữ ngăn kéo cũ, mục đang chọn vẫn nền xanh ngọc đặc như trước.
+- Kiểm tra bằng trình duyệt trong app: sidebar mở 180px và thu gọn 56px đều có khung kính; mục đang chọn 162 × 38px (mở) và 38 × 38px (gọn), bằng đúng mục chưa chọn nên menu không xô lệch; mục chưa chọn không có nền / bóng. Điện thoại 375px: mục đang chọn nền `#5bc0be`, không bóng.
+- Playwright: so với ảnh mốc trước khi sửa có 12 ảnh máy tính đổi (cai-dat, cai-dat-bao-mat, cai-dat-quay, dashboard, focus-ban-phim, hover-dong-bang, hover-nut, hover-nut-chinh, kiem-tra-lich, menu, nhan-vien, xep-ca). 6 ảnh máy tính có popup phủ nền tối (bang-luong, ca-mau, focus-o-nhap, ho-so, sua-cong, them-nv) vẫn đạt vì nền tối làm phần khác biệt nằm trong ngưỡng so ảnh; 20 ảnh điện thoại và quầy / đăng nhập không đổi. Đã chụp lại ảnh mốc, chạy lại 41 đạt; `npm run build` được.
+- Chưa kiểm tra: điện thoại thật; Playwright chưa có ảnh trạng thái thu gọn (đã kiểm tra bằng trình duyệt).
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Vì sao vẽ viền sáng bằng `box-shadow: inset ...` thay vì `border` thì menu không bị xô lệch?
+2. `filter: drop-shadow` trên icon SVG khác `box-shadow` thế nào?
+
+### Còn chưa hiểu
+-
+
+## 03/12/2026 (mục đang chọn trong sidebar trong hơn)
+### Đã làm
+- Chỉ sửa `frontend/src/pages/Layout.css`: giảm độ đục nền khung mục đang chọn (máy tính) từ `0.92 → 0.82` xuống `0.78 → 0.66` để thấy rõ chất kính trong. Giữ nguyên kích thước, viền sáng, bóng, `text-shadow` của chữ và `drop-shadow` của icon. Chưa commit.
+- Kiểm tra bằng trình duyệt trong app: sidebar mở 180px (mục đang chọn 162 × 38px) và gọn 56px (38 × 38px), đã phóng to xem ảnh cả hai trạng thái: nền trong hơn, chữ và icon trắng vẫn rõ.
+- Playwright: so với ảnh mốc trước khi sửa cả 41 ảnh vẫn đạt (thay đổi màu nhỏ, nằm trong ngưỡng so ảnh nên Playwright không bắt được); vẫn chụp lại ảnh mốc theo giao diện mới, chạy lại 41 đạt. `npm run build` được.
+- Chưa kiểm tra: điện thoại thật (ngăn kéo điện thoại không bị thay đổi này).
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Số cuối trong `rgba(91, 192, 190, 0.78)` điều khiển điều gì?
+2. Vì sao một thay đổi màu nhỏ có thể không làm test so ảnh Playwright bị đỏ?
+
+### Còn chưa hiểu
+-
+
+## 03/12/2026 (giao diện chat AI Dashboard: tin nhắn và ô nhập dạng card kính)
+### Đã làm
+- Theo SPEC "Giao diện chat", người dùng duyệt: đầu chat để trơn, tin của chủ quán dùng card kính xanh ngọc. Chỉ sửa `frontend/src/pages/Dashboard.jsx` (bỏ class `card` của khung chat, thêm chú thích) và `Dashboard.css`. Logic, lịch sử, nút gửi, Enter / Shift+Enter, xóa hội thoại không đổi. Chưa commit.
+- `Dashboard.css`: khung chat không nền / viền, giữ khoảng đệm 16px 12px, chữ tối; mỗi tin là card kính (Moki: kính trắng bên trái; chủ quán: kính xanh ngọc bên phải, góc nhọn phía người gửi); ô nhập là hộp kính bo 18px ở cuối vùng chat, bấm vào ô chữ thì viền cả hộp sáng xanh; danh sách tin cuộn phía trên ô nhập. Màn hẹp: khung chat trở lại `position: static`.
+- Kiểm tra bằng trình duyệt trong app (1024px): khung chat không còn nền / bóng; ô nhập nằm cuối, trong màn hình; danh sách tin cuộn và nằm trên ô nhập; Shift+Enter xuống dòng (gõ thử rồi xóa, không gửi). `npm run build` được.
+- Playwright: so với ảnh mốc trước khi sửa có 4 ảnh đổi (dashboard và menu, máy tính + điện thoại; test `menu` cũng chụp trang Dashboard), 37 ảnh còn lại không đổi.
+- Sự cố: trong lúc chạy Playwright, backend ghi một lệnh `DELETE /api/ai/lich-su` (giữa test cài-đặt-bảo-mật và test menu máy tính), nên lịch sử chat trong `cafe.db` hiện 0 tin. Chưa xác định được nguồn: diff `Dashboard.jsx` không đụng logic xóa, test e2e không bấm nút xóa và Playwright tự bấm "Hủy" ở hộp xác nhận; qua proxy Vite mọi máy (kể cả điện thoại trong mạng LAN) đều hiện là 127.0.0.1. Bản sao lưu `cafe.backup-truoc-migration-r06-2026-12-02.db` còn 18 tin (02/12, 08:46–13:57). Chưa khôi phục, chờ người dùng quyết định; vì vậy chưa chụp lại ảnh mốc Dashboard.
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Vì sao bỏ class `card` thì khung chat mất nền kính, còn từng tin nhắn vẫn là card riêng?
+2. `:focus-within` khác `:focus` thế nào khi muốn viền cả hộp ô nhập?
+
+### Còn chưa hiểu
+-
+
+## 03/12/2026 (workspace bo góc, trượt vào khi có dữ liệu, nút thu gọn)
+### Đã làm
+- Người dùng xác nhận chính họ đã xóa hội thoại Moki; không khôi phục, không gọi API xóa chat nữa, database giữ nguyên.
+- Nguyên nhân card workspace trông vuông: `Card.jsx` và `global.css` vẫn bo 20px; khung bọc `.khung-workspace` có `overflow-y: auto` nên cắt mất bóng mềm của card thành hình chữ nhật. Sửa trong `Dashboard.css`: thêm đệm quanh card đủ cho bóng (24px trên, 20px hai bên, 64px dưới) và lề âm bằng đúng chừng đó, nên card không đổi chỗ. Lần đầu chỉ đệm 12px vẫn thấy mép bóng mờ trong ảnh Playwright, nên đã nới ra.
+- `SPEC.md` mục "Giao diện chat": thêm đoạn theo các lựa chọn người dùng duyệt. Chưa có bảng/biểu đồ thì không hiện workspace trống; có dữ liệu thì workspace trượt vào từ phải; nút "Thu gọn ›" thu workspace, nút "Hiện bảng / biểu đồ" ở đầu khung chat mở lại; có kết quả mới thì tự mở; không nhớ trạng thái thu gọn khi F5; chat rộng tối đa ~760px khi không có workspace.
+- `Dashboard.jsx`: thêm trạng thái `thuGonWs` và hàm `hienWorkspace` (đặt dữ liệu + mở lại workspace), bỏ card trống "Bảng hoặc biểu đồ Moki tìm được sẽ hiện ở đây.", thêm hai nút trên. `Dashboard.css`: lớp `.dashboard.chi-chat` (một cột tối đa 760px), hiệu ứng trượt vào 0,3s (tắt khi máy bật giảm chuyển động), màn hẹp ≤900px chỉ hiện dần và workspace nằm dưới chat.
+- ⚠️ Tự thêm 2 test vào `frontend/e2e/giao-dien.spec.js` (`dashboard-co-bang`, `dashboard-thu-gon`) dùng dữ liệu giả qua `page.route`: chỉ giả lịch sử chat và kết quả bảng nhân viên, chặn mọi lệnh ghi; không hỏi Moki, không đụng `cafe.db`.
+- Kiểm tra: trình duyệt trong app (1024px) với dữ liệu thật hiện 0 tin: không có khung workspace, khung chat rộng 760px. Ảnh Playwright có dữ liệu giả: card bo tròn, bóng không còn bị cắt; thu gọn thì chat giãn ra và hiện nút "Hiện bảng / biểu đồ". So với ảnh mốc cũ đổi 4 ảnh (dashboard, menu × máy tính/điện thoại, do bỏ card trống và lịch sử chat đã bị xóa) và thêm 4 ảnh mới; đã chụp lại ảnh mốc, chạy lại 45/45 đạt; `npm run build` được. Chưa commit.
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Vì sao `overflow: auto` trên khung bọc lại làm bóng của card bên trong bị cắt, và đệm + lề âm khắc phục điều đó thế nào?
+2. Tại sao trạng thái thu gọn để trong `useState` thì F5 sẽ mất, còn muốn nhớ thì cần lưu ở đâu?
+3. `page.route` trong Playwright giúp test giao diện có dữ liệu mà không ghi vào database bằng cách nào?
+
+### Còn chưa hiểu
+-
+
+## 03/12/2026 (chat giãn hết chiều rộng khi không có workspace)
+### Đã làm
+- Theo yêu cầu người dùng: bỏ giới hạn tối đa 760px. `Dashboard.css`: `.dashboard.chi-chat` đổi thành `grid-template-columns: minmax(0, 1fr)`, nên khi workspace thu gọn hoặc chưa có dữ liệu, khung chat giãn hết chiều rộng còn lại sau sidebar. `SPEC.md` mục "Giao diện chat" sửa câu "tối đa khoảng 760px" cho khớp. Bố cục điện thoại không đổi (ảnh điện thoại có bảng / thu gọn vẫn khớp ảnh mốc cũ).
+- `frontend/e2e/giao-dien.spec.js`: thêm test `thu-gon-chat-rong-het` dùng dữ liệu giả (không gửi câu hỏi, không xóa chat, không ghi database). Test bấm "Thu gọn ›", kiểm tra không còn workspace, đo bề rộng khung chat bằng bề rộng khả dụng của `.noi-dung` (trừ đệm, lệch ≤ 1px), rồi bấm "Hiện bảng / biểu đồ" và kiểm tra workspace hiện lại. Chạy trên cả máy tính và điện thoại.
+- So với ảnh mốc trước khi sửa: ảnh `dashboard-thu-gon` máy tính đổi đúng như mong muốn (chat rộng tới mép phải). Ảnh `dashboard` / `menu` đổi vì database thật lúc này đã có một hội thoại mới về ca của Lan (không phải do agent gửi). Ảnh `dashboard-co-bang` máy tính lệch 118 điểm ảnh ở chữ trong tin của chủ quán, bố cục không đổi. Đã chụp lại ảnh mốc; chạy lại 47/47 đạt; `npm run build` được. Chưa commit.
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. `minmax(0, 1fr)` khác `minmax(0, 760px)` thế nào trong `grid-template-columns`?
+2. Vì sao đo bề rộng bằng `getBoundingClientRect()` trong test lại chắc chắn hơn chỉ so ảnh chụp?
+
+### Còn chưa hiểu
+-
+
+## 03/12/2026 (hình Moki dạng component React)
+### Đã làm
+- Người dùng gửi file `blob-animation-v02.html` (linh vật blob xanh, 4 trạng thái) và duyệt kế hoạch: hình 40px ở đầu chat, 160px ở màn trống, cười 2 giây sau câu trả lời thành công. `SPEC.md` mục "Giao diện chat": thêm đoạn "Hình Moki" ghi vị trí, kích thước và cách đổi trạng thái.
+- Tạo `frontend/src/components/moki/HinhMoki.jsx`: SVG chỉ viết một lần (bỏ gallery 4 hình), nhận `trangThai` (`idle` / `happy` / `thinking` / `working`) và `co`; đổi thuộc tính SVG sang cách viết JSX (`viewBox`, `linearGradient`, `stopColor`...); mã gradient riêng cho mỗi hình bằng `useId()` để hai hình cùng lúc không lấy nhầm màu; `aria-hidden` vì chữ "Moki" ở ngay cạnh.
+- Tạo `HinhMoki.css`: chuyển động lấy từ file gốc, class đổi tiền tố `hm-` và nằm trong `.hinh-moki` để không đụng class khác; `prefers-reduced-motion: reduce` thì tắt animation, hình vẫn đổi theo trạng thái.
+- `Dashboard.jsx`: thêm hình ở đầu chat và màn trống. Trạng thái chỉ suy ra từ biến đang có, không đổi API: đang hỏi mà chưa có phản hồi đầu tiên → `thinking`; đang gọi công cụ (`dangLam`) hoặc chữ đang hiện dần → `working`; trả lời xong không lỗi → `happy` 2 giây (hẹn giờ hủy khi hỏi câu mới hoặc rời trang); còn lại `idle`; có sự kiện lỗi hoặc lỗi mạng thì không cười. Sửa luôn chú thích cũ "tối đa ~760px". `Dashboard.css`: thêm `.ten-moki`, `.moki-lon`.
+- ⚠️ Tự thêm `frontend/e2e/hinh-moki.spec.js` (4 test, chạy cả máy tính và điện thoại, toàn dữ liệu giả, chặn mọi lệnh ghi): màn trống (2 hình idle, đúng 40/160px, mã gradient khác nhau, ảnh chụp); đổi trạng thái thinking → working → happy (~2 giây) → idle bằng cách giả luồng trả lời trong trang; trả lỗi thì không cười; giảm chuyển động thì tắt animation. Ảnh màn trống trên điện thoại lúc đầu lệch ~2px không đều (danh sách tin cao hơn khung chút nên tự cuộn tùy lúc font tải) → test cuộn về đầu trước khi chụp, chạy lặp 6 lần đều đạt.
+- Kiểm tra bằng mắt 4 trạng thái trong trình duyệt của app (gắn tạm rồi gỡ). Máy người dùng đang bật giảm chuyển động của Windows nên trong trình duyệt này hình đứng yên; đó là đúng thiết kế.
+- So ảnh mốc: 8 ảnh Dashboard / menu đổi (thêm hình ở đầu chat), thêm ảnh màn trống. Sự cố: trong lần chạy cập nhật ảnh mốc, backend ghi thêm một lệnh `DELETE /api/ai/lich-su` (lần thứ 2 trong log), hội thoại thật về 0 tin. Agent không gọi lệnh này, các test Moki mới chặn mọi lệnh khác GET tới `lich-su`; chưa xác định nguồn, không khôi phục (theo yêu cầu người dùng). Đã chụp lại 4 ảnh dùng dữ liệu thật; chạy lại 55/55 đạt và trong lần chạy đó không có lệnh xóa nào; `npm run build` được. Chưa commit.
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Vì sao cần `useId()` cho mã gradient khi trang có hai hình Moki cùng lúc?
+2. Trạng thái `happy` dùng `setTimeout` và `useRef`; nếu không hủy hẹn giờ khi rời trang thì chuyện gì có thể xảy ra?
+3. `@media (prefers-reduced-motion: reduce)` lấy thông tin từ đâu, và làm sao bật/tắt nó trên Windows?
+
+### Còn chưa hiểu
+-
+
+## 03/12/2026 (sửa F-01: giảm chuyển động trên màn hẹp)
+### Đã làm
+- Finding F-01 (Low): trong `Dashboard.css`, khối `@media (prefers-reduced-motion: reduce)` (tắt animation workspace) đứng trước khối `@media (max-width: 900px)`. Hai quy tắc cùng độ ưu tiên nên quy tắc viết sau thắng: `animation-name: ws-hien` của màn hẹp bật lại hiệu ứng hiện dần trên điện thoại dù máy đã bật giảm chuyển động.
+- Sửa: chuyển khối giảm chuyển động xuống cuối file (sau khối màn hẹp), thêm chú thích vì sao phải để sau. Không đổi gì khác.
+- Thêm test `workspace-giam-chuyen-dong` trong `frontend/e2e/giao-dien.spec.js`: dữ liệu giả (dùng lại `dungDuLieuGia`, lệnh ghi tới `lich-su` bị chặn), bật `reducedMotion: "reduce"`, hiện workspace và kiểm `animationName` là `none`. Chạy trước khi sửa: điện thoại trượt, máy tính đạt (đúng lỗi); sau khi sửa: cả hai đạt.
+- So ảnh: `dashboard-co-bang` / `dashboard-thu-gon` (máy tính) lệch 118 / 91 điểm ảnh, chỉ ở chữ trong bong bóng tin của chủ quán; đặt lại CSS thứ tự cũ vẫn lệch y hệt → không do F-01. Đã chụp lại các ảnh này; `dashboard-thu-gon` máy tính vẫn lúc đạt lúc lệch 91 điểm (chữ hiển thị chưa ổn định, lỗi có từ trước).
+- Toàn bộ Playwright: 46 đạt, 11 lệch ảnh. Các trang dùng dữ liệu thật (dashboard, menu, xếp ca, kiểm tra lịch, sửa công) cao thêm 48px vì `cafe.db` có thêm nhân viên "Việt" và hội thoại thật mới; không chụp lại các ảnh này vì không liên quan F-01. Log backend vẫn 2 lần `DELETE /api/ai/lich-su` (không tăng). `npm run build` được. Chưa commit.
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Khi hai quy tắc CSS có cùng độ ưu tiên (specificity) thì trình duyệt chọn quy tắc nào? `@media` có làm quy tắc mạnh hơn không?
+2. `animation: none` và `animation-name: ws-hien` liên quan với nhau thế nào (thuộc tính viết tắt và thuộc tính con)?
+3. Vì sao nên chạy test mới trước khi sửa và thấy nó trượt?
+
+### Còn chưa hiểu
+-
+
+## 03/12/2026 (áp dụng nhận diện ONE POINT: màu, font, cấp chữ)
+### Đã làm
+- Đọc PDF "Branding ONE POINT" (Google Drive, sau đó bản trong `design-assets/one-point-branding-preview/`): 7 mã màu (lấy đúng điểm ảnh trong PDF), tỉ lệ dùng màu, font Gustavo / Lucida Bright, cấp chữ H1 60/75, H2 32/40, BODY 16/26, CAPTION 12/20. Kế hoạch được duyệt sau 3 lần chỉnh.
+- Kiểm tra font: 6 file Gustavo TTF có đủ các ký tự tiếng Việt phổ biến (đã thử 59 ký tự); bộ `Gustavo_trial-*.otf` chỉ có 66 ký tự Latin, `1-LBRITE.TTF` (Lucida Bright) thiếu 56 ký tự → không dùng. Chưa có Gustavo Bold: chữ đậm do trình duyệt làm đậm từ Medium.
+- Font: `frontend/src/styles/fonts.css` (mới) khai báo 6 file TTF, trỏ thẳng vào thư mục branding (không chép, không chuyển đổi); `tokens.css` nạp file này. `frontend/vite.config.js`: Vite chỉ đọc thêm đúng thư mục `design-assets/one-point-branding-preview/`, giữ quyền mặc định của frontend; đã thử: font 200, `SPEC.md` / `AGENTS.md` / `backend/main.py` 403. `.gitignore`: chỉ thêm đúng đường dẫn thư mục branding (font dùng thử, không commit).
+- Màu và cấp chữ: `styles/tokens.css` (đổi giá trị biến màu, giữ tên biến; thêm biến cấp chữ, màn ≤ 900px thu nhỏ H1/H2), `reset.css` (font, cỡ mặc định 14/22, h1–h4), `global.css` (nút, bảng, chú thích, form, popup, thanh biểu đồ, tag trạng thái). Bỏ màu navy / xanh ngọc viết thẳng ở `pages/Layout.css`, `Dashboard.css`, `XepCa.css`, `Quay.css`, `NhanVien.css`, `CaiDat.css`, `Login.css` (bỏ ép h1 22px), `components/chung/ThanhCanhBao.css`, `quay/XinOff.css`, `luong/HopThoaiBangLuong.css`, `cham_cong/LichSuCa.css`, `nhan_su/HoSoNhanVien.css`. Giữ màu đỏ/xanh lá/vàng báo hiệu và màu Moki. Không sửa logic `.jsx`, API, backend, database.
+- Xem ảnh thấy tag "Pha chế" (nâu nhạt) và "Phục vụ" (xám nhạt) gần như cùng màu → đổi "Pha chế" sang nền Coffee Brown chữ trắng. Độ tương phản các cặp chữ/nền chính đều ≥ 4.5:1 (thấp nhất: chữ phụ 4.9, tin của chủ quán 5.3).
+- `SPEC.md`: thêm mục "Nhận diện ONE POINT" (màu, cách dùng, màu giữ ngoài bảng, font, cấp chữ web); sửa câu "tông xanh xám" và "khung xanh" của sidebar.
+- Playwright không ghi vào `cafe.db` thật:
+  - ⚠️ Tự thêm `frontend/e2e/chan-ghi.js`: gắn vào cả phiên trình duyệt (phủ tab mới, popup); chặn mọi `/api` không phải GET, chỉ cho qua `POST /api/ai/workspace` (đã đọc mã: các tool chỉ đọc); giả lập 2 API GET có thể ghi (`/api/thong-bao/canh-bao` tạo thông báo / cập nhật máy quầy, `/api/quay/trang-thai` cập nhật lần dùng máy). `giao-dien.spec.js`, `hinh-moki.spec.js` đổi import sang file này.
+  - Không chạy bước đăng nhập: dùng cookie `e2e/.cookie.json` đã lưu, chạy `npx playwright test --project=may-tinh --project=dien-thoai --no-deps`; trước mỗi lần chạy thử cookie bằng `GET /api/nhan-vien` (200). Chạy thường `npx playwright test` thì bước đăng nhập vẫn chạy như cũ.
+  - Test `chan-ghi-moi-tab`: thử gửi lệnh ghi tới một đường dẫn API không tồn tại từ trang, tab mới và popup → cả ba bị chặn (lần đầu định thử bằng chính `DELETE /api/ai/lich-su` nhưng bị hệ thống chặn vì nếu lớp chặn hỏng sẽ xóa chat thật).
+  - Log backend trước/sau mọi lần chạy không đổi: `DELETE /api/ai/lich-su` 2, `/api/dang-nhap` 63, `POST /api/ai/chat` 3, tổng lệnh không phải GET (trừ `POST /api/ai/workspace`) 69 — đều là số cũ từ trước.
+- ⚠️ Tự thêm `frontend/e2e/branding.spec.js` (máy tính + điện thoại): Gustavo đã tải 3 độ đậm và vẽ được câu tiếng Việt có dấu; nền trang, nút chính, cỡ / chiều cao dòng / độ đậm / giãn chữ của H1, H2, chú thích, tin chat, chữ nhỏ.
+- Ảnh `dashboard` (dữ liệu thật) lúc đạt lúc lệch ~60px từ trước khi đổi branding: card "Kết quả kiểm tra" tự cuộn mượt lên đầu workspace (`KetQuaKiemTra.jsx`), ảnh chụp lúc trước lúc sau khi cuộn xong. Không sửa app; test chờ tới khi card đã ở đầu khung, và chờ font tải xong trước khi chụp. Chạy lặp 4 lần đều đạt.
+- Chụp ảnh mốc trước khi sửa CSS, so lại sau khi sửa (46 ảnh đổi như dự kiến), xem ảnh từng trang ở 1024px và 375px rồi chụp mốc mới. Lần chạy cuối: 62/62 đạt; `npm run build` được (xóa `dist/` sau khi build vì có chép font dùng thử). Chưa commit.
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. `@font-face` cho cùng tên "Gustavo" nhưng khác `font-weight` / `font-style` giúp trình duyệt chọn file nào khi gặp `font-weight: 700` mà không có file Bold?
+2. Vì sao chặn ghi bằng `context.route` (cả phiên trình duyệt) an toàn hơn `page.route` (một trang), và nó vẫn không chặn được `page.request`?
+3. Độ tương phản 4.5:1 nghĩa là gì, và vì sao Neutral Grey không dùng được cho chữ phụ trên nền Warm White?
+
+### Còn chưa hiểu
+-
+
+## 03/12/2026 (card kính trong và nổi trở lại sau đổi nhận diện)
+### Đã làm
+- `frontend/src/styles/tokens.css`: nền kính Pure White trong hơn (66% → 38%), bóng card đậm hơn, lớp bóng xa ngả Coffee Brown.
+- `frontend/src/styles/reset.css`: nền trang thêm 3 vệt màu (Warm Beige, Ink Blue Black rất nhạt, Coffee Brown) để thấy được kính mờ phía trên.
+- `frontend/src/pages/CaiDat.css`: bỏ khung nhóm đục và luật làm phẳng card con; mỗi mục trong Cài đặt là card kính nổi riêng, cách nhau 20px.
+- `frontend/e2e/branding.spec.js`: thêm test đo card có bóng, lớp kính mờ và nền trong (Cài đặt, Xếp ca) và test popup nền đục che các card khác lẫn nút ☰.
+- Chụp lại ảnh mốc; Playwright 68/68 đạt; `npm run build` thành công. Log backend không thêm lệnh ghi nào trong lúc chạy test. Chưa commit.
+
+### Tôi hiểu được
+- 
+
+### Câu hỏi gợi ý
+1. Vì sao card kính cần có màu ở nền trang phía sau thì mới thấy được hiệu ứng `backdrop-filter: blur`?
+2. Tại sao đặt lớp kính ở `::before` thay vì ngay trên `.card` lại giúp popup `position: fixed` bên trong card không bị lỗi?
+3. Khi nền card trong hơn, làm sao kiểm tra chữ phụ vẫn đủ tương phản để đọc?
+
+### Còn chưa hiểu
+- 
+
+## 03/12/2026 (tiêu đề Gustavo Medium, chữ còn lại Be Vietnam Pro)
+### Đã làm
+- `frontend/src/styles/tokens.css`: font chung đổi thành Be Vietnam Pro; thêm biến `--font-tieu-de` (Gustavo).
+- `frontend/src/styles/reset.css`: h1, h2 dùng `--font-tieu-de`, độ đậm 500 (trước là 700/600 do trình duyệt làm đậm giả). Cỡ chữ, màu, bố cục giữ nguyên.
+- `frontend/src/styles/fonts.css`: chỉ còn khai báo Gustavo Medium; các file font gốc trong `design-assets/one-point-branding-preview/` giữ nguyên.
+- `frontend/src/main.jsx`: nạp thêm Be Vietnam Pro 300 cho chữ chú thích Light.
+- `frontend/e2e/branding.spec.js`: test đo h1/h2 là Gustavo 500, chữ thân / chú thích / tin chat là Be Vietnam Pro, chỉ tải bản Gustavo Medium.
+- `SPEC.md`: cập nhật dòng Font và cấp chữ trong mục Nhận diện ONE POINT.
+- Chụp lại ảnh mốc; Playwright 68/68 đạt; `npm run build` thành công. Log backend không thêm lệnh ghi nào. Chưa commit.
+
+### Tôi hiểu được
+- 
+
+### Câu hỏi gợi ý
+1. Vì sao dùng file font Medium thật (500) lại đẹp hơn để trình duyệt tự làm đậm (700) từ file Medium?
+2. Biến CSS `--font-tieu-de` giúp gì khi sau này muốn đổi font tiêu đề cho cả app?
+3. Khai báo `@font-face` nhưng không dùng thì trình duyệt có tải file font đó không?
+
+### Còn chưa hiểu
+- 
+
+## 03/12/2026 (nút chức năng kính nổi)
+### Đã làm
+- `SPEC.md`: ghi quy tắc nút mới. Mọi nút chức năng (kể cả Lưu/Gửi/Hủy/Đóng trong popup, Duyệt/Từ chối, Thu hồi, Cho nghỉ, Nhập giờ...) là kính nổi: nút chính kính tối One Point Black, nút phụ kính sáng viền Coffee Brown, rê chuột chỉ đổi màu. Chỉ Sửa/Xóa theo dòng bảng giữ gọn; Vào/Ra ca giữ xanh/đỏ; nút icon giữ nguyên.
+- `frontend/src/styles/tokens.css`: thêm `--nut-kinh-sang`, `--nut-kinh-toi`, `--bong-nut`.
+- `frontend/src/styles/global.css`: `.nut` và `.nut-chinh` thành kính nổi; thêm class `.nut-dong` (nền đục, không mờ, không bóng).
+- `CaMau.jsx`, `NhanVien.jsx`, `NutCa.jsx`: chỉ thêm class `nut-dong` cho 6 nút Sửa/Xóa (Hủy ca) theo dòng, không đổi logic.
+- `frontend/src/components/chung/ThanhCanhBao.css`: nút trên thanh cảnh báo màu dùng kính dày hơn (85–92%) để chữ vẫn đọc rõ (kính 45% trên nền nâu chỉ đạt ~3:1).
+- `frontend/e2e/branding.spec.js`: test nút kính / nút gọn / popup / rê chuột không đổi bóng; sửa test màu nút chính.
+- Chụp lại ảnh mốc; Playwright 70/70 đạt; `npm run build` thành công. Log backend không thêm lệnh ghi nào. Chưa commit.
+
+### Tôi hiểu được
+- 
+
+### Câu hỏi gợi ý
+1. Vì sao luật `.nut:hover` vẫn đổi được màu nút dù `.nut-dong` đứng sau trong file CSS (gợi ý: độ ưu tiên của selector)?
+2. Tại sao cùng một nút kính lại cần nền dày hơn khi đặt trên thanh màu nâu so với trên card sáng?
+3. Khi nào nên thêm một class vào JSX thay vì cố viết selector CSS theo vị trí phần tử?
+
+### Còn chưa hiểu
+- 
+
+## 03/12/2026 (nút Sửa/Xóa theo dòng cũng là kính nổi)
+### Đã làm
+- `SPEC.md` (người dùng đã cập nhật): Sửa/Xóa theo dòng ở Ca mẫu, Nhân sự, Sửa/Hủy ca trong bảng chấm công cũng là kính nổi.
+- `frontend/src/styles/global.css`: xóa class `.nut-dong`.
+- `CaMau.jsx`, `NhanVien.jsx`, `NutCa.jsx`: bỏ class `nut-dong` khỏi 6 nút, không đổi logic.
+- `frontend/e2e/branding.spec.js`: bỏ hàm `laGon`; Sửa/Xóa ở Nhân sự và Ca mẫu giờ kiểm tra bằng `laKinh` (có bóng, có lớp mờ, nền hơi trong).
+- Playwright: 15 ảnh lệch, đã xem bằng mắt (Nhân sự, Sửa công). Ảnh dashboard/menu điện thoại lệch do dữ liệu thật đổi theo ngày (thêm dòng vắng mặt 03/12), không do nút. Đã chụp lại ảnh mốc, chạy lại 70/70 đạt. `npm run build` được. Chỉ xóa `dist/`, `test-results/` của lượt này. Log ghi backend giữ nguyên.
+- Tương phản tính theo độ trong của kính: chữ đỏ `#dc2626` trên nút kính sáng đặt trên card chỉ ~4.0–4.24:1 (trước đây nền đục ~4.63:1), dưới mức 4.5:1 của SPEC. Người dùng chọn giữ nguyên màu đỏ hiện tại.
+- Chưa commit.
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Vì sao cùng một màu chữ đỏ, đặt trên nền kính trong thì tương phản lại thấp hơn trên nền trắng đục?
+2. Khi bỏ một class CSS, làm sao để chắc không còn file nào dùng tới nó (gợi ý: tìm theo tên class)?
+
+### Còn chưa hiểu
+-
+
+## 03/12/2026 (workspace tối đa 3 card, tin chủ quán nâu nhạt)
+### Đã làm
+- `backend/controllers/ai.py`: sự kiện "xong" của `/api/ai/chat` gửi kèm `id` tin Moki vừa lưu (không đổi bảng, không đổi dữ liệu). Thêm `backend/tests/test_ai_chat.py` (DB tạm, Moki giả). pytest 174/174 đạt. Đã khởi động lại backend.
+- `frontend/src/pages/Dashboard.jsx`: workspace giữ danh sách tối đa 3 card, mới nhất ở trên. Đủ 3 card thì không thêm, hiện câu báo "hãy xóa một card trước" ngay dưới câu trả lời của Moki (không lưu lịch sử) và mở workspace. Nút × trên từng card chỉ bỏ card, không gọi API; id tin của card đã xóa lưu trong `localStorage` (`mokiCardDaXoa`). F5: workspace thu gọn, khôi phục tối đa 3 kết quả mới nhất chưa bị xóa, gọi lại `POST /api/ai/workspace` (chỉ đọc) cho từng card. Xóa hội thoại thì xóa luôn card và danh sách đã xóa.
+- `frontend/src/pages/Dashboard.css`: `.nen-workspace` là card kính nền lớn; nút × ở góc card; tin chủ quán nền Coffee Brown 16–26%, viền sáng, chữ Ink Blue Black (tương phản từ 5.93:1 trở lên).
+- Test: thêm `e2e/workspace.spec.js` (3 card, báo đủ 3, xóa card không có lệnh DELETE, F5 không khôi phục card đã xóa, id nhận lúc Moki trả lời xong); sửa `giao-dien.spec.js` (F5 thu gọn, đúng 1 card) và `branding.spec.js` (màu tin chủ quán). Chụp lại 8 ảnh Dashboard sau khi xem bằng mắt.
+- Lỗi đã gặp: chế độ dev (React StrictMode) chạy phần khôi phục 2 lần nên card bị nhân đôi; sửa bằng cách bỏ card đã có, thêm kiểm tra "đúng 1 card".
+- Chưa kiểm tra: trên trang thật với Moki thật (trình duyệt trong app chưa đăng nhập, không đăng nhập mới); điện thoại thật. Chưa commit.
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Vì sao lưu "card đã xóa" trong `localStorage` thì F5 vẫn nhớ, nhưng mở trên máy khác thì card lại hiện?
+2. Vì sao ở chế độ dev React chạy `useEffect` hai lần, và code cần viết thế nào để chạy hai lần vẫn đúng?
+3. Trong `gui()`, vì sao phải đọc số card qua `useRef` thay vì biến state `cards`?
+
+### Còn chưa hiểu
+-
+
+## 03/12/2026 (sửa 2 lỗi Codex review: card hiện lại sau F5)
+### Đã làm
+- Lỗi 1: kết quả thứ tư bị từ chối lúc workspace đủ 3 card vẫn được lưu trong lịch sử, nên F5 khôi phục thành card. Sửa: khi Moki trả lời xong (sự kiện "xong" có id) mà kết quả đã bị từ chối, ghi id đó vào danh sách không hiện lại.
+- Lỗi 2: card bị xóa khi Moki chưa trả lời xong (chưa có id) không được ghi nhớ, F5 hiện lại. Sửa: nhớ khóa card đó (`useRef`), khi có id thì ghi id vào danh sách không hiện lại.
+- Cả hai trường hợp chỉ bỏ card; tin nhắn vẫn giữ trong lịch sử chat. Danh sách lưu ở `localStorage` (`mokiCardDaXoa`), bỏ id trùng. File: `frontend/src/pages/Dashboard.jsx`.
+- Lưu ý: việc xóa card chỉ lưu trên trình duyệt đang dùng, chưa đồng bộ giữa máy tính và điện thoại (xóa trên máy tính thì điện thoại vẫn có thể khôi phục card đó). Muốn đồng bộ thì phải lưu ở backend.
+- Test: thêm `workspace-khong-hien-lai-sau-f5` trong `frontend/e2e/workspace.spec.js`, mô phỏng backend thật ngay trong trang (lịch sử lưu ở sessionStorage nên còn sau F5; mỗi lần hỏi lưu câu hỏi + câu trả lời có workspace; "xong" kèm id đến sau 1,5 giây để kịp xóa card khi chưa có id). Đã thử tạm tắt phần sửa: test báo lỗi ("Kết quả 10" quay lại); bật lại thì đạt. Sửa kỳ vọng `localStorage` của test cũ thành `[10, 8]`.
+- Kết quả: Playwright 73/74 (ảnh `ho-so` máy tính lệch 25 điểm ảnh, lúc có lúc không, trang không sửa); pytest 174/174; `npm run build` được; log backend không có lệnh ghi (chỉ GET và `POST /api/ai/workspace`). Chỉ xóa `dist/`, `test-results/` của lượt này. Chưa commit.
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Vì sao card chưa có id thì không thể ghi ngay vào danh sách "đã xóa", mà phải chờ sự kiện "xong"?
+2. `localStorage` và `sessionStorage` khác nhau thế nào, và vì sao test dùng `sessionStorage` để giả lịch sử còn sau F5?
+3. Muốn việc xóa card đồng bộ giữa máy tính và điện thoại thì cần lưu ở đâu, và phải đổi gì ở backend?
+
+### Còn chưa hiểu
+-
+
+## 03/12/2026 (tag vị trí trang Xếp ca tách rõ khỏi nền card)
+### Đã làm
+- Rà màu tag: Phục vụ (Ink Blue Black 10%) chỉ chênh nền card 1.2:1, Thu ngân (Warm Beige) 1.3–1.6:1 nên gần như lẫn vào card; chữ trên tag vẫn đủ đọc.
+- Người dùng chọn phương án A. `frontend/src/pages/XepCa.css`: Pha chế giữ nền Coffee Brown, chữ Pure White; Phục vụ nền Pure White, viền 1px và chữ Ink Blue Black; Thu ngân nền Warm Beige, viền 1px Coffee Brown, chữ Ink Blue Black. Tag có viền bớt 1px đệm để giữ kích thước, lưới lịch không xô lệch. Không đổi màu card, nền hay thành phần khác.
+- Tương phản: tag so với nền card từ 6.4:1 trở lên (Phục vụ, Thu ngân nhờ viền); chữ trên tag 7.9–13.4:1.
+- `SPEC.md` (Cách dùng màu): ghi lại màu 3 tag vị trí.
+- `frontend/e2e/branding.spec.js`: thêm test `branding-tag-vi-tri` đo màu nền / viền / chữ 3 tag và kiểm tra 3 tag cao bằng nhau.
+- Playwright: 8 ảnh trang Xếp ca lệch đúng dự kiến, đã xem bằng mắt (máy tính, điện thoại) rồi chụp lại mốc riêng 8 ảnh đó; chạy lại 75/76 (ảnh `ho-so` máy tính vẫn lệch 25 điểm ảnh lúc có lúc không, trang không sửa). `npm run build` được; log backend không có lệnh ghi. Chỉ xóa `dist/`, `test-results/` của lượt này. Chưa commit; chưa thử điện thoại thật.
+
+### Tôi hiểu được
+-
+
+### Câu hỏi gợi ý
+1. Vì sao tag nền trắng vẫn tách khỏi card trắng được khi có viền đậm (gợi ý: tương phản của viền với nền)?
+2. Vì sao thêm `border: 1px` lại phải bớt 1px `padding` để tag không to ra?
 
 ### Còn chưa hiểu
 -
@@ -1464,4 +2032,3 @@ Câu hỏi gợi ý để tự trả lời:
 
 ### Còn chưa hiểu
 - ...
-

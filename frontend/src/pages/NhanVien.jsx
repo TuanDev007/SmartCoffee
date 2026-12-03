@@ -163,7 +163,7 @@ export default function NhanVien() {
     ham();
   };
 
-  // Modal phải nằm NGOÀI .card: backdrop-filter của card làm position:fixed bị kẹt trong card
+  // Modal để NGOÀI .card: card tạo lớp xếp chồng riêng (isolation), modal đặt trong card có thể bị card phía sau che
   return (
     <>
       <Card

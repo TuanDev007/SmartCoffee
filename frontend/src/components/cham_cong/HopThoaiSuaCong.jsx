@@ -22,7 +22,7 @@ export default function HopThoaiSuaCong({ thang, onDong, onDoi }) {
 
   return (
     // Chỉ đóng khi bấm đúng nền tối của popup này; bấm nền của hộp thoại con (Sửa / Hủy)
-    // thì chỉ hộp con đóng. Hộp con không đặt trong .card vì backdrop-filter làm lệch position: fixed.
+    // thì chỉ hộp con đóng. Hộp con đặt ngoài .card để nền tối của nó không nằm trong lớp xếp chồng của card.
     <div
       className="nen-modal"
       onClick={(e) => e.target === e.currentTarget && onDong()}

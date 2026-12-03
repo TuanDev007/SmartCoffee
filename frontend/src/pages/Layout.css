@@ -6,18 +6,25 @@
   min-height: 100vh;
 }
 
+/* Sidebar nổi (SPEC, ảnh PM 03/12/2026): cách mép trái / trên / dưới 12px, đứng yên khi cuộn.
+   Nằm trong bố cục flex nên workspace (.noi-dung) chiếm phần còn lại và tự co khi sidebar mở rộng.
+   Kiểu card kính trong và chiều cao trên máy tính: xem khối @media (min-width: 701px) ở cuối file. */
 .sidebar {
   width: 220px;
+  position: sticky;
+  top: 12px;
+  align-self: flex-start; /* để sticky hoạt động trong khung flex */
+  margin: 12px 0 12px 12px;
   transition:
     width 0.2s,
     padding 0.2s,
     transform 0.2s;
   overflow: hidden;
-  /* Kính mờ: navy trong suốt một phần + làm mờ nền phía sau (nhìn xuyên qua nhưng hơi đục) */
+  /* Kính mờ: Ink Blue Black trong suốt một phần + làm mờ nền phía sau (nhìn xuyên qua nhưng hơi đục) */
   background: var(--nen-sidebar-kinh);
   backdrop-filter: blur(14px) saturate(140%);
   -webkit-backdrop-filter: blur(14px) saturate(140%); /* Safari trên iPhone */
-  border-right: 1px solid rgba(255, 255, 255, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.25);
   padding: 16px 12px;
   display: flex;
   flex-direction: column;
@@ -25,12 +32,20 @@
   flex-shrink: 0;
 }
 
-/* Máy tính: đóng = ẩn hẳn, nội dung giãn ra (kiểu ngăn kéo như Claude) */
-.sidebar.dong {
-  width: 0;
-  padding-left: 0;
-  padding-right: 0;
-  border-right: none;
+/* Máy tính: thu gọn = cột chỉ còn icon, ẩn tên mục; workspace giãn ra (bề rộng: khối máy tính cuối file) */
+
+.sidebar.dong .sidebar-ten,
+.sidebar.dong .muc-ten {
+  display: none;
+}
+
+.sidebar.dong .sidebar-dau {
+  justify-content: center;
+  padding: 0;
+}
+
+.sidebar.dong .muc-menu {
+  justify-content: center;
 }
 
 /* Nút tròn ☰ ở góc trái trên khi menu đang đóng */
@@ -56,11 +71,6 @@
 
 .nut-mo-menu:hover {
   background: var(--nen-sidebar);
-}
-
-/* Chừa chỗ bên trái cho nút ☰ để không đè lên tiêu đề */
-.khung.menu-dong .noi-dung {
-  padding-left: 70px;
 }
 
 /* Nền tối mờ phía sau ngăn kéo (chỉ trên điện thoại) */
@@ -112,10 +122,11 @@
   color: var(--chu-tren-nen-toi);
 }
 
+/* Mục đang chọn: Warm Beige, chữ One Point Black (rõ trên cả ngăn kéo tối lẫn sidebar sáng) */
 .muc-menu.active {
-  background: var(--nhan);
-  color: #fff;
-  font-weight: 600;
+  background: var(--be);
+  color: var(--chu-tieu-de);
+  font-weight: 500;
 }
 
 .muc-menu.cuoi {
@@ -154,17 +165,35 @@
       left: 0;
       z-index: 50;
       width: 260px;
+      height: auto;
+      align-self: stretch; /* bỏ flex-start của máy tính, nếu không ngăn kéo fixed co lại theo nội dung */
+      margin: 0;
+      border-radius: 0; /* điện thoại giữ ngăn kéo sát mép như cũ */
+      box-shadow: none;
+      border: none;
       padding: 16px 12px;
       border-right: 1px solid rgba(255, 255, 255, 0.25);
       background: rgba(
-        58,
-        80,
-        107,
+        35,
+        46,
+        48,
         0.92
-      ); /* đè lên nội dung nên đục hơn cho dễ đọc */
+      ); /* Ink Blue Black, đè lên nội dung nên đục hơn cho dễ đọc */
     }
   .sidebar.dong {
       transform: translateX(-100%);
+    }
+  /* ngăn kéo luôn hiện đủ tên mục (kể cả lúc đang trượt vào) */
+  .sidebar.dong .sidebar-ten,
+    .sidebar.dong .muc-ten {
+      display: inline;
+    }
+  .sidebar.dong .sidebar-dau {
+      justify-content: space-between;
+      padding: 0 4px;
+    }
+  .sidebar.dong .muc-menu {
+      justify-content: flex-start;
     }
   /* Nút tròn ☰ ở góc trái trên: màn hẹp nên chừa chỗ phía trên (không chừa bên trái như máy tính)
        để nút không đè lên tiêu đề mà nội dung vẫn rộng hết màn hình */
@@ -176,4 +205,86 @@
       top: 12px;
       left: 12px;
     }
+}
+
+/* ---------- Máy tính: sidebar là card kính trong như card nội dung ---------- */
+@media (min-width: 701px) {
+  .sidebar {
+    /* cùng biến với .card (tokens.css): nền trắng trong, làm mờ, viền sáng, bóng nhiều lớp */
+    background: var(--kinh-nen);
+    backdrop-filter: var(--kinh-mo);
+    -webkit-backdrop-filter: var(--kinh-mo);
+    border: 1px solid var(--kinh-vien);
+    border-radius: var(--bo-goc-card);
+    box-shadow: var(--bong-card);
+    /* Gần hết chiều cao màn hình, chừa 12px trên và dưới (margin 12px ở .sidebar);
+       menu dài hơn chiều cao còn lại thì cuộn bên trong sidebar */
+    height: calc(100vh - 24px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    width: 180px; /* mở rộng: icon + tên mục */
+    padding: 16px 8px; /* lề ngang nhỏ để cột thu gọn 56px vẫn vừa icon */
+  }
+
+  .sidebar.dong {
+    width: 56px; /* thu gọn: chỉ icon */
+  }
+
+  /* Chữ menu 13px, icon 18px (CSS đè thuộc tính width/height="20" của Icon.jsx) */
+  .muc-menu {
+    font-size: 13px;
+    gap: 10px;
+    padding: 10px 11px; /* 11 + icon 18 + 11 = 40px = bề rộng trong của cột 56px */
+  }
+
+  .sidebar svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  /* Nền sáng nên chữ / icon đổi sang màu tối của card */
+  .sidebar-ten {
+    color: var(--chu);
+  }
+
+  .muc-menu,
+  .muc-menu:hover {
+    color: var(--chu);
+  }
+
+  .muc-menu:not(.active):hover {
+    background: rgba(35, 46, 48, 0.08); /* mục đang chọn giữ nền Warm Beige khi rê chuột */
+  }
+
+  /* Mục đang chọn: khung Warm Beige dạng kính trong, viền sáng, bóng nhẹ cho nổi lên.
+     Viền vẽ bằng box-shadow inset nên không đổi kích thước mục (không xô lệch menu). */
+  .muc-menu.active {
+    color: var(--chu-tieu-de);
+    background: linear-gradient(
+      145deg,
+      rgba(212, 191, 172, 0.9),
+      rgba(212, 191, 172, 0.68)
+    ); /* Warm Beige, trong dần để thấy chất kính */
+    backdrop-filter: blur(8px) saturate(150%);
+    -webkit-backdrop-filter: blur(8px) saturate(150%);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.75),
+      0 2px 4px rgba(35, 46, 48, 0.12),
+      0 6px 14px rgba(97, 69, 55, 0.18); /* viền sáng + vệt sáng trên + bóng gần / xa */
+  }
+
+  /* Icon của mục đang chọn nổi lên cùng khung */
+  .muc-menu.active svg {
+    filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.6));
+  }
+
+  .nut-icon {
+    color: var(--chu-phu);
+  }
+
+  .nut-icon:hover {
+    color: var(--chu);
+    background: rgba(35, 46, 48, 0.08);
+  }
 }

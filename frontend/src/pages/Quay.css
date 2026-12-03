@@ -13,10 +13,10 @@
 .khung-quay {
   width: 100%;
   max-width: 420px;
-  background: #fff;
+  background: var(--card);
   border-radius: 20px;
   padding: 24px;
-  box-shadow: 0 10px 40px rgba(53, 88, 114, 0.15);
+  box-shadow: 0 10px 40px rgba(35, 46, 48, 0.15);
   text-align: center;
   color: var(
     --chu
@@ -24,13 +24,12 @@
 }
 
 .khung-quay h1 {
-  font-size: 22px;
-  margin: 8px 0 4px;
+  margin: 8px 0 4px; /* cỡ chữ: cấp H1 chung ở reset.css */
 }
 
 .dong-ho-quay {
   font-size: 14px;
-  color: #6b7280;
+  color: var(--chu-phu);
   font-variant-numeric: tabular-nums;
 }
 
@@ -64,14 +63,15 @@
   font-size: 26px;
   padding: 16px 0;
   border-radius: 14px;
-  border: 1px solid rgba(53, 88, 114, 0.2);
-  background: #f7f8f0;
+  border: 1px solid var(--vien);
+  background: var(--nen);
+  color: var(--chu);
   cursor: pointer;
   touch-action: manipulation; /* bấm nhanh trên điện thoại không bị zoom */
 }
 
 .ban-phim button:active {
-  background: #e5e7eb;
+  background: var(--be);
 }
 
 .ban-phim button:disabled {
@@ -85,11 +85,12 @@
   padding: 18px;
   border: none;
   border-radius: 14px;
-  color: #fff;
+  color: var(--chu-tren-nen-toi);
   margin: 16px 0 8px;
   cursor: pointer;
 }
 
+/* Vào ca xanh lá / Ra ca đỏ: màu trạng thái, giữ nguyên ngoài bảng màu */
 .nut-quay.vao {
   background: #16a34a;
 }
@@ -99,7 +100,7 @@
 }
 
 .nut-quay:disabled {
-  background: #9ca3af;
+  background: var(--vien-dam);
 }
 
 .o-so-quay {
@@ -110,7 +111,7 @@
 }
 
 .o-so-quay > div {
-  background: #f7f8f0;
+  background: var(--nen);
   border-radius: 12px;
   padding: 10px;
   display: flex;
@@ -119,8 +120,7 @@
 }
 
 .thong-tin-quay h3 {
-  font-size: 15px;
-  margin: 16px 0 8px;
+  margin: 16px 0 8px; /* cỡ chữ: cấp phụ chung ở reset.css */
   text-align: left;
 }
 

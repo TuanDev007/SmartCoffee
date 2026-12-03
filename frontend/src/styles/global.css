@@ -1,16 +1,29 @@
 /* Class dùng chung nhiều nơi: card, bảng, nút, form, modal, nhãn trạng thái.
-   Nền tối hơi mờ, nội dung đặt trong các "card" trắng. */
+   Nội dung đặt trong các "card" kính mờ (lớp làm mờ ở .card::before). */
 
-/* ---------- Card trắng ---------- */
+/* ---------- Card kính mờ ---------- */
+/* Lớp làm mờ đặt ở ::before (lớp giả nằm dưới nội dung), KHÔNG đặt backdrop-filter thẳng lên .card:
+   backdrop-filter trên .card biến card thành "khung" cho mọi phần tử position: fixed bên trong,
+   làm popup (.nen-modal) nằm trong card bị lệch. Lớp giả không chứa popup nên popup vẫn phủ cả màn hình. */
 .card {
-  background: rgba(255, 255, 255, 0.65); /* trắng mờ, để nền hơi lộ qua */
-  backdrop-filter: blur(8px); /* làm mờ phần nền phía sau cho dễ đọc */
-  -webkit-backdrop-filter: blur(8px);
+  position: relative; /* làm mốc cho lớp ::before */
+  isolation: isolate; /* lớp ::before (z-index -1) nằm dưới nội dung nhưng vẫn trong card */
   color: var(--chu);
-  border-radius: var(--bo-goc);
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  box-shadow: 0 6px 18px rgba(53, 88, 114, 0.08);
+  border-radius: var(--bo-goc-card);
+  border: 1px solid var(--kinh-vien);
+  box-shadow: var(--bong-card);
   padding: 24px;
+}
+
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--kinh-nen);
+  backdrop-filter: var(--kinh-mo); /* làm mờ phần nền phía sau cho dễ đọc */
+  -webkit-backdrop-filter: var(--kinh-mo); /* Safari trên iPhone */
 }
 
 .card-dau {
@@ -21,13 +34,15 @@
   gap: 12px;
 }
 
-.card-dau h2 {
-  font-size: 26px;
-}
+/* Tiêu đề card dùng cấp H2 chung (reset.css) */
 
+/* Chú thích / dòng mô tả phụ: cấp CAPTION của ONE POINT (12/20, Light, giãn 0.06em) */
 .chu-phu {
   color: var(--chu-phu);
-  font-size: 13px;
+  font-size: var(--co-chu-thich);
+  line-height: var(--dong-chu-thich);
+  font-weight: 300;
+  letter-spacing: 0.06em;
   margin-top: 4px;
 }
 
@@ -43,10 +58,11 @@
 
 .bang th {
   text-align: left;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--co-chu-thich); /* CAPTION */
+  line-height: var(--dong-chu-thich);
+  font-weight: 500; /* đầu cột viết hoa: Medium cho rõ hơn Light */
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   color: var(--chu-phu);
   padding: 10px 12px;
   border-bottom: 1px solid var(--vien);
@@ -70,7 +86,7 @@
 }
 
 .bang tbody tr:hover {
-  background: #fafafa;
+  background: rgba(255, 255, 255, 0.55); /* sáng lên trên nền kính */
 }
 
 .bang .so {
@@ -99,34 +115,38 @@
 }
 
 .nhan-tt.nghi {
-  background: #f3f4f6;
-  color: #6b7280;
+  background: rgba(170, 169, 165, 0.25); /* Neutral Grey nhạt */
+  color: var(--chu-phu);
 }
 
 /* ---------- Nút ---------- */
-/* Nút phụ: viền xanh navy (nút bấm #2) */
+/* Nút phụ: kính sáng trong, viền + chữ Coffee Brown, bóng nổi nhẹ */
 .nut {
   font: inherit;
   padding: 7px 14px;
   border-radius: 8px;
   border: 1px solid var(--nhan-2);
-  background: #fff;
+  background: var(--nut-kinh-sang);
+  -webkit-backdrop-filter: var(--kinh-mo); /* Safari cũ cần tiền tố */
+  backdrop-filter: var(--kinh-mo);
+  box-shadow: var(--bong-nut);
   color: var(--nhan-2);
   cursor: pointer;
   white-space: nowrap;
 }
 
+/* Rê chuột chỉ đổi màu, bóng giữ nguyên */
 .nut:hover {
   background: var(--nhan-2);
-  color: #fff;
+  color: var(--chu-tren-nen-toi);
 }
 
-/* Nút chính: nền xanh ngọc (nút bấm #1) */
+/* Nút chính: kính tối One Point Black hơi trong, chữ Pure White */
 .nut-chinh {
-  background: var(--nhan);
+  background: var(--nut-kinh-toi);
   border-color: var(--nhan);
-  color: #fff;
-  font-weight: 600;
+  color: var(--chu-tren-nen-toi);
+  font-weight: 500;
 }
 
 .nut-chinh:hover {
@@ -137,6 +157,7 @@
 .nut-nho {
   padding: 4px 10px;
   font-size: 13px;
+  line-height: 20px;
 }
 
 .nut-xoa {
@@ -166,9 +187,10 @@
   margin-top: 6px;
   padding: 9px 12px;
   font: inherit;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--vien-dam);
   border-radius: 8px;
   color: var(--chu);
+  background: var(--card);
 }
 
 .o-nhap input:focus,
@@ -209,7 +231,7 @@
 .nen-modal {
   position: fixed;
   inset: 0;
-  z-index: 100; /* nằm trên mọi card (card có backdrop-filter tự tạo lớp xếp chồng riêng) */
+  z-index: 100; /* nằm trên mọi card (card có isolation: isolate nên tự tạo lớp xếp chồng riêng) */
   background: rgba(0, 0, 0, 0.6);
   display: flex;
   align-items: center;
@@ -220,15 +242,17 @@
 .modal {
   width: 100%;
   max-width: 420px;
-  background: #fff; /* modal để đục, không mờ như card trên trang */
+  background: var(--card); /* modal để đục, không mờ như card trên trang */
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.08),
+    0 24px 60px rgba(0, 0, 0, 0.25); /* nổi hẳn lên trên lớp nền tối */
   /* form/hồ sơ dài hơn màn hình thì cuộn bên trong modal */
   max-height: calc(100vh - 32px);
   overflow-y: auto;
 }
 
 .modal h3 {
-  font-size: 18px;
-  margin-bottom: 20px;
+  margin-bottom: 20px; /* cỡ chữ: cấp phụ chung ở reset.css */
 }
 
 .nut-bo {
@@ -278,7 +302,7 @@
 .ray-bieu-do {
   position: relative;
   height: 18px;
-  background: rgba(53, 88, 114, 0.06);
+  background: rgba(35, 46, 48, 0.06);
   border-radius: 6px;
   overflow: hidden;
 }
@@ -294,12 +318,12 @@
 
 .thanh.theo-lich,
 .o-mau.theo-lich {
-  background: rgba(91, 192, 190, 0.35);
+  background: var(--be); /* Warm Beige */
 }
 
 .thanh.da-lam,
 .o-mau.da-lam {
-  background: var(--nhan);
+  background: var(--nhan-2); /* Coffee Brown */
 }
 
 .so-bieu-do {
@@ -317,8 +341,7 @@
 }
 
 .modal h4 {
-  font-size: 14px;
-  margin: 18px 0 8px;
+  margin: 18px 0 8px; /* cỡ chữ: cấp phụ chung ở reset.css */
 }
 
 /* ---------- Bảng lương ---------- */
@@ -345,7 +368,7 @@ a.nut {
   display: flex;
   justify-content: space-between;
   padding: 6px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--vien);
   gap: 8px;
   align-items: center;
 }
@@ -358,8 +381,8 @@ a.nut {
   border-radius: 999px;
   font-size: 12px;
   margin-right: 6px;
-  background: #eee;
-  color: #555;
+  background: rgba(170, 169, 165, 0.25); /* Neutral Grey nhạt */
+  color: var(--chu);
 }
 
 .trang-thai-don.cho_duyet {

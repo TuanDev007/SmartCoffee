@@ -1,6 +1,7 @@
 /* Giao diện riêng của ThanhCanhBao.jsx (phần dùng chung ở src/styles/) */
 
-/* Thanh cảnh báo trên đầu trang quản lý: đỏ = xâm nhập, vàng = máy quầy sắp hết hạn */
+/* Thanh cảnh báo trên đầu trang quản lý: đỏ = xâm nhập, vàng = máy quầy sắp hết hạn / công tồn
+   (màu báo hiệu, giữ nguyên); thông tin đơn off / đổi ca dùng Coffee Brown */
 .thanh-canh-bao {
   display: flex;
   align-items: center;
@@ -8,7 +9,7 @@
   padding: 10px 14px;
   border-radius: 10px;
   margin-bottom: 12px;
-  color: #fff;
+  color: var(--chu-tren-nen-toi);
 }
 
 .thanh-canh-bao.xam_nhap {
@@ -26,12 +27,18 @@
   margin: 0;
 }
 
-/* Thanh xanh: có đơn xin off mới */
+/* Thanh Coffee Brown: có đơn xin off mới */
 .thanh-canh-bao.don_off {
-  background: #2e86c1;
+  background: var(--nhan-2);
 }
 
-/* Thanh xanh: có đổi ca */
+/* Thanh Coffee Brown: có đổi ca */
 .thanh-canh-bao.doi_ca {
-  background: #2e86c1;
+  background: var(--nhan-2);
+}
+
+/* Nút trên thanh màu (nâu / đỏ / vàng): kính dày hơn nút thường vì kính 45% trên nền nâu
+   làm chữ Coffee Brown chỉ còn ~3:1. Rê chuột vẫn dùng màu chung của .nut:hover. */
+.thanh-canh-bao .nut:not(:hover) {
+  background: linear-gradient(145deg, rgba(250, 250, 250, 0.92), rgba(250, 250, 250, 0.85));
 }

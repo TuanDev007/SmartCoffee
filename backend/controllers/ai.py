@@ -81,11 +81,13 @@ def hoi_moki(data: CauHoiInput, tai_khoan_id: int = Depends(yeu_cau_dang_nhap)):
                     ws = su_kien["workspace"]
                     c = get_connection()
                     try:
-                        c.execute("INSERT INTO tin_nhan_ai (vai_tro, noi_dung, workspace, tao_luc, hoi_lai) "
-                                  "VALUES ('assistant', ?, ?, ?, ?)",
-                                  (su_kien["noi_dung"], json.dumps(ws, ensure_ascii=False) if ws else None,
-                                   _bay_gio().isoformat(), int(su_kien.get("hoi_lai", False))))
+                        cur = c.execute("INSERT INTO tin_nhan_ai (vai_tro, noi_dung, workspace, tao_luc, hoi_lai) "
+                                        "VALUES ('assistant', ?, ?, ?, ?)",
+                                        (su_kien["noi_dung"], json.dumps(ws, ensure_ascii=False) if ws else None,
+                                         _bay_gio().isoformat(), int(su_kien.get("hoi_lai", False))))
                         c.commit()
+                        # Gửi kèm id tin vừa lưu: frontend dùng id này để nhớ card workspace đã bị xóa
+                        su_kien = {**su_kien, "id": cur.lastrowid}
                     finally:
                         c.close()
                 yield json.dumps(su_kien, ensure_ascii=False, default=str) + "\n"

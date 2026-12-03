@@ -7,51 +7,24 @@
   gap: 8px;
 }
 
-/* Một card cho cả nhóm. Không dùng backdrop-filter ở đây: nó làm popup (position: fixed)
-   nằm bên trong bị lệch, nên dùng nền trắng đục hơn thay cho làm mờ. */
+/* Nội dung mỗi tab: các mục (card con) là card kính nổi riêng như ở trang khác, xếp dọc cách nhau 20px.
+   Khung nhóm trong suốt (không nền, không viền, không bóng), chỉ để xếp các card. */
 .nhom-cai-dat {
-  background: rgba(255, 255, 255, 0.85);
-  color: var(--chu);
-  border-radius: var(--bo-goc);
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  box-shadow: 0 6px 18px rgba(53, 88, 114, 0.08);
-  padding: 24px;
-}
-
-/* Các card con trong nhóm thành phần phẳng, ngăn bằng đường kẻ */
-.nhom-cai-dat .card {
-  background: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-  padding: 0;
-}
-
-.nhom-cai-dat .card + .card,
-.nhom-cai-dat .card ~ .card {
-  border-top: 1px solid var(--vien);
-  padding-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
   margin-top: 24px;
 }
 
-.nhom-cai-dat .card .card-dau h2 {
-  font-size: 20px;
-}
-
-@media (max-width: 700px) {
-  .nhom-cai-dat {
-      padding: 16px; /* giống .card trên điện thoại */
-    }
-}
-
-/* Card con có max-width riêng (440/640px): trong nhóm cho giãn hết để đường kẻ ngăn dài đủ,
+/* Card con có max-width riêng (440/640px): cho giãn hết chiều rộng để các card thẳng hàng,
    còn nội dung bên trong vẫn giới hạn để ô nhập không bị kéo quá dài */
-.nhom-cai-dat .card[style] {
+.nhom-cai-dat .card:not(.modal)[style] {
   max-width: none !important;
 }
 
-.nhom-cai-dat .card > * {
+.nhom-cai-dat .card:not(.modal) > :not(.nen-modal) {
   max-width: 640px;
 }
+
+/* Popup trong Cài đặt (Ca mẫu, mã PIN) nằm NGOÀI card con, ngang hàng với các card,
+   nên .nen-modal (z-index 100) vẫn phủ hết trang dù mỗi card có lớp xếp chồng riêng. */

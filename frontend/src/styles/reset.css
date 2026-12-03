@@ -6,33 +6,71 @@
 
 body {
   margin: 0;
-  /* Nền be làm chủ đạo, thêm 2 vệt màu nhạt (xanh ngọc góc trên, navy góc dưới)
-     để card trong suốt có cái để lộ ra */
+  /* Nền Warm White làm chủ đạo, thêm 3 vệt màu (Warm Beige góc trên trái, Ink Blue Black rất nhạt
+     góc trên phải, Coffee Brown góc dưới phải) để card kính có màu phía sau lộ ra qua lớp mờ */
   background:
     radial-gradient(
       circle at 20% 15%,
-      rgba(91, 192, 190, 0.35),
+      rgba(212, 191, 172, 0.7),
       transparent 45%
     ),
     radial-gradient(
+      circle at 85% 10%,
+      rgba(35, 46, 48, 0.08),
+      transparent 40%
+    ),
+    radial-gradient(
       circle at 85% 85%,
-      rgba(58, 80, 107, 0.22),
+      rgba(97, 69, 55, 0.22),
       transparent 50%
     ),
     var(--nen);
   background-attachment: fixed;
   color: var(--chu-tren-nen-toi);
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
-  font-size: 14px;
+  font-family: var(--font);
+  /* body nhỏ 14/22 làm mặc định vì phần lớn app là bảng, nút, ô nhập; chữ đọc dài dùng --co-than */
+  font-size: var(--co-nho);
+  line-height: var(--dong-nho);
 }
 
 h1,
 h2,
-h3 {
+h3,
+h4 {
   margin: 0;
+}
+
+/* Cấp chữ ONE POINT. Tiêu đề h1, h2 dùng Gustavo Medium thật (500), không để trình duyệt làm đậm giả. */
+h1 {
+  font-family: var(--font-tieu-de);
+  font-size: var(--co-h1);
+  line-height: var(--dong-h1);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--chu-tieu-de);
+}
+
+h2 {
+  font-family: var(--font-tieu-de);
+  font-size: var(--co-h2);
+  line-height: var(--dong-h2);
+  font-weight: 500;
+  color: var(--chu-tieu-de);
+}
+
+/* Cấp phụ (PDF không có): tiêu đề hộp thoại, mục nhỏ */
+h3,
+h4 {
+  font-size: var(--co-than);
+  line-height: var(--dong-than);
+  font-weight: 500;
+  color: var(--chu-tieu-de);
+}
+
+/* Nút, ô nhập mặc định của trình duyệt không tự kế thừa font: cho dùng chung font của trang */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
 }

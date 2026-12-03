@@ -44,7 +44,7 @@ Lương bằng số phút làm được duyệt nhân đơn giá giờ. Quy tắ
 
 ## Chức năng chi tiết
 
-Có bốn màn hình nghiệp vụ, đều do chủ quán dùng, trừ màn hình chấm công ở quầy.
+Các màn hình nghiệp vụ do chủ quán dùng, trừ màn hình chấm công ở quầy.
 
 **1. Quản lý nhân viên**
 
@@ -52,7 +52,7 @@ Có bốn màn hình nghiệp vụ, đều do chủ quán dùng, trừ màn hìn
 - Vị trí chọn từ danh sách cố định: Pha chế / Phục vụ / Thu ngân.
 - Danh sách nhân viên có cột **Hồ sơ**: tag "Hoàn thành" khi đủ họ tên, SĐT, đơn giá, CCCD, địa chỉ, ngân hàng, số tài khoản; thiếu trường nào thì "Chưa hoàn thành". File không bắt buộc.
 - Bấm vào một dòng thì mở popup **Hồ sơ nhân sự**: thông tin cá nhân, các trường còn thiếu, lịch sử đơn giá, lịch ca tuần này, file hồ sơ, nút Sửa.
-- **File hồ sơ** (ảnh CCCD công chứng, hợp đồng lao động, khác): JPG, PNG, PDF, tối đa 10MB, kiểm tra cả nội dung file chứ không chỉ đuôi. Lưu ở `backend/uploads/` (không commit), tên file theo mã nhân viên + tên + loại + thời điểm, vd `nv07_nguyen-van-lan_cccd_20261201-013012.jpg`. Chỉ chủ quán đã đăng nhập mới xem được. Được xóa từng file; xóa hẳn nhân viên thì xóa luôn file của họ.
+- **File hồ sơ** (CCCD, hợp đồng lao động, bảo hiểm xã hội và các loại do chủ quán tạo): JPG, PNG, PDF, tối đa 10MB, kiểm tra cả nội dung file chứ không chỉ đuôi. Lưu ở `backend/uploads/` (không commit), tên file theo mã nhân viên + tên + loại + thời điểm, vd `nv07_nguyen-van-lan_cccd_20261201-013012.jpg`. Chỉ chủ quán đã đăng nhập mới xem được. Được xóa từng file; xóa hẳn nhân viên thì xóa luôn file của họ.
 - Giờ công theo tháng xem ở biểu đồ "Giờ làm trong tháng" của trang Xếp ca (không còn cột ở danh sách nhân viên).
 - Mã PIN 4 số do hệ thống tự sinh ngẫu nhiên khi thêm nhân viên, hiện cho chủ quán đúng một lần. Nhân viên quên PIN thì chủ quán cấp PIN mới ở trang Cài đặt.
 - Nhân viên chưa có công thì được xóa hẳn. Nhân viên đã có công thì không xóa, chỉ đánh dấu nghỉ việc, để bảng lương cũ còn đúng.
@@ -130,11 +130,39 @@ Có bốn màn hình nghiệp vụ, đều do chủ quán dùng, trừ màn hìn
 - **Ngưỡng:** chủ quán chỉnh trong Cài đặt. Mặc định X = 8 giờ/tuần, Y = 8 giờ/ngày, Z = 10 phút.
 - **AI:** đọc kết quả kiểm tra qua tool `kiem_tra_lich`, giải thích lỗi và gợi ý cách sửa. AI chỉ đề xuất, chủ quán tự sửa lịch.
 
+**5. Hồ sơ & tài liệu (chủ quán)**
+
+- Có một trang riêng tên **Hồ sơ & tài liệu**.
+- Trang đầu hiển thị nhân viên thành lưới các card nổi, bo góc mềm theo hướng giao diện tham khảo. Mỗi card có icon người dùng mặc định; bên dưới icon là họ tên và mã ID nhân viên đang có trong hệ thống. Chưa yêu cầu ảnh đại diện riêng.
+- Có bộ lọc nhân viên theo mã ID; xóa nội dung lọc thì hiện lại toàn bộ nhân viên.
+- Khi chủ quán thêm nhân sự ở trang Nhân sự, card của người đó tự xuất hiện trên trang Hồ sơ & tài liệu; không cần tạo card/thư mục thủ công.
+- Bấm vào card nhân viên thì mở thư mục số của người đó. Đây là cách sắp xếp trên giao diện; file thật vẫn do backend quản lý trong `backend/uploads/`.
+- Mỗi thư mục mặc định có các card tài liệu: **Hợp đồng lao động**, **CCCD**, **Bảo hiểm xã hội**. Không tạo card chung tên "Tài liệu khác".
+- Khi đang mở thư mục của một nhân viên, chủ quán có thể tạo thêm card tài liệu và tự đặt tên loại giấy tờ. Card tự tạo thuộc thư mục nhân viên đó; thư mục nhân viên khác không bị thay đổi. Card liệt kê các file được tải vào loại đó.
+- Mỗi card hiển thị lịch sử các lần tải/cập nhật, mới nhất ở trên và cũ dần xuống dưới. Mỗi lần tải lên tạo một mục cập nhật riêng, giữ lại file của lần đó; không ghi đè lần trước.
+- Bấm một mục cập nhật sẽ mở popup chứa file được tải trong lần đó. Ảnh JPG/PNG được xem trực tiếp trong popup; PDF vẫn có thể tải xuống.
+- Mỗi card có thao tác tải lên và xóa file theo quyền hiện có. Nếu một lần tải có nhiều file, chúng cùng nằm trong mục cập nhật đó.
+- Tài liệu giữ định dạng JPG, PNG hoặc PDF, tối đa 10MB; backend kiểm tra nội dung file. Chỉ chủ quán đã đăng nhập được xem và thao tác.
+- **Hướng giao diện cho card nội dung toàn app:** tham khảo ba ảnh PM gửi ngày 02/12/2026: bề mặt kính mờ trong suốt, bo góc mềm, viền sáng mảnh và bóng đổ nhiều lớp tạo cảm giác card nổi; bố cục thoáng, chữ vẫn rõ. Màu và chữ theo mục "Nhận diện ONE POINT" bên dưới (từ 03/12/2026 thay cho tông xanh xám cũ). Áp dụng cho card dùng để hiển thị nội dung trong toàn app, gồm trang Hồ sơ & tài liệu. Riêng trang Cài đặt, bỏ card lớn bao quanh nhóm; mỗi mục cài đặt hiển thị thành một card kính nổi riêng. Popup giữ nền đục và nổi trên các card. Giữ nguyên chức năng, không sao chép các mục chức năng của ứng dụng trong ảnh.
+- **Sidebar và workspace:** tham khảo ảnh PM gửi ngày 03/12/2026. Sidebar là khối kính trong suốt nổi, dùng cùng phong cách card nội dung (nền mờ, viền sáng, bo góc, bóng mềm), có khoảng hở với mép trái. Trên máy tính, sidebar thu gọn rộng 56px chỉ còn icon hoặc mở rộng 180px hiện icon và tên mục; không ẩn hẳn. Chữ menu cỡ 13px, icon cỡ 18px. Mục đang chọn có khung Warm Beige bo góc dạng kính trong, viền sáng và bóng nhẹ tạo độ nổi; icon bên trong cũng có điểm nhấn nổi, nhưng vẫn dễ nhìn và phân biệt với mục chưa chọn. Cách nhấn chọn phải rõ ở cả trạng thái sidebar mở rộng và thu gọn. Chiều cao gần bằng chiều cao màn hình, chừa khoảng hở 12px phía trên và dưới; nếu menu dài hơn chiều cao khả dụng thì cuộn bên trong sidebar. Workspace là vùng nội dung chính rộng bên phải, chiếm phần lớn màn hình và có đủ chỗ để bố trí nhiều card/dữ liệu. Khi sidebar mở rộng, workspace tự co lại để chừa chỗ, không bị sidebar che. Giữ các chức năng điều hướng hiện có và cách dùng ngăn kéo trên điện thoại; không sao chép các mục chức năng trong ảnh.
+- **Nhận diện ONE POINT (màu, font, cấp chữ):** theo PDF "Branding ONE POINT" người dùng gửi ngày 03/12/2026 (bản xem thử trong `design-assets/one-point-branding-preview/`, không commit). Áp dụng cho toàn bộ giao diện; giữ bố cục kính mờ và mọi chức năng; không đổi tên app, không thêm logo.
+  - **Bảng màu:** One Point Black `#000000`, Pure White `#fafafa`, Warm White `#f1eee7`, Coffee Brown `#614537`, Ink Blue Black `#232e30`, Warm Beige `#d4bfac`, Neutral Grey `#aaa9a5`. Tỉ lệ gợi ý trong PDF: Warm White 60%, Black 20%, Coffee Brown 10%, Ink Blue Black 5%, Warm Beige 3%, Neutral Grey 2%.
+  - **Cách dùng màu:** nền trang Warm White; card kính nền Pure White trong suốt, bóng ngả Ink Blue Black; tiêu đề One Point Black; chữ thân Ink Blue Black; chữ phụ Ink Blue Black độ đậm 70% (Neutral Grey trên nền sáng quá nhạt, khó đọc); mọi nút chức năng (trên card, thanh công cụ, hàng lọc, câu hỏi mẫu, trong popup như Lưu / Gửi / Hủy / Đóng, các nút trong dòng như Duyệt / Từ chối, Thu hồi, Cho nghỉ, Nhập giờ, Xác nhận Ra, Hủy đơn / Đồng ý / Từ chối đổi ca ở màn hình quầy, và Sửa / Xóa theo từng dòng bảng ở Ca mẫu, Nhân sự, Sửa / Hủy ca trong bảng chấm công) dùng bề mặt kính trong suốt, viền sáng và bóng nhẹ tạo độ nổi: nút chính là kính tối One Point Black hơi trong, chữ Pure White; nút phụ là kính sáng Pure White trong, viền và chữ Coffee Brown; rê chuột chỉ đổi màu, không thêm hiệu ứng bóng riêng; nút Vào ca / Ra ca ở màn hình quầy giữ màu xanh lá / đỏ; nút icon nhỏ (☰ mở menu, thu gọn sidebar, xóa hội thoại, × bỏ người / bỏ file) giữ kiểu hiện tại; tin nhắn của chủ quán nền Coffee Brown; mục menu đang chọn Warm Beige; ngăn kéo menu điện thoại Ink Blue Black; viền, đường kẻ, nút bị tắt Neutral Grey; biểu đồ giờ: đã làm Coffee Brown, theo lịch Warm Beige; tag vị trí (trang Xếp ca) phải tách rõ khỏi nền card: Pha chế nền Coffee Brown, chữ Pure White; Phục vụ nền Pure White, viền và chữ Ink Blue Black; Thu ngân nền Warm Beige, viền Coffee Brown, chữ Ink Blue Black; thanh thông báo đơn off / đổi ca Coffee Brown. Các cặp chữ/nền chính đạt độ tương phản tối thiểu 4.5:1.
+  - **Giữ ngoài bảng màu:** màu báo lỗi (đỏ), thành công (xanh lá), cảnh báo (vàng), nút Vào ca xanh lá / Ra ca đỏ ở màn hình quầy, và màu linh vật Moki.
+  - **Font:** tiêu đề H1, H2 dùng Gustavo Medium thật (độ đậm 500); mọi chữ còn lại (cấp phụ, BODY, chữ nhỏ, CAPTION) dùng Be Vietnam Pro (đóng gói cùng app, không cần mạng). Đã kiểm tra Gustavo Medium có đủ các ký tự tiếng Việt phổ biến. App chỉ khai báo bản Gustavo Medium; các file Gustavo khác vẫn giữ trong thư mục branding nhưng không dùng. Không dùng Lucida Bright (font phụ trong PDF) và bộ Gustavo trial OTF vì thiếu chữ tiếng Việt. Font hiện là bản dùng thử, chỉ để thử giao diện trên localhost, chưa được commit hay đưa lên mạng; cần giấy phép phù hợp trước khi dùng thật.
+  - **Cấp chữ (cỡ / chiều cao dòng):** PDF ghi H1 60/75, H2 32/40, BODY 16/26, CAPTION 12/20, không ghi đơn vị. Trên web: H1 (tiêu đề trang đăng nhập, màn hình quầy) 40/50px trên máy tính, 28/35px trên màn hình ≤ 900px, Gustavo Medium, giãn chữ −0,02em; H2 (tiêu đề card, "Moki") 24/30px, màn hẹp 20/25px, Gustavo Medium; cấp phụ (tiêu đề hộp thoại, mục nhỏ, PDF không có) 16/26px Medium; BODY (tin nhắn chat, đoạn đọc dài) 16/26px Regular; chữ nhỏ (bảng, nút, ô nhập, menu) 14/22px Regular; CAPTION (chú thích, dòng mô tả phụ, đầu cột bảng) 12/20px Light, giãn chữ 0,06em (đầu cột bảng viết hoa dùng Medium cho rõ).
+- **Quyền chia sẻ liên nhân viên/phòng ban hoặc link:** chưa đưa vào yêu cầu; mặc định giữ quyền chủ quán đã đăng nhập như quy tắc hiện tại. Cần chốt riêng nếu muốn mở rộng.
+- **Chưa chốt trong phần này:** sửa tên hoặc xóa loại card đã tạo; thùng rác/khôi phục file đã xóa; nhật ký xem/tải; thống kê dung lượng; tìm kiếm nâng cao. Chỉ thêm khi chủ quán chốt yêu cầu.
+
 ## AI Dashboard
 
 Trợ lý AI tên **Moki**, xưng "em", gọi chủ quán là "anh/chị". Chủ quán hỏi bằng lời; Moki chỉ được lấy số liệu qua tool đọc, rồi trả lời ngắn trong chat (chữ hiện dần) và hiện bảng hay biểu đồ ở workspace.
 
-**Bố cục:** chat bên trái, workspace bên phải; mục "Dashboard AI" nằm đầu menu. Workspace giữ kết quả mới nhất; câu hỏi sau thay kết quả trước. Lịch sử chat lưu trong database (bảng `tin_nhan_ai`), chỉ một hội thoại chung, có nút Xóa hội thoại; mỗi lần hỏi chỉ lấy 20 tin gần nhất (tin cũ hơn vẫn hiện trên màn hình); trong 20 tin đó chỉ gửi cho Moki các câu hỏi cũ của chủ quán, gộp thành 1 tin ghi rõ "chỉ để hiểu ngữ cảnh, không trả lời lại", kèm câu hỏi hiện tại; không gửi câu trả lời cũ của Moki (thử với qwen3:8b: gửi kèm câu trả lời cũ thì Moki chép số cũ, không gọi tool). Tải lại trang (F5) thì workspace tự gọi lại tool của kết quả cuối để lấy số mới.
+**Bố cục:** chat bên trái, workspace bên phải; mục "Dashboard AI" nằm đầu menu. Workspace là một card nền lớn; mỗi kết quả bảng hoặc biểu đồ từ Moki hiển thị thành một card dữ liệu riêng bên trong và các card tự xếp gọn trong khung, không kéo thả. Có thể giữ tối đa 3 card dữ liệu cùng lúc. Mỗi card có nút xóa riêng; không tự ghi đè card cũ. Khi đã đủ 3 card, phải xóa một card trước khi thêm kết quả thứ tư; nếu chưa xóa thì báo cần xóa card trước và không thêm card mới. Xóa card chỉ bỏ card khỏi workspace, không xóa tin nhắn trong lịch sử chat. Chưa có bảng hoặc biểu đồ thì không hiện khung workspace trống; khi Moki trả về bảng hoặc biểu đồ, workspace trượt vào từ bên phải. Workspace có nút thu gọn; khi thu gọn hoặc chưa có card nào, khung chat giãn hết chiều rộng còn lại sau sidebar, và đầu khung chat có nút mở lại workspace. Đang thu gọn mà Moki trả về kết quả mới thì workspace tự mở ra. Khi tải lại trang (F5), workspace khởi động ở trạng thái thu gọn; tối đa 3 card trước đó được khôi phục từ kết quả đã lưu trong lịch sử chat, gọi lại tool tương ứng để cập nhật số liệu mới, và có thể mở lại. Màn hình hẹp: workspace nằm dưới chat, không trượt ngang. Lịch sử chat lưu trong database (bảng `tin_nhan_ai`), chỉ một hội thoại chung, có nút Xóa hội thoại; mỗi lần hỏi chỉ lấy 20 tin gần nhất (tin cũ hơn vẫn hiện trên màn hình); trong 20 tin đó chỉ gửi cho Moki các câu hỏi cũ của chủ quán, gộp thành 1 tin ghi rõ "chỉ để hiểu ngữ cảnh, không trả lời lại", kèm câu hỏi hiện tại; không gửi câu trả lời cũ của Moki (thử với qwen3:8b: gửi kèm câu trả lời cũ thì Moki chép số cũ, không gọi tool).
+
+**Giao diện chat:** bỏ card lớn bao quanh toàn bộ khung chat. Giữ vùng hội thoại bên trái; mỗi tin nhắn của chủ quán và mỗi câu trả lời của Moki hiển thị trong một card kính nổi riêng, có phân biệt người gửi và dễ đọc. Card tin nhắn của chủ quán dùng Coffee Brown nhạt và trong suốt hơn để nền phía sau lộ rõ, có viền sáng dễ thấy. Ô nhập là một hộp chữ riêng, bo góc và có hiệu ứng kính nổi, đặt ở cuối vùng chat để luôn dễ dùng; danh sách tin nhắn cuộn phía trên ô nhập. Giữ nút gửi, cách Enter gửi / Shift+Enter xuống dòng, xóa hội thoại, hiệu ứng chữ hiện dần và các hành vi hiện có. Không thêm model selector hay đính kèm.
+
+**Hình Moki:** linh vật blob xanh (thiết kế người dùng gửi, bản animation v0.2), là một component React; hình SVG viết một lần, animation CSS để file riêng. Có 4 trạng thái: nghỉ (idle), cười (happy), suy nghĩ (thinking), làm việc (working). Hình 40px cạnh chữ "Moki" ở đầu khung chat, luôn hiện; khi chưa có tin nhắn thêm hình 160px phía trên "Thử hỏi:" (trạng thái nghỉ). Hình ở đầu chat đổi theo trạng thái đang có của chat, không thêm trạng thái nghiệp vụ hay đổi API: suy nghĩ khi đang chờ phản hồi đầu tiên; làm việc khi Moki đang gọi công cụ hoặc đang hiện dần câu trả lời; cười 2 giây sau khi trả lời thành công (trả lỗi thì không cười); còn lại là nghỉ. Máy bật chế độ giảm chuyển động thì tắt animation, hình vẫn đổi theo trạng thái.
 
 **Câu hỏi mẫu:** khung chat còn trống thì hiện vài nút câu hỏi mẫu (vd "Tổng lương tháng trước bao nhiêu?"), bấm vào là gửi luôn.
 
@@ -181,7 +209,9 @@ Các bảng dưới đây đủ cho v1; bảng lương được tính từ ca l�
 | --- | --- | --- |
 | `tai_khoan` | id, ten_dang_nhap, mat_khau_hash, sai_lien_tiep, khoa_den | Tài khoản chủ quán; mật khẩu lưu hash. Dữ liệu giả tạo sẵn `admin01` / `123456`: chỉ dùng cho demo, dùng thật phải đổi mật khẩu |
 | `nhan_vien` | id, ho_ten, sdt, vi_tri (pha_che / phuc_vu / thu_ngan), pin_hash, trang_thai (dang_lam / nghi), ngay_vao, ngay_lam_cuoi, so_cccd, dia_chi, ngan_hang, so_tai_khoan | PIN lưu dạng hash; 4 trường hồ sơ được để trống; `ngay_lam_cuoi` bắt buộc khi cho nghỉ việc (không trước ngày vào, không ở tương lai, không trước ngày của giờ Ra thực tế của lượt hợp lệ cuối cùng; lượt chưa có giờ Ra thì dùng ngày Vào), xóa khi quay lại đang làm |
-| `ho_so_file` | id, nhan_vien_id, loai (cccd / hop_dong / khac), ten_goc, ten_luu, ngay_tai_len | File thật nằm ở `backend/uploads/<ten_luu>` |
+| `loai_tai_lieu` | id, nhan_vien_id (trống với loại mặc định), ten, thu_tu | Ba loại mặc định dùng cho mọi nhân viên: Hợp đồng lao động, CCCD, Bảo hiểm xã hội; loại do chủ quán tạo gắn với một nhân viên cụ thể |
+| `ho_so_cap_nhat` | id, nhan_vien_id, loai_tai_lieu_id, cap_nhat_luc | Một lần tải lên trong một card; dùng để nhóm file cùng lần và sắp xếp lịch sử mới nhất trước |
+| `ho_so_file` | id, ho_so_cap_nhat_id, ten_goc, ten_luu | File thật nằm ở `backend/uploads/<ten_luu>`; mỗi file thuộc một lần cập nhật |
 | `don_gia` | id, nhan_vien_id, gia_gio (VNĐ), ap_dung_tu | Giữ lịch sử đổi giá; ca tính theo giá đang áp dụng ngày đó |
 | `ca_lam` | id, nhan_vien_id, gio_vao, gio_ra (có thể trống), nguon (pin / sua_tay / file / may), trang_thai (hop_le / da_huy) | `nguon` để sau này thêm file và máy K20 mà không đổi bảng |
 | `lich_su_sua` | id, ca_lam_id, gia_tri_cu, gia_tri_moi, nguoi_sua, thoi_diem, ly_do | Ghi mọi lần sửa công |
@@ -204,7 +234,7 @@ Thời gian lưu theo múi giờ Việt Nam (UTC+7). Tiền lưu số nguyên VN
 
 Backend Python (FastAPI) là trung tâm: giao diện React gọi API, lõi AI chỉ đọc dữ liệu qua tool, SQLite lưu trữ, Ollama chạy model trên laptop (qwen3:8b, tắt thinking).
 
-Trang **Cài đặt** chia 3 tab, mỗi tab một card (mặc định tab đầu): **Ca làm & lương** (Ca mẫu, Ngưỡng lịch & chấm công, Phụ cấp làm đêm) · **Màn hình quầy** (Máy quầy, Khóa màn hình quầy, Cấp PIN mới) · **Tài khoản & bảo mật** (Đổi mật khẩu, Email cảnh báo).
+Trang **Cài đặt** chia 3 tab (mặc định tab đầu): **Ca làm & lương** (Ca mẫu, Ngưỡng lịch & chấm công, Phụ cấp làm đêm) · **Màn hình quầy** (Máy quầy, Khóa màn hình quầy, Cấp PIN mới) · **Tài khoản & bảo mật** (Đổi mật khẩu, Email cảnh báo). Mỗi mục cài đặt hiển thị thành card kính nổi riêng, không bọc chung trong một card lớn.
 
 ```
 [Màn hình quầy: nhập PIN]   [Trang chủ quán: Nhân sự · Xếp ca (kèm popup Bảng lương, popup Sửa công) · Dashboard AI]
@@ -224,7 +254,7 @@ Stack đề xuất: React (Vite), FastAPI, SQLite, Ollama qwen3:8b (tắt thinki
 
 ## Kế hoạch các bước
 
-Tám bước lõi cộng bước 9 nhắc ngày lễ, làm tuần tự; xong tiêu chí của bước này mới qua bước sau. Ước lượng thô 5–7 tuần với 1–2 giờ mỗi ngày.
+Các bước làm tuần tự; xong tiêu chí của bước này mới qua bước sau. Theo quyết định ngày 02/12/2026, DMS được đưa vào trước chạy thử/demo. Ước lượng cũ 5–7 tuần chưa tính phần DMS mới.
 
 1. **Dựng khung + dữ liệu giả.** FastAPI + SQLite + React (Vite); script tạo 6 nhân viên, 30 ngày ca làm và tài khoản chủ quán demo `admin01`.
    - Xong khi: mở trang thấy danh sách nhân viên lấy từ API.
@@ -240,10 +270,12 @@ Tám bước lõi cộng bước 9 nhắc ngày lễ, làm tuần tự; xong ti�
    - Xong khi: tổng lương của 2 nhân viên khớp với cách tính tay; file .xlsx mở được; có test pytest cho ca đêm (phần giờ 22h–6h cộng 30%).
 7. **AI Dashboard (trợ lý Moki).** Viết mới trong project này phần gọi LLM và vòng lặp tool, thêm 8 tool và 5 component workspace.
    - Xong khi: 6 câu ví dụ ở bảng tool trả lời đúng số; hỏi "lịch tuần này có vấn đề gì?" thì AI nêu đúng các lỗi; hỏi doanh thu thì AI nói chưa có dữ liệu.
-8. **Chạy thử + demo.**
+8. **Hồ sơ & tài liệu (DMS).** Tạo trang riêng hiển thị icon nhân viên, mở thư mục số và quản lý tài liệu bằng card Hợp đồng lao động, CCCD, Bảo hiểm xã hội cùng các loại do chủ quán tự tạo; không có card "Tài liệu khác". Dùng React, FastAPI, SQLite và cách đăng nhập hiện có.
+   - Xong khi: chủ quán thấy lưới card nổi bo góc, mỗi card có icon người dùng và tên + ID bên dưới; lọc được nhân viên theo ID và xóa lọc để hiện lại toàn bộ; thêm nhân viên ở trang Nhân sự thì card tự xuất hiện; bấm card mở đúng thư mục của người đó; ba card mặc định hiển thị; chủ quán tạo được card mới trong thư mục đang mở và card chỉ xuất hiện ở nhân viên đó; lịch sử cập nhật xếp mới nhất trước; bấm một mục mở popup đúng file của lần cập nhật đó; ảnh JPG/PNG xem trực tiếp được; PDF tải xuống được; xóa file theo quyền; file của người này không lẫn sang người khác.
+9. **Chạy thử + demo.**
    - Xong khi: một người không biết code làm trọn luồng xếp ca → vào ca → ra ca → hỏi AI → xuất lương mà không cần hướng dẫn.
 
-**Bước 9 (sau khi 8 bước lõi chạy ổn): AI nhắc ngày lễ**
+**Bước 10 (sau khi 9 bước lõi chạy ổn): AI nhắc ngày lễ**
 
 - Mỗi sáng, code kiểm tra bảng `ngay_le`; còn 4 ngày tới lễ thì tạo lời nhắc. AI chỉ soạn lời, không tự đoán ngày.
 - Lời nhắc hiện ở Dashboard: nêu ngày lễ, mức tối thiểu 300%, và cho chủ quán chọn phương án: đóng cửa nghỉ lễ, mở cửa giảm người, hoặc mở cửa đủ người; nếu mở cửa thì nhập hệ số lương lễ theo thỏa thuận của quán, gợi ý sẵn 300% theo luật, có thể đặt riêng từng nhân viên.

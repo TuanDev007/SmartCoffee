@@ -17,27 +17,39 @@
   padding: 2px 4px 2px 8px;
   border-radius: 999px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
 }
 
+/* 3 vị trí phân biệt bằng 3 kiểu tag ONE POINT, đều tách rõ khỏi nền card kính:
+   Pha chế nâu đặc; Phục vụ trắng viền Ink Blue Black; Thu ngân be viền Coffee Brown.
+   Tag có viền 1px thì bớt 1px đệm để kích thước tag giữ như cũ, lưới lịch không xô lệch. */
 .the-nguoi.pha_che {
-  background: #fde7d2;
-  color: #9a4a10;
+  background: var(--nhan-2); /* Coffee Brown */
+  color: var(--chu-tren-nen-toi);
 }
 
 .the-nguoi.phuc_vu {
-  background: #d7f0ef;
-  color: #1f6f6d;
+  background: var(--card); /* Pure White */
+  border: 1px solid var(--chu); /* Ink Blue Black */
+  padding: 1px 3px 1px 7px;
+  color: var(--chu);
 }
 
 .the-nguoi.thu_ngan {
-  background: #e1e6f0;
-  color: var(--nhan-2);
+  background: var(--be); /* Warm Beige */
+  border: 1px solid var(--nhan-2); /* Coffee Brown */
+  padding: 1px 3px 1px 7px;
+  color: var(--chu);
 }
 
 .chu-thich .the-nguoi {
   padding-right: 8px;
+}
+
+.chu-thich .the-nguoi.phuc_vu,
+.chu-thich .the-nguoi.thu_ngan {
+  padding-right: 7px; /* bớt 1px cho viền */
 }
 
 .chon-them {
@@ -46,7 +58,7 @@
   font: inherit;
   font-size: 12px;
   padding: 3px 4px;
-  border: 1px dashed #c3ccd5;
+  border: 1px dashed var(--vien-dam);
   border-radius: 6px;
   background: transparent;
   color: var(--chu-phu);
