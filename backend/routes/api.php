@@ -21,6 +21,7 @@ use App\Controllers\ShiftController;
 use App\Controllers\TableController;
 use App\Controllers\UserController;
 use App\Controllers\VoucherController;
+use App\Controllers\WorkforceController;
 
 // Đợt 1: Nền
 $router->get('/api/health', [HealthController::class, 'show'], ['auth' => false]);
@@ -89,3 +90,13 @@ $router->get('/api/reports/revenue', [RevenueReportController::class, 'show'], [
 // Đợt 10: Tài khoản nhân viên vận hành (D-81, D-82)
 $router->get('/api/management/staff', [UserController::class, 'staffDirectory'], ['roles' => ['manager']]);
 $router->patch('/api/management/staff/{id}', [UserController::class, 'renameStaff'], ['roles' => ['manager']]);
+
+$router->get('/api/management/employees', [WorkforceController::class, 'employees'], ['roles' => ['manager']]);
+$router->get('/api/management/employees/{id}', [WorkforceController::class, 'profile'], ['roles' => ['manager']]);
+$router->post('/api/management/employees', [WorkforceController::class, 'save'], ['roles' => ['manager']]);
+$router->patch('/api/management/employees/{id}', [WorkforceController::class, 'save'], ['roles' => ['manager']]);
+$router->get('/api/management/schedule', [WorkforceController::class, 'week'], ['roles' => ['manager']]);
+$router->get('/api/management/schedule/review', [WorkforceController::class, 'review'], ['roles' => ['manager']]);
+$router->post('/api/management/assignments', [WorkforceController::class, 'assign'], ['roles' => ['manager']]);
+$router->delete('/api/management/assignments/{id}', [WorkforceController::class, 'remove'], ['roles' => ['manager']]);
+$router->post('/api/management/templates', [WorkforceController::class, 'template'], ['roles' => ['manager']]);

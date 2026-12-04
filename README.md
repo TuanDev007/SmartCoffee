@@ -79,3 +79,7 @@ Mở hóa đơn từ chi tiết đơn hoặc từ danh sách hóa đơn trong t�
 - Đọc kỹ [AGENTS.md](AGENTS.md) trước khi chỉnh sửa bất kỳ file nào.
 - Mỗi việc là một task Jira (mã `SC-n`). Tên nhánh git theo mã task, ví dụ `SC-4-wireframe-pos`.
 - Commit nhỏ theo Conventional Commits (`feat`, `fix`, `docs`, `refactor`, `test`, `chore` + mô tả tiếng Việt). Không sửa file ngoài phạm vi task, không tự commit/push khi chưa được PM cho phép.
+
+### Dữ liệu Nhân sự và Xếp ca của bản v2
+
+Bộ chạy Windows tạo bảng từ `database/workforce.sql`. Khi tạo mới toàn bộ database demo, setup nạp cả bộ mẫu nhân sự từ commit Sơn Hùng 134cd76. Với database demo có sẵn, chạy `php tools/local-pos.php --workforce-demo` để nhập một lần. Trên database đang sử dụng, lệnh setup thông thường chỉ tạo bảng còn thiếu. Việc nhập mẫu cần các bảng nhân sự trống và ghi dấu phiên bản trong cùng transaction. ID nguồn được giữ trong các bảng HR riêng. Tài khoản POS, mật khẩu, phiên đăng nhập và PIN chấm công không được nhập.

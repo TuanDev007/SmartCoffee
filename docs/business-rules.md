@@ -223,3 +223,7 @@ Chỉ ghi **Đã chốt** khi có lời của PM hoặc PM duyệt một nội d
 | D-82 | 30/11 | Nghiệp vụ và API | Duyệt Cài đặt tài khoản trong Quản lý. Manager chỉ sửa họ tên của thu ngân, phục vụ và pha chế. Admin giữ quyền quản trị tài khoản. Bổ sung ID vào danh sách và duyệt API sửa họ tên riêng cho manager. | Đã chốt | PM, phiên làm việc ngày 30/11 |
 
 Ghi chú: không có mã D-27.
+
+### Bản v2 · Nhân sự và Xếp ca — PM duyệt 04/12/2026
+
+Manager quản lý hồ sơ lao động và lịch tuần trên PHP/MySQL, theo luồng của commit Sơn Hùng 134cd76. Phạm vi v1 tại D-37 vẫn áp dụng cho bản v1. Hồ sơ lao động có mã riêng và trạng thái đang làm/nghỉ. Quyền đăng nhập POS do tài khoản quyết định. Lịch phân công tham chiếu hồ sơ và ca mẫu, độc lập với ca thu ngân đối soát tiền. Chỉ phân công người đang làm, kiểm tra ngày nghỉ đã duyệt và trùng phân công. Thống kê ca qua đêm tách giờ theo ngày thực tế. Dữ liệu đối chiếu chấm công, đơn giá và nghỉ phép của bộ demo lấy cùng nguồn với lịch.

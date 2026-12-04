@@ -15,8 +15,9 @@ if ($path === '/' || $path === '/index.html') {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'HEAD') {
         $html = file_get_contents($intro);
         echo str_replace(
-            ['</head>', 'data-home-url="../../../brunivo/index.html"'],
+            ['</head>', '</body>', 'data-home-url="../../../brunivo/index.html"'],
             ['<link rel="stylesheet" href="/frontend/shared/staff-entry.css"></head>',
+                '<a class="intro-home-link" href="/brunivo/">Vào trang chủ <span aria-hidden="true">→</span></a></body>',
                 'data-home-url="/brunivo/"'],
             $html
         );
@@ -72,11 +73,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'HEAD') {
 }
 if ($ext === 'html' && $directory === $site . '/app/Views/brunivo') {
     $html = file_get_contents($file);
-    $link = '<div class="staff-entry"><a href="/frontend/login/" lang="vi">Đăng nhập nhân viên</a></div>';
+    $link = '<div class="staff-entry"><a href="/frontend/login/" lang="vi">Đăng nhập hệ thống</a></div>';
     $html = str_replace(
-        ['<div class="nav-button-block">', '<div class="off-canvas-link-inner">', '</head>'],
+        ['<div class="nav-button-block">', '</body>', '</head>'],
         ['<div class="staff-desktop">' . $link . '</div><div class="nav-button-block">',
-            '<div class="staff-mobile">' . $link . '</div><div class="off-canvas-link-inner">',
+            '<div class="staff-mobile">' . $link . '</div></body>',
             '<link rel="stylesheet" href="/frontend/shared/staff-entry.css"></head>'],
         $html
     );

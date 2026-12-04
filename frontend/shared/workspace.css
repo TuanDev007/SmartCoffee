@@ -1,0 +1,84 @@
+@import url("./fonts/font.css");
+
+/* Dùng màu trạng thái của POS để giữ ý nghĩa của lỗi, cảnh báo và thành công. */
+:root, :root[data-theme], :root:not([data-theme="light"]) {
+  --bg: light-dark(#f1eee7, #192022);
+  --surface: light-dark(#ece7df, #2c3537);
+  --surface-2: light-dark(#e4d9cc, #3c4443);
+  --card: light-dark(#fafafa, #273032);
+  --text: light-dark(#232e30, #fafafa);
+  --muted: light-dark(#515b5c, #d2d1c9);
+  --muted-light: var(--muted);
+  --primary: light-dark(#171b1b, #e5d6c8);
+  --on-primary: var(--bg);
+  --primary-hover: light-dark(#403730, #f6e6d7);
+  --primary-soft: var(--surface-2);
+  --accent: light-dark(#614537, #dec2ae);
+  --accent-soft: var(--surface-2);
+  --border: light-dark(#d5cec4, #4f5756);
+  --border-strong: light-dark(#aba399, #767f7e);
+  --radius: 20px;
+  --radius-sm: 12px;
+  --glass: color-mix(in srgb, var(--card) 84%, transparent);
+  --edge: color-mix(in srgb, var(--card) 88%, var(--border));
+  --shadow: inset 0 1px 0 var(--edge), 0 3px 10px #232e300b, 0 12px 32px #61453718;
+}
+html, body, .ux { font-family: "Be Vietnam Pro", system-ui, sans-serif; }
+body {
+  min-height: 100vh;
+  background: radial-gradient(ellipse at 8% 8%, var(--accent-soft), transparent 48%),
+    radial-gradient(ellipse at 92% 95%, var(--surface-2), transparent 55%), var(--bg);
+  background-attachment: fixed;
+}
+.topbar, .card, .manager-menu {
+  background: var(--glass);
+  border: 1px solid var(--edge);
+  box-shadow: var(--shadow);
+}
+#topbar { padding: 12px 12px 0; }
+.topbar { max-width: 1450px; margin: auto; border-radius: 20px; padding: 12px 18px; }
+.brand-mark { color: var(--text); letter-spacing: -.04em; }
+.brand-mark svg { box-sizing: content-box; padding: 8px; border-radius: 11px; background: var(--primary); color: var(--on-primary); }
+.container { width: 100%; max-width: 1450px; padding: 20px clamp(12px, 2vw, 32px) 72px; }
+.card { padding: clamp(16px, 2vw, 26px); }
+.card-title, .settings-title { letter-spacing: -.035em; }
+.data-table th { color: var(--muted); font-size: .76rem; letter-spacing: .04em; }
+.data-table tbody tr:hover { background: var(--surface); }
+.login-card { max-width: 440px; padding: clamp(18px, 4vw, 32px); }
+.login-card .u403-go { background: var(--primary); color: var(--on-primary); }
+.btn-sm, .menu-toggle, .manager-menu nav button { min-height: 44px; }
+.manager-workspace { display: grid; grid-template-columns: auto minmax(0,1fr); gap: clamp(14px, 2vw, 30px); align-items: start; }
+#mgrPanel, #mgrTabsHost { min-width: 0; }
+#mgrTabsHost { position: sticky; top: 12px; }
+.manager-menu {
+  width: 196px; max-height: calc(100dvh - 24px); overflow: auto; padding: 10px;
+  border-radius: 20px; backdrop-filter: blur(16px); transition: width .6s cubic-bezier(.3,1.3,.45,1);
+}
+.manager-menu.compact { width: 68px; }
+.manager-menu.compact .menu-label { display: none; }
+.manager-menu nav { display: grid; gap: 3px; }
+.manager-menu button {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 12px;
+  background: transparent; border: 1px solid transparent; text-align: left; color: var(--text);
+  font-size: .875rem; white-space: nowrap;
+}
+.manager-menu svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.manager-menu .menu-toggle { border-bottom: 1px solid var(--border); border-radius: 0; margin-bottom: 8px; }
+.menu-toggle > span:first-child { width: 18px; text-align: center; }
+.manager-menu button:hover { background: var(--surface); }
+.manager-menu button[aria-current] { background: var(--surface-2); border-color: var(--edge); box-shadow: var(--shadow); }
+@media (max-width: 760px) {
+  .manager-workspace { display: block; }
+  #mgrTabsHost { position: relative; top: auto; margin-bottom: 14px; }
+  .manager-menu, .manager-menu.compact { width: 100%; padding: 6px; max-height: none; }
+  .manager-menu.compact .menu-label { display: inline; }
+  .manager-menu.compact nav { display: none; }
+  .manager-menu.compact .menu-toggle { margin: 0; border: 0; }
+  .manager-menu nav { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .topbar { padding: 12px; gap: 8px; }
+  .topbar-meta { gap: 6px; }
+  .topbar-meta .badge { white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .manager-menu { transition: none; }
+}

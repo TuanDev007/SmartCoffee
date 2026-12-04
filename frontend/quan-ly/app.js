@@ -1,6 +1,7 @@
 import { api, requireAuth, roleHomePath } from '../shared/api.js';
-import { mountSlidingTabs } from '../shared/lucian.js';
+import { mountManagerNavigation } from './navigation.js';
 import { mountRevenueReport } from './revenue.js';
+import { mountEmployees, mountSchedule } from './workforce.js';
 import { mountStaffDirectory } from './staff.js';
 import { mountOrderDetail, mountOrderList, mountVoucherList } from './management.js';
 import {
@@ -21,7 +22,8 @@ const topbarEl = document.querySelector('#topbar');
 const appEl = document.querySelector('#app');
 
 let currentUser = null;
-let activeTab = 'categories';
+const requestedTab = new URLSearchParams(location.search).get('section');
+let activeTab = ['schedule', 'staff'].includes(requestedTab) ? requestedTab : 'categories';
 let productFilterCat = '';
 let productFilterStatus = '';
 
@@ -270,32 +272,16 @@ function openUserModal(user) {
 /* ==================== MANAGER: DANH MỤC, MÓN, KHU VỰC & BÀN, TRA CỨU ĐƠN ==================== */
 
 function renderManagerShell() {
-  appEl.innerHTML = `
-    <div class="stack">
-      <div id="mgrTabsHost"></div>
-      <div id="mgrPanel"></div>
-    </div>
-  `;
-
-  mountSlidingTabs(appEl.querySelector('#mgrTabsHost'), {
-    tabs: [
-      { id: 'categories', label: 'Danh mục' },
-      { id: 'products', label: 'Thực đơn món' },
-      { id: 'tables', label: 'Khu vực & Bàn' },
-      { id: 'orders', label: 'Đơn hàng' },
-      { id: 'vouchers', label: 'Voucher' },
-      { id: 'revenue', label: 'Doanh thu' },
-      { id: 'staff', label: 'Nhân viên' },
-      { id: 'settings', label: 'Cài đặt' },
-    ],
-    activeId: activeTab,
-    ariaLabel: 'Chức năng quản lý',
-    onChange(id) {
-      activeTab = id;
-      renderManagerPanel();
-    },
+  appEl.innerHTML = '<div id="mgrTabsHost"></div><div id="mgrPanel"></div>';
+  appEl.classList.add('manager-workspace');
+  mountManagerNavigation(appEl.querySelector('#mgrTabsHost'), activeTab, (id) => {
+    activeTab = id;
+    const url = new URL(location.href);
+    if (id === 'staff' || id === 'schedule') url.searchParams.set('section', id);
+    else url.searchParams.delete('section');
+    history.replaceState(null, '', url);
+    renderManagerPanel();
   });
-
   renderManagerPanel();
 }
 
@@ -308,7 +294,8 @@ function renderManagerPanel() {
   else if (activeTab === 'tables') loadTablesAdmin(panel);
   else if (activeTab === 'vouchers') mountVoucherList(panel);
   else if (activeTab === 'revenue') mountRevenueReport(panel);
-  else if (activeTab === 'staff') mountStaffDirectory(panel);
+  else if (activeTab === 'staff') mountEmployees(panel);
+  else if (activeTab === 'schedule') mountSchedule(panel);
   else if (activeTab === 'settings') mountStaffDirectory(panel, { editable: true });
   else {
     const list = document.createElement('div');

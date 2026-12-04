@@ -329,6 +329,24 @@ Quyền `manager` [D-43, D-48, D-57].
 - Tài khoản đích phải đang thuộc vai trò `cashier`, `waiter` hoặc `barista`. ID ngoài phạm vi hoặc không tồn tại trả 404 `NOT_FOUND`.
 - 200: trả bản ghi nhân viên sau cập nhật, cùng cấu trúc một dòng trong `GET /api/management/staff`.
 
+### V2 · Hồ sơ nhân sự và lịch phân công (PM duyệt 04/12/2026)
+
+Các đường dẫn sau thuộc `/api/management`, yêu cầu phiên manager. Thao tác ghi kiểm tra CSRF. ID hồ sơ độc lập với ID tài khoản POS. API tài khoản đợt 10 tiếp tục phục vụ Cài đặt.
+
+| Phương thức và đường dẫn | Dữ liệu và kết quả |
+|---|---|
+| GET /employees | Danh sách hồ sơ, vị trí, điện thoại, ngày làm và đơn giá hiện hành. |
+| GET /employees/{id} | Chi tiết hồ sơ, thông tin ngân hàng và lịch sử đơn giá. |
+| POST /employees | Tạo hồ sơ đang làm. Nhận full_name, position (barista/waiter/cashier), hourly_rate (VND), tùy chọn phone, identity_no, address, bank, bank_account. Trả 201 và id. |
+| PATCH /employees/{id} | Ghi biểu mẫu hồ sơ với các trường như khi tạo và employed. Khi nghỉ cần ended_on hợp lệ. Thay đổi đơn giá có hiệu lực từ ngày hiện tại. Trả id. |
+| POST /templates | Tạo ca mẫu gồm name, starts và ends (HH:MM), số người cần barista, waiter, cashier. Hai giờ khác nhau, kết thúc sớm hơn bắt đầu là qua đêm. Trả 201 và id. |
+| GET /schedule?date=YYYY-MM-DD | Trả monday, sunday, templates và assignments của tuần chứa ngày đó. |
+| POST /assignments | Nhận employee_id, template_id và work_date. Trả 201 và id. Trùng phân công, nghỉ việc hoặc đã duyệt nghỉ trả 409. |
+| DELETE /assignments/{id} | Bỏ đúng lượt phân ca, trả removed. |
+| GET /schedule/review?date=YYYY-MM-DD | Cảnh báo chênh giờ cùng vị trí, trùng/quá giờ, thiếu người, chấm công và tổng lương ước tính theo đơn giá từng ngày. |
+
+Lỗi chung gồm 401 khi chưa đăng nhập, 403 khi sai vai trò hoặc thiếu CSRF, 404 khi không tìm thấy và 422 khi đầu vào sai.
+
 ## 3. Quy tắc tương thích frontend và backend
 
 - Frontend **không tự định nghĩa endpoint**. Cần endpoint thì đề xuất theo mục 6.

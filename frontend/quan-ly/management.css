@@ -158,3 +158,10 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   }
 }
+
+.hr-day {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 12px;
+}
+.hr-day .row-between { gap: 6px; overflow-wrap: anywhere; }

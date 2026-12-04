@@ -55,6 +55,7 @@ try {
             }
         }
     };
+    $new_store = false;
     $seed = file_get_contents($root . '/database/smartcoffee_v2.sql');
     preg_match_all('/^CREATE TABLE (\w+) /m', $seed, $tables);
     try {
@@ -71,12 +72,15 @@ try {
         $admin->exec("CREATE DATABASE `{$name[1]}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
         $pdo = $connect($db['dsn']);
         $pdo->exec(substr($seed, $start));
+        $new_store = true;
         echo "Đã tạo database và nạp dữ liệu mẫu.\n";
     }
     $existing = $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
     if (!$tables[1] || array_diff($tables[1], $existing)) {
         throw new RuntimeException('Database đã tồn tại nhưng thiếu bảng. Hãy kiểm tra config.php hoặc chọn tên database mới để chạy demo.');
     }
+    require __DIR__ . "/workforce-setup.php";
+    setup_workforce($pdo, $new_store || in_array("--workforce-demo", $argv, true));
     echo "Database SmartCoffee sẵn sàng.\n";
 } catch (Throwable $e) {
     fwrite(STDERR, $e->getMessage() . PHP_EOL);

@@ -1,4 +1,5 @@
-.staff-entry a {
+.staff-entry a,
+.intro-home-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -18,16 +19,24 @@
   color: #30251e;
 }
 
-.staff-entry a:focus-visible {
+.staff-entry a:focus-visible,
+.intro-home-link:focus-visible {
   outline: 3px solid #edac5a;
   outline-offset: 3px;
 }
 
+.intro-home-link {
+  position: fixed;
+  z-index: 2147483646;
+  right: max(16px, env(safe-area-inset-right));
+  top: max(16px, env(safe-area-inset-top));
+  gap: 8px;
+}
 .staff-mobile { display: none; }
 
 @media (max-width: 991px) {
   .staff-desktop { display: none; }
-  .staff-mobile { display: block; margin-block: 4px 16px; }
+  .staff-mobile { display: block; position: fixed; z-index: 99999; bottom: max(12px, env(safe-area-inset-bottom)); right: 12px; }
 }
 
 #loader-overlay .loader-content {
