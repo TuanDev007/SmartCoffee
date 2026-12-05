@@ -13,18 +13,34 @@ const sections = [
 ];
 
 export function mountManagerNavigation(host, initialId, onChange) {
+  const groups = [
+    ['menu', 'Thực đơn & giá', ['categories', 'products', 'vouchers']],
+    ['operations', 'Vận hành quán', ['tables', 'orders', 'revenue']],
+    ['team', 'Nhân sự & ca', ['staff', 'schedule']],
+  ];
+  function link(id) {
+    const [, label, path] = sections.find(section => section[0] === id);
+    return `<button type="button" data-section="${id}" aria-label="${label}" title="${label}"
+      ${id === initialId ? 'aria-current="page"' : ''}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>
+      <span class="menu-label">${label}</span></button>`;
+  }
   host.innerHTML = `
     <div class="manager-menu">
       <button type="button" class="menu-toggle" aria-controls="manager-links">
         <span aria-hidden="true">☰</span><span class="menu-label">Chức năng</span>
       </button>
       <nav id="manager-links" aria-label="Chức năng quản lý">
-        ${sections.map(([id, label, path]) => `
-          <button type="button" data-section="${id}" aria-label="${label}" title="${label}"
-            ${id === initialId ? 'aria-current="page"' : ''}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>
-            <span class="menu-label">${label}</span>
-          </button>`).join('')}
+        ${link('ai')}
+        ${groups.map(([id, label, items]) => {
+          const open = items.includes(initialId);
+          const icon = sections.find(section => section[0] === items[0])[2];
+          return `<div><button type="button" data-menu-group aria-controls="group-${id}" aria-expanded="${open}" aria-label="${label}" title="${label}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg><span class="menu-label">${label}</span>
+            <span class="group-arrow" aria-hidden="true">›</span></button>
+            <div id="group-${id}" class="manager-submenu" ${open ? '' : 'hidden'}>${items.map(link).join('')}</div></div>`;
+        }).join('')}
+        ${link('settings')}
       </nav>
     </div>`;
   const menu = host.querySelector('.manager-menu');
@@ -52,6 +68,15 @@ export function mountManagerNavigation(host, initialId, onChange) {
     if (event.key === 'Escape' && mobile.matches && mobileOpen) closeMobile();
   });
   host.querySelector('nav').addEventListener('click', event => {
+    const group = event.target.closest('[data-menu-group]');
+    if (group || event.target.closest('[data-section]')) {
+      for (const trigger of host.querySelectorAll('[data-menu-group]')) {
+        const children = document.getElementById(trigger.getAttribute('aria-controls'));
+        const open = group ? trigger === group && children.hidden : children.contains(event.target);
+        children.hidden = !open;
+        trigger.setAttribute('aria-expanded', String(open));
+      }
+    }
     const button = event.target.closest('[data-section]');
     if (!button) return;
     const current = host.querySelector('[aria-current]');

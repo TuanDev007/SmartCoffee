@@ -207,3 +207,11 @@
   .schedule-controls > label { grid-column: 1 / -1; grid-row: 1; }
   .schedule-controls button { padding-inline: 4px; white-space: normal; }
 }
+
+.manager-menu nav .group-arrow { margin-left: auto; }
+.manager-menu nav [aria-expanded="true"] .group-arrow { transform: rotate(90deg); }
+.manager-menu.compact .group-arrow { display: none; }
+.manager-menu:not(.compact) .manager-submenu { margin-left: 12px; border-left: 1px solid var(--border); }
+@media (max-width: 760px) {
+  .manager-menu #manager-links { grid-template-columns: 1fr; }
+}
