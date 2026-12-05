@@ -1,5 +1,6 @@
 // Lucian UX/UI Prompt #417 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#417
 const sections = [
+  ['ai','Trợ lý Moki','M3 4h18v13H9l-6 4z M7 9h10 M7 13h6'],
   ['categories', 'Danh mục', 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
   ['products', 'Thực đơn món', 'M3 6h13v7a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6z M16 7h2a3 3 0 0 1 0 6h-2 M3 22h16'],
   ['tables', 'Khu vực & Bàn', 'M3 8h18v5H3z M5 13v7 M19 13v7 M7 4h10'],

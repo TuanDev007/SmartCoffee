@@ -1,0 +1,23 @@
+{
+  "limits": {
+    "lech_gio_tuan": 8,
+    "gio_toi_da_ngay": 8,
+    "phut_tre_cho_phep": 10,
+    "phut_vao_som": 15,
+    "gio_qua_han_ra_ca": 4,
+    "phut_mien_xac_nhan_ra": 0,
+    "ngay_bao_het_han_may": 30,
+    "so_ngay_off_thang": 2,
+    "ngay_bao_truoc_off": 3,
+    "phu_cap_dem": 30
+  },
+  "email": "",
+  "devices": [
+    [
+      6,
+      "Ipad quầy",
+      "2026-12-01T12:22:28+07:00",
+      "2026-12-01T23:44:58+07:00"
+    ]
+  ]
+}

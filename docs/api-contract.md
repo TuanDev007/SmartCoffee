@@ -347,6 +347,16 @@ Các đường dẫn sau thuộc `/api/management`, yêu cầu phiên manager. T
 
 Lỗi chung gồm 401 khi chưa đăng nhập, 403 khi sai vai trò hoặc thiếu CSRF, 404 khi không tìm thấy và 422 khi đầu vào sai.
 
+### Cài đặt quản lý (PM duyệt 05/12/2026)
+
+GET /api/management/settings trả limits (9 ngưỡng và phu_cap_dem), email và devices (thông tin máy quầy). PATCH cùng đường dẫn nhận các khóa cần lưu, trả cấu hình đã lưu. Hai thao tác yêu cầu manager, PATCH kiểm tra CSRF. Email rỗng để bỏ địa chỉ. Mức phụ cấp dưới 30% yêu cầu confirm_night_rate=true. Không nhập thông tin xác thực của máy quầy.
+
+GET settings cũng trả trạng thái khóa quầy và thông tin công khai của tài khoản hiện tại. Manager dùng POST /api/management/counter/unlock để đặt lại trạng thái khóa, POST /api/management/employees/{id}/pin để cấp PIN mới cho người đang làm, POST /api/management/password để đổi mật khẩu của chính mình bằng current_password và new_password. Cả ba yêu cầu CSRF. PIN mới chỉ trả trong lần cấp.
+
+### Trợ lý Moki của quản lý
+
+GET và DELETE /api/ai/lich-su đọc và xóa hội thoại riêng của manager hiện tại. POST /api/ai/chat nhận cau_hoi (1–1000 ký tự), trả luồng NDJSON. POST /api/ai/workspace nhận tool và tham_so, tính lại kết quả với dữ liệu MariaDB hiện tại. Mọi thao tác ghi yêu cầu session manager và CSRF.
+
 ## 3. Quy tắc tương thích frontend và backend
 
 - Frontend **không tự định nghĩa endpoint**. Cần endpoint thì đề xuất theo mục 6.

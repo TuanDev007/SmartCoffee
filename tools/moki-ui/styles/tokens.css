@@ -1,0 +1,89 @@
+/* Design tokens: biến màu, chữ, bo góc dùng chung cho cả app.
+   Màu và cấp chữ theo nhận diện ONE POINT (SPEC "Nhận diện ONE POINT", PDF Branding ONE POINT).
+   Bảng màu PDF: One Point Black #000000, Pure White #fafafa, Warm White #f1eee7,
+   Coffee Brown #614537, Ink Blue Black #232e30, Warm Beige #d4bfac, Neutral Grey #aaa9a5.
+   Giữ tên biến cũ để các file CSS khác không phải đổi. */
+:root {
+  /* ---------- Màu ---------- */
+  --nen: #f1eee7; /* Warm White: nền trang (màu chủ đạo ~60%) */
+  --nen-sidebar: #232e30; /* Ink Blue Black: ngăn kéo menu trên điện thoại, nút ☰ */
+  --nen-sidebar-kinh: rgba(35, 46, 48, 0.78); /* Ink Blue Black trong suốt một phần: kính tối, chữ trắng vẫn rõ */
+  --nen-hover: rgba(250, 250, 250, 0.14); /* sáng nhẹ trên nền kính tối khi rê chuột */
+  --chu-tren-nen-toi: #fafafa; /* Pure White */
+  --chu-phu-tren-nen-toi: #aaa9a5; /* Neutral Grey: đủ rõ trên nền tối */
+  --card: #fafafa; /* Pure White: nền đục (popup, màn hình quầy) */
+  --chu-tieu-de: #000000; /* One Point Black: tiêu đề */
+  --chu: #232e30; /* Ink Blue Black: chữ thân trên nền sáng */
+  /* Chữ phụ: Ink Blue Black 70% (Neutral Grey trên nền Warm White chỉ ~2:1, khó đọc) */
+  --chu-phu: rgba(35, 46, 48, 0.7);
+  --vien: rgba(170, 169, 165, 0.5); /* Neutral Grey: viền, đường kẻ (trong hơn để không nặng bảng) */
+  --vien-dam: #aaa9a5; /* Neutral Grey đủ đậm: viền ô nhập, nút bị tắt */
+  --nhan: #000000; /* nút bấm chính: One Point Black */
+  --nhan-dam: #232e30; /* nút chính khi rê chuột: Ink Blue Black */
+  --nhan-2: #614537; /* nút phụ, điểm nhấn ấm: Coffee Brown */
+  --nhan-2-dam: #4b3429; /* Coffee Brown đậm hơn một chút khi rê chuột */
+  --be: #d4bfac; /* Warm Beige: mục đang chọn, nền tag, thanh "theo lịch" */
+  --do: #dc2626; /* đỏ báo lỗi: giữ nguyên, ngoài bảng màu */
+  --xanh: #16a34a; /* xanh lá báo thành công: giữ nguyên, ngoài bảng màu */
+  --bo-goc: 12px;
+  /* Card kính mờ: nền Pure White trong, viền sáng, bóng mềm nhiều lớp.
+     Nền card phải sáng hơn nền trang và đủ trong để vệt màu phía sau lộ ra (bản trước gần trùng
+     màu nền trang, card trông như in phẳng lên nền). */
+  --bo-goc-card: 20px;
+  --kinh-nen: linear-gradient(
+    145deg,
+    rgba(250, 250, 250, 0.66),
+    rgba(250, 250, 250, 0.38)
+  ); /* Pure White, trong dần về góc dưới */
+  --kinh-mo: blur(18px) saturate(160%);
+  --kinh-vien: rgba(250, 250, 250, 0.9); /* viền sáng mảnh, rõ cạnh kính */
+  /* Khoảng lệch / độ nhòe giữ như cũ (xa nhất 18px / 44px) để phần đệm chống cắt bóng của workspace
+     (Dashboard.css) vẫn đủ; chỉ đậm hơn, lớp xa ngả Coffee Brown cho ấm */
+  --bong-card:
+    inset 0 1px 0 rgba(250, 250, 250, 0.9),
+    0 1px 2px rgba(35, 46, 48, 0.08),
+    0 6px 16px rgba(35, 46, 48, 0.1),
+    0 18px 44px rgba(97, 69, 55, 0.18); /* viền sáng phía trên + 3 lớp bóng gần/vừa/xa */
+  /* Nút chức năng kính nổi (SPEC "Cách dùng màu"): bóng nhẹ hơn card để nút không nặng */
+  --nut-kinh-sang: linear-gradient(
+    145deg,
+    rgba(250, 250, 250, 0.7),
+    rgba(250, 250, 250, 0.45)
+  ); /* nút phụ: Pure White trong */
+  --nut-kinh-toi: linear-gradient(
+    145deg,
+    rgba(0, 0, 0, 0.88),
+    rgba(0, 0, 0, 0.8)
+  ); /* nút chính: One Point Black hơi trong */
+  --bong-nut:
+    inset 0 1px 0 rgba(250, 250, 250, 0.6),
+    0 1px 2px rgba(35, 46, 48, 0.1),
+    0 4px 12px rgba(97, 69, 55, 0.16); /* viền sáng phía trên + 2 lớp bóng nhỏ */
+
+  /* ---------- Chữ ---------- */
+  /* Be Vietnam Pro cho mọi chữ, kể cả tiêu đề (gói @fontsource đóng gói cùng app, không cần mạng) */
+  --font: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Cấp chữ PDF (cỡ/chiều cao dòng): H1 60/75, H2 32/40, BODY 16/26, CAPTION 12/20.
+     H1, H2 là cỡ cho ấn phẩm in nên thu nhỏ cho web, giữ tỉ lệ chiều cao dòng 1.25.
+     Giãn chữ PDF tính theo 1/1000 em: -20 = -0.02em, 60 = 0.06em. */
+  --co-h1: 40px;
+  --dong-h1: 50px;
+  --co-h2: 24px;
+  --dong-h2: 30px;
+  --co-than: 16px; /* BODY: tin chat, đoạn mô tả */
+  --dong-than: 26px;
+  --co-nho: 14px; /* body nhỏ (tự thêm): bảng, nút, ô nhập, menu */
+  --dong-nho: 22px;
+  --co-chu-thich: 12px; /* CAPTION */
+  --dong-chu-thich: 20px;
+}
+
+/* Màn hẹp (cùng mốc 900px của bố cục Dashboard): thu nhỏ hai cấp tiêu đề */
+@media (max-width: 900px) {
+  :root {
+    --co-h1: 28px;
+    --dong-h1: 35px;
+    --co-h2: 20px;
+    --dong-h2: 25px;
+  }
+}

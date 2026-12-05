@@ -31,3 +31,27 @@ CREATE TABLE IF NOT EXISTS hr_attendance (
 CREATE TABLE IF NOT EXISTS hr_limits (
  setting_name VARCHAR(32) PRIMARY KEY, amount INT UNSIGNED NOT NULL
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS hr_notification_settings (
+ id TINYINT PRIMARY KEY, email VARCHAR(254) NOT NULL DEFAULT ''
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS hr_counter_devices (
+ id INT PRIMARY KEY, device_name VARCHAR(255) NOT NULL, activated_at VARCHAR(40) NOT NULL, last_used_at VARCHAR(40) NOT NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS hr_counter_state (
+ id TINYINT PRIMARY KEY, failed_attempts INT UNSIGNED NOT NULL DEFAULT 0,
+ locked_until BIGINT UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB;
+INSERT IGNORE INTO hr_counter_state(id) VALUES(1);
+CREATE TABLE IF NOT EXISTS hr_counter_pins (
+ employee_id INT PRIMARY KEY, pin_hash VARCHAR(255) NOT NULL,
+ FOREIGN KEY(employee_id) REFERENCES hr_employees(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS moki_messages (
+ id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT, manager_id INT NOT NULL,
+ role ENUM('user','assistant') NOT NULL, content TEXT NOT NULL, workspace LONGTEXT,
+ followup BOOLEAN NOT NULL DEFAULT 0, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ INDEX(manager_id,id)
+) ENGINE=InnoDB;

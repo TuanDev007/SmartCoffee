@@ -83,3 +83,6 @@ Mở hóa đơn từ chi tiết đơn hoặc từ danh sách hóa đơn trong t�
 ### Dữ liệu Nhân sự và Xếp ca của bản v2
 
 Bộ chạy Windows tạo bảng từ `database/workforce.sql`. Khi tạo mới toàn bộ database demo, setup nạp cả bộ mẫu nhân sự từ commit Sơn Hùng 134cd76. Với database demo có sẵn, chạy `php tools/local-pos.php --workforce-demo` để nhập một lần. Trên database đang sử dụng, lệnh setup thông thường chỉ tạo bảng còn thiếu. Việc nhập mẫu cần các bảng nhân sự trống và ghi dấu phiên bản trong cùng transaction. ID nguồn được giữ trong các bảng HR riêng. Tài khoản POS, mật khẩu, phiên đăng nhập và PIN chấm công không được nhập.
+
+### Trợ lý Moki
+Quản lý → Trợ lý Moki dùng giao diện và bộ công cụ từ nhánh son-hung (134cd76). Setup tạo bảng moki_messages trong MariaDB. Worker cần Python 3.10+ và openpyxl. Có thể đặt MOKI_PYTHON thành đường dẫn trình thông dịch trước khi mở setup. Chat dùng Ollama tại http://127.0.0.1:11434/api/chat với model qwen3:8b. Để đổi model cục bộ, đặt MOKI_MODEL. Giao diện đã build trong frontend/quan-ly/moki. Khi sửa giao diện gốc, chạy npm install và npm run build trong tools/moki-ui.

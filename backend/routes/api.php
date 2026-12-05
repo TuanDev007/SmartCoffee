@@ -100,3 +100,12 @@ $router->get('/api/management/schedule/review', [WorkforceController::class, 're
 $router->post('/api/management/assignments', [WorkforceController::class, 'assign'], ['roles' => ['manager']]);
 $router->delete('/api/management/assignments/{id}', [WorkforceController::class, 'remove'], ['roles' => ['manager']]);
 $router->post('/api/management/templates', [WorkforceController::class, 'template'], ['roles' => ['manager']]);
+$router->get('/api/management/settings', [\App\Controllers\WorkforceSettingsController::class, 'show'], ['roles' => ['manager']]);
+$router->patch('/api/management/settings', [\App\Controllers\WorkforceSettingsController::class, 'update'], ['roles' => ['manager']]);
+$router->post('/api/management/counter/unlock', [\App\Controllers\WorkforceSettingsController::class, 'unlock'], ['roles' => ['manager']]);
+$router->post('/api/management/employees/{id}/pin', [\App\Controllers\WorkforceSettingsController::class, 'issuePin'], ['roles' => ['manager']]);
+$router->post('/api/management/password', [\App\Controllers\WorkforceSettingsController::class, 'password'], ['roles' => ['manager']]);
+$router->get('/api/ai/lich-su', [\App\Controllers\MokiController::class,'history'], ['roles'=>['manager']]);
+$router->delete('/api/ai/lich-su', [\App\Controllers\MokiController::class,'clear'], ['roles'=>['manager']]);
+$router->post('/api/ai/chat', [\App\Controllers\MokiController::class,'chat'], ['roles'=>['manager']]);
+$router->post('/api/ai/workspace', [\App\Controllers\MokiController::class,'workspace'], ['roles'=>['manager']]);
