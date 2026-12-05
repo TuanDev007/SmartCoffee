@@ -29,9 +29,19 @@
   position: fixed;
   z-index: 2147483646;
   right: max(16px, env(safe-area-inset-right));
-  top: max(16px, env(safe-area-inset-top));
+  top: calc(max(16px, env(safe-area-inset-top)) + 6px);
   gap: 8px;
 }
+
+.floating-header .header-buttons {
+  margin-right: 5px;
+  transform: translateX(-65px);
+}
+
+#btn-cart-toggle {
+  display: none;
+}
+
 .staff-mobile { display: none; }
 
 @media (max-width: 991px) {
@@ -46,3 +56,4 @@
 #loader-overlay .loader-title {
   font-size: clamp(1.25rem, 7.4vw, 3.4rem);
 }
+
