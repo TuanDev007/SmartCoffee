@@ -1,0 +1,488 @@
+/* Class dùng chung nhiều nơi: card, bảng, nút, form, modal, nhãn trạng thái.
+   Nội dung đặt trong các "card" kính mờ (lớp làm mờ ở .card::before). */
+
+/* ---------- Card kính mờ ---------- */
+/* Lớp làm mờ đặt ở ::before (lớp giả nằm dưới nội dung), KHÔNG đặt backdrop-filter thẳng lên .card:
+   backdrop-filter trên .card biến card thành "khung" cho mọi phần tử position: fixed bên trong,
+   làm popup (.nen-modal) nằm trong card bị lệch. Lớp giả không chứa popup nên popup vẫn phủ cả màn hình. */
+.card {
+  position: relative; /* làm mốc cho lớp ::before */
+  isolation: isolate; /* lớp ::before (z-index -1) nằm dưới nội dung nhưng vẫn trong card */
+  color: var(--chu);
+  border-radius: var(--bo-goc-card);
+  border: 1px solid var(--kinh-vien);
+  box-shadow: var(--bong-card);
+  padding: 24px;
+}
+
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--kinh-nen);
+  backdrop-filter: var(--kinh-mo); /* làm mờ phần nền phía sau cho dễ đọc */
+  -webkit-backdrop-filter: var(--kinh-mo); /* Safari trên iPhone */
+}
+
+.card-dau {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  gap: 12px;
+}
+
+/* Tiêu đề card dùng cấp H2 chung (reset.css) */
+
+/* Chú thích / dòng mô tả phụ: cấp CAPTION của ONE POINT (12/20, Light, giãn 0.06em) */
+.chu-phu {
+  color: var(--chu-phu);
+  font-size: var(--co-chu-thich);
+  line-height: var(--dong-chu-thich);
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  margin-top: 4px;
+}
+
+/* ---------- Bảng ---------- */
+.bang-cuon {
+  overflow-x: auto;
+}
+
+.bang {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.bang th {
+  text-align: left;
+  font-size: var(--co-chu-thich); /* CAPTION */
+  line-height: var(--dong-chu-thich);
+  font-weight: 500; /* đầu cột viết hoa: Medium cho rõ hơn Light */
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--chu-phu);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--vien);
+  white-space: nowrap;
+}
+
+.bang td {
+  padding: 12px;
+  border-bottom: 1px solid var(--vien);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+/* Tên dài thì cho xuống dòng, các cột còn lại giữ trên 1 dòng */
+.bang td:first-child {
+  white-space: normal;
+}
+
+.bang tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.bang tbody tr:hover {
+  background: rgba(255, 255, 255, 0.55); /* sáng lên trên nền kính */
+}
+
+.bang .so {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.thao-tac {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+/* ---------- Nhãn trạng thái ---------- */
+.nhan-tt {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.nhan-tt.dang-lam {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.nhan-tt.nghi {
+  background: rgba(170, 169, 165, 0.25); /* Neutral Grey nhạt */
+  color: var(--chu-phu);
+}
+
+/* ---------- Nút ---------- */
+/* Nút phụ: kính sáng trong, viền + chữ Coffee Brown, bóng nổi nhẹ */
+.nut {
+  font: inherit;
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--nhan-2);
+  background: var(--nut-kinh-sang);
+  -webkit-backdrop-filter: var(--kinh-mo); /* Safari cũ cần tiền tố */
+  backdrop-filter: var(--kinh-mo);
+  box-shadow: var(--bong-nut);
+  color: var(--nhan-2);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* Rê chuột chỉ đổi màu, bóng giữ nguyên */
+.nut:hover {
+  background: var(--nhan-2);
+  color: var(--chu-tren-nen-toi);
+}
+
+/* Nút chính: kính tối One Point Black hơi trong, chữ Pure White */
+.nut-chinh {
+  background: var(--nut-kinh-toi);
+  border-color: var(--nhan);
+  color: var(--chu-tren-nen-toi);
+  font-weight: 500;
+}
+
+.nut-chinh:hover {
+  background: var(--nhan-dam);
+  border-color: var(--nhan-dam);
+}
+
+.nut-nho {
+  padding: 4px 10px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.nut-xoa {
+  color: var(--do);
+  border-color: #fecaca;
+}
+
+.nut-xoa:hover {
+  background: #b91c1c; /* đỏ đậm */
+  border-color: #b91c1c;
+  color: #fff;
+}
+
+/* ---------- Form ---------- */
+.o-nhap {
+  display: block;
+  margin-bottom: 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--chu);
+}
+
+.o-nhap input,
+.o-nhap select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 9px 12px;
+  font: inherit;
+  border: 1px solid var(--vien-dam);
+  border-radius: 8px;
+  color: var(--chu);
+  background: var(--card);
+}
+
+.o-nhap input:focus,
+.o-nhap select:focus {
+  outline: 2px solid var(--nhan);
+  outline-offset: -1px;
+  border-color: var(--nhan);
+}
+
+.o-nhap input {
+  color: var(--chu);
+}
+
+.thong-bao-loi {
+  color: var(--do);
+  background: #fef2f2;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 0 0 14px;
+}
+
+.thong-bao-ok {
+  color: #15803d;
+  background: #f0fdf4;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 0 0 14px;
+}
+
+.hang-nut {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+/* ---------- Modal ---------- */
+.nen-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100; /* nằm trên mọi card (card có isolation: isolate nên tự tạo lớp xếp chồng riêng) */
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal {
+  width: 100%;
+  max-width: 420px;
+  background: var(--card); /* modal để đục, không mờ như card trên trang */
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.08),
+    0 24px 60px rgba(0, 0, 0, 0.25); /* nổi hẳn lên trên lớp nền tối */
+  /* form/hồ sơ dài hơn màn hình thì cuộn bên trong modal */
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+.modal h3 {
+  margin-bottom: 20px; /* cỡ chữ: cấp phụ chung ở reset.css */
+}
+
+.nut-bo {
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0 4px;
+  border-radius: 999px;
+}
+
+.nut-bo:hover {
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.nhan-tt.loi {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+/* Nhiều ô nhập nằm cùng một hàng trong hộp thoại */
+.hang-o {
+  display: flex;
+  gap: 10px;
+}
+
+.hang-o .o-nhap {
+  flex: 1;
+}
+
+/* Biểu đồ ngang giờ làm trong tuần */
+.bieu-do {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hang-bieu-do {
+  display: grid;
+  grid-template-columns: 110px 1fr 130px;
+  align-items: center;
+  gap: 12px;
+}
+
+.ray-bieu-do {
+  position: relative;
+  height: 18px;
+  background: rgba(35, 46, 48, 0.06);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+/* Hai thanh chồng lên nhau: thanh nhạt (theo lịch) nằm dưới, thanh đậm (đã làm) nằm trên */
+.thanh {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 6px;
+}
+
+.thanh.theo-lich,
+.o-mau.theo-lich {
+  background: var(--be); /* Warm Beige */
+}
+
+.thanh.da-lam,
+.o-mau.da-lam {
+  background: var(--nhan-2); /* Coffee Brown */
+}
+
+.so-bieu-do {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.o-mau {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  vertical-align: middle;
+}
+
+.modal h4 {
+  margin: 18px 0 8px; /* cỡ chữ: cấp phụ chung ở reset.css */
+}
+
+/* ---------- Bảng lương ---------- */
+.modal-bang-luong {
+  max-width: 1150px;
+}
+
+/* Link dùng class .nut (nút Xuất Excel) */
+a.nut {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.lich-quay {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px;
+  text-align: left;
+  font-size: 14px;
+}
+
+.lich-quay li {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--vien);
+  gap: 8px;
+  align-items: center;
+}
+
+/* Trạng thái đơn xin off */
+.trang-thai-don {
+  white-space: nowrap;
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  margin-right: 6px;
+  background: rgba(170, 169, 165, 0.25); /* Neutral Grey nhạt */
+  color: var(--chu);
+}
+
+.trang-thai-don.cho_duyet {
+  background: #fff4d6;
+  color: #8a6100;
+}
+
+.trang-thai-don.da_duyet {
+  background: #e3f4e5;
+  color: #2e7d32;
+}
+
+.trang-thai-don.tu_choi {
+  background: #fde8e6;
+  color: #c0392b;
+}
+
+.trang-thai-don.cho_tra_loi {
+  background: #fff4d6;
+  color: #8a6100;
+}
+
+/* Form xin off ở màn hình quầy */
+.xin-off {
+  text-align: left;
+  margin-bottom: 12px;
+}
+
+.xin-off textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+.trang-thai-don.dong_y {
+  background: #e3f4e5;
+  color: #2e7d32;
+}
+
+/* Cột phải của mỗi dòng (trạng thái + nút) nằm trên một hàng, không bị đẩy xuống */
+.lich-quay li > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 60%;
+}
+
+@media (max-width: 480px) {
+  .lich-quay {
+      font-size: 13px;
+    }
+}
+
+@media (max-width: 700px) {
+  .card {
+      padding: 16px;
+    }
+  /* Thẻ card có max-width cố định (440px, 640px) vẫn co lại theo màn hình */
+  .card[style] {
+      max-width: 100% !important;
+    }
+  .card-dau {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  .thao-tac {
+      flex-wrap: wrap;
+    }
+  .o-nhap input,
+    .o-nhap select,
+    .o-nhap textarea {
+      font-size: 16px;
+    }
+}
+
+/* ---------- Trang Sửa công ---------- */
+.dong-da-huy td {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.dong-da-huy td:last-child {
+  text-decoration: none;
+}
+
+.thong-bao-loi-chu {
+  color: #c0392b;
+  font-weight: 600;
+}
+
+/* Hai phần trong popup Sửa công: ngăn bằng đường kẻ thay vì card lồng card */
+.phan-sua-cong {
+  border-top: 1px solid var(--vien);
+  padding-top: 20px;
+  margin-top: 20px;
+}
+
+.phan-sua-cong .card-dau h2 {
+  font-size: 20px;
+}

@@ -1,0 +1,241 @@
+/* Chuyển động của hình Moki (HinhMoki.jsx), lấy từ bản animation v0.2 người dùng gửi.
+   Mọi class có tiền tố hm- và nằm trong .hinh-moki để không đụng class khác của app.
+   transform-origin tính theo tọa độ viewBox 280x270 nên hình to hay nhỏ đều đúng. */
+
+.hinh-moki {
+  overflow: visible; /* lúc cười nhún lên cao hơn khung hình một chút */
+  flex-shrink: 0;
+}
+
+/* ---------- Chuyển động khi nghỉ (dùng chung) ---------- */
+.hinh-moki .hm-than {
+  transform-origin: 140px 223px;
+  animation: hm-tho 3s ease-in-out infinite;
+}
+
+.hinh-moki .hm-la {
+  transform-origin: 140px 79px;
+  animation: hm-lac-la 3s ease-in-out infinite;
+}
+
+.hinh-moki .hm-mat {
+  transform-origin: 140px 145px;
+  animation: hm-chop-mat 4.8s infinite;
+}
+
+.hinh-moki .hm-tay-trai {
+  transform-origin: 72px 169px;
+}
+
+.hinh-moki .hm-tay-phai {
+  transform-origin: 208px 169px;
+}
+
+.hinh-moki .hm-bong {
+  transform-origin: 140px 226px;
+  animation: hm-bong 3s ease-in-out infinite;
+}
+
+/* ---------- Ẩn / hiện phần riêng của từng trạng thái ---------- */
+.hinh-moki .hm-happy,
+.hinh-moki .hm-thinking,
+.hinh-moki .hm-working {
+  display: none;
+}
+
+.hinh-moki[data-state="happy"] .hm-happy,
+.hinh-moki[data-state="thinking"] .hm-thinking,
+.hinh-moki[data-state="working"] .hm-working {
+  display: inline;
+}
+
+/* Không phải nghỉ thì bỏ miệng bình thường */
+.hinh-moki:not([data-state="idle"]) .hm-binh-thuong {
+  display: none;
+}
+
+/* ---------- Cười: nhún người, giơ tay ---------- */
+.hinh-moki[data-state="happy"] .hm-mat {
+  display: none;
+}
+
+.hinh-moki[data-state="happy"] .hm-than {
+  animation: hm-cuoi 0.65s ease-in-out infinite;
+}
+
+.hinh-moki[data-state="happy"] .hm-tay-trai {
+  transform: rotate(40deg);
+}
+
+.hinh-moki[data-state="happy"] .hm-tay-phai {
+  transform: rotate(-40deg);
+}
+
+.hinh-moki[data-state="happy"] .hm-bong {
+  animation: hm-bong 0.65s infinite;
+}
+
+.hinh-moki .hm-lap-lanh {
+  transform-origin: 228px 90px;
+  animation: hm-lap-lanh 0.65s infinite alternate;
+}
+
+/* ---------- Suy nghĩ: nghiêng người, nhìn lên ---------- */
+.hinh-moki[data-state="thinking"] .hm-than {
+  animation: hm-nghieng 3.2s ease-in-out infinite;
+}
+
+.hinh-moki[data-state="thinking"] .hm-tay-phai {
+  display: none;
+}
+
+.hinh-moki[data-state="thinking"] .hm-con-nguoi {
+  transform: translate(3px, -4px);
+}
+
+/* ---------- Làm việc: gõ laptop ---------- */
+.hinh-moki[data-state="working"] .hm-than {
+  animation: hm-lam-viec 0.8s ease-in-out infinite;
+}
+
+.hinh-moki[data-state="working"] .hm-tay-trai,
+.hinh-moki[data-state="working"] .hm-tay-phai {
+  display: none;
+}
+
+.hinh-moki .hm-go-trai {
+  transform-origin: 100px 183px;
+  animation: hm-go 0.42s ease-in-out infinite alternate;
+}
+
+.hinh-moki .hm-go-phai {
+  transform-origin: 180px 183px;
+  animation: hm-go 0.42s 0.21s ease-in-out infinite alternate;
+}
+
+/* Ba chấm nhấp nháy lần lượt (bong bóng ý nghĩ, chấm cạnh laptop) */
+.hinh-moki .hm-cham {
+  animation: hm-cham 1.5s infinite both;
+}
+
+.hinh-moki .hm-cham-2 {
+  animation-delay: 0.2s;
+}
+
+.hinh-moki .hm-cham-3 {
+  animation-delay: 0.4s;
+}
+
+@keyframes hm-tho {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(0.98, 1.035);
+  }
+}
+
+@keyframes hm-lac-la {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes hm-chop-mat {
+  0%,
+  43%,
+  48%,
+  100% {
+    transform: scaleY(1);
+  }
+  45%,
+  46% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes hm-cuoi {
+  0%,
+  100% {
+    transform: translateY(0) scale(1.04, 0.96);
+  }
+  50% {
+    transform: translateY(-10px) scale(0.98, 1.04);
+  }
+}
+
+@keyframes hm-nghieng {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(4deg) scale(1, 0.99);
+  }
+}
+
+@keyframes hm-lam-viec {
+  0%,
+  100% {
+    transform: scale(1.01, 0.99);
+  }
+  50% {
+    transform: scale(0.99, 1.015);
+  }
+}
+
+@keyframes hm-bong {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.32;
+  }
+  50% {
+    transform: scaleX(0.92);
+    opacity: 0.22;
+  }
+}
+
+@keyframes hm-cham {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes hm-go {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes hm-lap-lanh {
+  from {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+/* Máy bật giảm chuyển động: tắt mọi animation, hình vẫn đổi mặt / tư thế theo trạng thái */
+@media (prefers-reduced-motion: reduce) {
+  .hinh-moki * {
+    animation: none !important;
+  }
+}

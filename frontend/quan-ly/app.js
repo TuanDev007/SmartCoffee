@@ -1,7 +1,8 @@
+import { mountWorkforceSettings } from './workforce-settings.js';
 import { api, requireAuth, roleHomePath } from '../shared/api.js';
 import { mountManagerNavigation } from './navigation.js';
 import { mountRevenueReport } from './revenue.js';
-import { mountEmployees, mountSchedule } from './workforce.js';
+import { mountEmployees, mountSchedule, mountTemplateSettings } from './workforce.js';
 import { mountStaffDirectory } from './staff.js';
 import { mountOrderDetail, mountOrderList, mountVoucherList } from './management.js';
 import {
@@ -23,7 +24,7 @@ const appEl = document.querySelector('#app');
 
 let currentUser = null;
 const requestedTab = new URLSearchParams(location.search).get('section');
-let activeTab = ['schedule', 'staff'].includes(requestedTab) ? requestedTab : 'categories';
+let activeTab = ['ai', 'schedule', 'staff', 'settings'].includes(requestedTab) ? requestedTab : 'categories';
 let productFilterCat = '';
 let productFilterStatus = '';
 
@@ -277,11 +278,16 @@ function renderManagerShell() {
   mountManagerNavigation(appEl.querySelector('#mgrTabsHost'), activeTab, (id) => {
     activeTab = id;
     const url = new URL(location.href);
-    if (id === 'staff' || id === 'schedule') url.searchParams.set('section', id);
+    if (['ai','staff','schedule','settings'].includes(id)) url.searchParams.set('section', id);
     else url.searchParams.delete('section');
     history.replaceState(null, '', url);
     renderManagerPanel();
   });
+  const menu = appEl.querySelector('.manager-menu');
+  menu.querySelector('.menu-toggle .menu-label').textContent = 'SmartCoffee';
+  const meta = topbarEl.querySelector('.topbar-meta');
+  if (meta) menu.append(meta);
+  topbarEl.hidden = true;
   renderManagerPanel();
 }
 
@@ -289,14 +295,52 @@ function renderManagerPanel() {
   const panel = document.createElement('div');
   panel.className = 'stack';
   appEl.querySelector('#mgrPanel').replaceChildren(panel);
-  if (activeTab === 'categories') loadCategories(panel);
+  if (activeTab === 'ai') {
+    const frame=document.createElement('iframe');
+    frame.src='./moki/index.html';
+    frame.title='Trợ lý Moki';
+    frame.style.cssText='border:0;width:100%;height:calc(100dvh - 80px);min-height:450px';
+    panel.append(frame);
+  } else if (activeTab === 'categories') loadCategories(panel);
   else if (activeTab === 'products') loadProducts(panel);
   else if (activeTab === 'tables') loadTablesAdmin(panel);
   else if (activeTab === 'vouchers') mountVoucherList(panel);
   else if (activeTab === 'revenue') mountRevenueReport(panel);
   else if (activeTab === 'staff') mountEmployees(panel);
   else if (activeTab === 'schedule') mountSchedule(panel);
-  else if (activeTab === 'settings') mountStaffDirectory(panel, { editable: true });
+  else if (activeTab === 'settings') {
+    const groups = [
+      {id:'templates', label:'Ca làm & lương'},
+      {id:'counter', label:'Màn hình quầy'},
+      {id:'accounts', label:'Tài khoản & bảo mật'},
+    ];
+    panel.innerHTML = `<nav class="settings-groups" aria-label="Nhóm cài đặt">${groups.map(group =>
+      `<button type="button" data-group="${group.id}">${group.label}</button>`).join('')}</nav><div data-content class="settings-sections"></div>`;
+    const content = panel.querySelector('[data-content]');
+    function selectGroup(group) {
+      for (const button of panel.querySelectorAll('[data-group]')) {
+        const selected = button.dataset.group === group.id;
+        button.setAttribute('aria-pressed', String(selected));
+        button.classList.toggle('btn-primary', selected);
+      }
+      content.replaceChildren();
+      if (group.id === 'templates') {
+        const templates = document.createElement('div');
+        content.append(templates);
+        mountTemplateSettings(templates);
+      }
+      const settings = document.createElement('div');
+      content.append(settings);
+      mountWorkforceSettings(settings,group.id);
+      if (group.id === 'accounts') {
+        const directory = document.createElement('div');
+        content.append(directory);
+        mountStaffDirectory(directory, { editable:true });
+      }
+    }
+    for (const group of groups) panel.querySelector(`[data-group="${group.id}"]`).onclick = () => selectGroup(group);
+    selectGroup(groups[0]);
+  }
   else {
     const list = document.createElement('div');
     const lookup = document.createElement('div');

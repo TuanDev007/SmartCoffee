@@ -1,0 +1,287 @@
+/* Giao diện riêng của Dashboard.jsx (phần dùng chung ở src/styles/) */
+
+/* ---------- Dashboard AI (Moki): chat trái, workspace phải ---------- */
+.dashboard {
+  display: grid;
+  grid-template-columns: minmax(300px, 2fr) 3fr;
+  gap: 20px;
+  align-items: start;
+}
+
+/* Chưa có workspace hoặc đang thu gọn: chỉ còn cột chat, giãn hết chiều rộng còn lại sau sidebar */
+.dashboard.chi-chat {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Vùng chat không có card bao ngoài (SPEC "Giao diện chat"): đặt thẳng trên nền trang,
+   tin nhắn và ô nhập là các card kính riêng. Giữ khoảng đệm cho thoáng như khi còn card. */
+.khung-chat {
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 24px;
+  height: calc(100vh - 48px);
+  padding: 16px 12px 12px;
+  color: var(--chu); /* body mặc định chữ sáng (cho sidebar), ở đây đổi sang chữ tối của card */
+}
+
+/* Đầu khung chat để trơn: tên Moki + nút xóa hội thoại, không nền, không đường kẻ */
+.dau-chat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  margin-bottom: 12px;
+  padding: 0 4px;
+}
+
+/* Nhóm nút bên phải đầu chat: "Hiện bảng / biểu đồ" (khi thu gọn) + thùng rác */
+.nut-dau-chat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nut-xoa-chat {
+  background: none;
+  border: none;
+  color: var(--chu-phu);
+  padding: 7px;
+  border-radius: 8px;
+  display: flex;
+  cursor: pointer;
+}
+
+.nut-xoa-chat:hover:not(:disabled) {
+  color: var(--do);
+  background: #fef2f2;
+}
+
+.nut-xoa-chat:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ds-tin {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 8px 16px 4px; /* chừa chỗ cho bóng của card tin nhắn, không bị cắt khi cuộn */
+}
+
+/* Mỗi tin nhắn là một card kính nổi riêng; góc nhọn ở phía người gửi */
+.tin {
+  max-width: 90%;
+  padding: 10px 14px;
+  border-radius: 16px;
+  white-space: pre-wrap; /* giữ xuống dòng trong câu trả lời */
+  font-size: var(--co-than); /* BODY 16/26: chữ đọc dài */
+  line-height: var(--dong-than);
+  border: 1px solid var(--kinh-vien);
+  backdrop-filter: var(--kinh-mo);
+  -webkit-backdrop-filter: var(--kinh-mo);
+}
+
+/* Tin của chủ quán: kính Coffee Brown nhạt, trong để nền phía sau lộ rõ, viền sáng; chữ tối
+   Ink Blue Black (chữ trắng trên nâu nhạt chỉ ~3:1, khó đọc), bên phải */
+.tin.user {
+  align-self: flex-end;
+  background: linear-gradient(
+    145deg,
+    rgba(97, 69, 55, 0.26),
+    rgba(97, 69, 55, 0.16)
+  );
+  border-color: rgba(250, 250, 250, 0.95);
+  color: var(--chu);
+  box-shadow:
+    inset 0 1px 0 rgba(250, 250, 250, 0.7),
+    0 2px 4px rgba(35, 46, 48, 0.08),
+    0 8px 18px rgba(97, 69, 55, 0.16);
+  border-bottom-right-radius: 4px;
+}
+
+/* Câu trả lời của Moki: kính trắng trong như card nội dung, bên trái */
+.tin.assistant {
+  align-self: flex-start;
+  background: var(--kinh-nen);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 2px 4px rgba(35, 46, 48, 0.05),
+    0 8px 20px rgba(35, 46, 48, 0.09);
+  border-bottom-left-radius: 4px;
+}
+
+.cau-hoi-mau {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cau-hoi-mau p {
+  width: 100%;
+  margin: 0;
+}
+
+/* Hình Moki 40px cạnh chữ "Moki" ở đầu chat */
+.ten-moki {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Hình Moki 160px khi chưa có tin nhắn, căn giữa phía trên "Thử hỏi:" */
+.moki-lon {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  margin: 8px 0 12px;
+}
+
+/* Ô nhập: một hộp kính nổi bo góc riêng ở cuối vùng chat (ô chữ + nút Gửi bên trong) */
+.o-gui {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  margin-top: 8px;
+  padding: 8px;
+  background: var(--kinh-nen);
+  backdrop-filter: var(--kinh-mo);
+  -webkit-backdrop-filter: var(--kinh-mo);
+  border: 1px solid var(--kinh-vien);
+  border-radius: 18px;
+  box-shadow: var(--bong-card);
+}
+
+/* Bấm vào ô chữ thì viền cả hộp sáng xanh (thay cho viền của riêng ô chữ) */
+.o-gui:focus-within {
+  outline: 2px solid var(--nhan);
+  outline-offset: -1px;
+}
+
+.o-gui textarea {
+  flex: 1;
+  font: inherit;
+  padding: 8px 10px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--chu);
+  resize: none;
+}
+
+.khung-workspace {
+  min-width: 0;
+  /* đứng yên như khung chat; bảng dài thì cuộn bên trong */
+  position: sticky;
+  /* overflow cắt mọi thứ tràn ra ngoài khung, kể cả bóng mềm của card (làm card trông vuông góc).
+     Đệm thêm quanh card để bóng có chỗ hiện, rồi lề âm bằng đúng chừng đó để card không đổi chỗ. */
+  /* Bóng xa nhất của card (--bong-card: lệch xuống 18px, mờ 44px) cần ~24px phía trên, ~64px phía dưới;
+     hai bên đệm 20px = đúng khoảng cách tới cột chat, để phần đệm không đè lên ô chat */
+  padding: 24px 20px 64px;
+  margin: -24px -20px -64px;
+  top: 0; /* = 24px cũ trừ 24px đệm trên: card vẫn cách mép trên 24px */
+  max-height: calc(100vh + 40px); /* 100vh - 48 + 24 + 64: card vẫn kết thúc cách mép dưới 24px như cũ */
+  overflow-y: auto;
+  animation: ws-truot-vao 0.3s ease-out; /* trượt vào từ bên phải khi vừa có dữ liệu */
+}
+
+@keyframes ws-truot-vao {
+  from {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Workspace là một card kính nền lớn; bên trong tối đa 3 card kết quả xếp dọc, mới nhất ở trên */
+.nen-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  background: var(--kinh-nen);
+  -webkit-backdrop-filter: var(--kinh-mo);
+  backdrop-filter: var(--kinh-mo);
+  border: 1px solid var(--kinh-vien);
+  border-radius: var(--bo-goc-card);
+  box-shadow: var(--bong-card);
+}
+
+/* Mỗi card kết quả có nút × riêng ở góc phải trên */
+.the-ket-qua {
+  position: relative;
+  min-width: 0;
+}
+
+.nut-xoa-card {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 20px;
+  color: var(--chu-phu);
+}
+
+/* Chừa chỗ cho nút × để không đè lên nút ở đầu card (vd bảng lương) */
+.the-ket-qua .card-dau {
+  padding-right: 32px;
+}
+
+/* Câu báo đủ 3 card, ngay dưới câu trả lời của Moki */
+.bao-du-card {
+  align-self: flex-start;
+  margin: -4px 0 0 4px;
+}
+
+/* Nút "Thu gọn" ở góc phải trên workspace, đứng yên khi cuộn bảng dài */
+.dau-workspace {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+
+@media (max-width: 900px) {
+  .dashboard {
+      grid-template-columns: 1fr; /* điện thoại / máy hẹp: chat trên, workspace dưới */
+    }
+  .khung-chat {
+      position: static;
+      height: 70vh;
+    }
+  .khung-workspace {
+      position: static;
+      max-height: none;
+      overflow: visible; /* không cuộn riêng nên không cắt bóng, bỏ phần đệm cho bóng */
+      padding: 0;
+      margin: 0;
+      animation-name: ws-hien; /* màn hẹp: workspace nằm dưới chat, chỉ hiện dần, không trượt ngang */
+    }
+  @keyframes ws-hien {
+      from {
+        opacity: 0;
+      }
+    }
+  .o-gui textarea {
+      font-size: 16px; /* iPhone không tự phóng to khi bấm vào ô */
+    }
+}
+
+/* Máy đặt chế độ giảm chuyển động: không trượt, không hiện dần.
+   Phải đứng SAU khối màn hẹp ở trên: cùng độ ưu tiên thì quy tắc viết sau thắng,
+   đặt trước thì animation-name: ws-hien của màn hẹp bật lại hiệu ứng trên điện thoại. */
+@media (prefers-reduced-motion: reduce) {
+  .khung-workspace {
+    animation: none;
+  }
+}

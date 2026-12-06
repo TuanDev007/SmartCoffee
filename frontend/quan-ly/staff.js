@@ -173,7 +173,8 @@ function openStaffEditor(person, reload) {
 
         submit.disabled = true;
         try {
-          await api.patch('/management/staff/' + person.id, { full_name: fullName });
+          const saved = await api.patch('/management/staff/' + person.id, { full_name: fullName });
+          if (saved?.id !== person.id || saved.full_name !== fullName) throw new Error('Chưa nhận được xác nhận. Hãy tải lại danh sách để kiểm tra.');
           if (body.isConnected) close();
           showToast('Đã cập nhật họ tên nhân viên.');
           reload();

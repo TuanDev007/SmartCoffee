@@ -57,16 +57,17 @@ body {
 .manager-menu.compact { width: 68px; }
 .manager-menu.compact .menu-label { display: none; }
 .manager-menu nav { display: grid; gap: 3px; }
-.manager-menu button {
+.manager-menu :is(.menu-toggle, nav button) {
   display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 12px;
   background: transparent; border: 1px solid transparent; text-align: left; color: var(--text);
   font-size: .875rem; white-space: nowrap;
 }
-.manager-menu svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.manager-menu nav button { justify-content: flex-start; }
+.manager-menu nav svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .manager-menu .menu-toggle { border-bottom: 1px solid var(--border); border-radius: 0; margin-bottom: 8px; }
 .menu-toggle > span:first-child { width: 18px; text-align: center; }
-.manager-menu button:hover { background: var(--surface); }
-.manager-menu button[aria-current] { background: var(--surface-2); border-color: var(--edge); box-shadow: var(--shadow); }
+.manager-menu :is(.menu-toggle, nav button):hover { background: var(--surface); }
+.manager-menu nav button[aria-current] { background: var(--surface-2); border-color: var(--edge); box-shadow: var(--shadow); }
 @media (max-width: 760px) {
   .manager-workspace { display: block; }
   #mgrTabsHost { position: relative; top: auto; margin-bottom: 14px; }
